@@ -96,6 +96,22 @@ test('o lugar da pessoa recebe as cores em volta', () => {
   const r = Panthera.recorte.tapar(v, p, l, a); for (let i = 0; i < l * a; i++) assert.ok(r[i * 3] < 1 && Math.abs(r[i * 3 + 1] - 100) < 1 && Math.abs(r[i * 3 + 2] - 200) < 1);
 });
 
+test('o contador sobe até o valor e mantém o formato escrito', () => {
+  const { contar, subida } = Panthera.enfeites; assert.equal(subida(0), 1); assert.equal(subida(.16), 0); assert.equal(subida(1), 1);
+  for (const [texto, meio] of [['10.000 → seguidores', '5.000'], ['+R$ 1.234,50', '+R$ 617,25'], ['98%', '49%'], ['4,8', '2,4'], ['2026', '1013']]) { assert.equal(contar(texto, 1).numero, texto.split(' →')[0]); assert.equal(contar(texto, .5).numero, meio); }
+  assert.equal(contar('oi', .5).numero, 'oi'); assert.equal(contar('10.000 → seguidores', 1).legenda, 'seguidores');
+});
+
+test('o contador sabe quantos dias faltam', () => {
+  const { contar, diasAte } = Panthera.enfeites, hoje = new Date(2026, 11, 26, 23, 50);
+  assert.deepEqual(['31/12', '26/12', '25/12', '01/01/2027', '1/1/27', '20/12/2026', '29/02', '31/02', '10/13', 'abc'].map((s) => diasAte(s, hoje)), [5, 0, 364, 6, 6, -6, 430, null, null, null]);
+  assert.deepEqual(contar('31/12 → para o Ano Novo', 1, hoje), { cima: 'Faltam', numero: '5', legenda: 'dias para o Ano Novo' }); assert.equal(contar('27/12', 1, hoje).cima, 'Falta'); assert.equal(contar('26/12', 1, hoje).numero, 'É hoje!'); assert.equal(contar('31/12', 0, hoje).numero, '17');
+});
+
+test('a data do evento aceita um dia, vários dias ou texto livre', () => {
+  const { dataDoEvento } = Panthera.cartao; assert.deepEqual(['15/03', '15/03/2027', '15 a 17/03', 'Em breve', '15/20'].map(dataDoEvento), [['15', 'MAR'], ['15', 'MAR'], ['15 a 17', 'MAR'], ['Em breve', ''], ['15/20', '']]);
+});
+
 test('cada rosto conta uma vez, com o maior em primeiro', () => {
   const l = Panthera.recorte.juntar([{ px: 100, py: 100, olhos: 20, nota: .7 }, { px: 104, py: 101, olhos: 22, nota: .9 }, { px: 400, py: 90, olhos: 50, nota: .8 }]); assert.deepEqual(l.map((r) => r.px), [400, 104]);
 });

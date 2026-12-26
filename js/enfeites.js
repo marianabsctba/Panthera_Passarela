@@ -7,8 +7,9 @@
   const FESTA = ['#ff3b4e', '#ffd23f', '#2ee07a', '#3fa9ff', '#ff6cc6', '#ffffff'];
 
   const FIGURAS = ['👑', '🕶️', '🎀', '❤️', '🔥', '🚀', '💎', '⭐', '🎉', '🥂', '🏆', '💼', '📣', '☕', '🐆', '🦄', '🍼', '🧸', '🎂', '🎈', '🎄', '🎅', '💅', '🧠', '👀', '🐛', '💸', '🫠'];
-  /* [texto, forma, cor, movimento, emoji do centro] */
+  /* [texto, forma, cor, movimento, emoji do centro, nome do botão] */
   const SELOS = [
+    ['10.000 → seguidores', 'contador', '#ff1fa8', 'parado', '', '🔢 Contador'], ['31/12 → para o Ano Novo', 'contador', '#e8a51c', 'parado', '', '⏳ Faltam quantos dias'],
     ['OPEN TO WORK', 'giratorio', '#1f8a4c', 'parado', '💼'], ['#OPENTOWORK', 'pilula', '#1f8a4c', 'pulsar'], ['#CONTRATANDO', 'pilula', '#7a35e0', 'pulsar'], ['VAGA ABERTA', 'explosao', '#ff2d6f', 'pulsar'],
     ['ESTAMOS CONTRATANDO', 'giratorio', '#7a35e0', 'parado', '📣'], ['Disponível para freela', 'balao', '#1f7bff', 'flutuar'], ['PASSEI!', 'explosao', '#e8a51c', 'balancar'], ['Funciona na minha máquina', 'carimbo', '#d3203a', 'carimbar'],
     ['CUIDADO: DEPLOY NA SEXTA', 'faixa', '#ffd23f', 'parado'], ['Não é bug, é feature', 'balao', '#12a877', 'balancar'], ['Podia ser um e-mail', 'carimbo', '#d3203a', 'carimbar'], ['Funciono a café ☕', 'pilula', '#6b4226', 'tremer'],
@@ -18,7 +19,7 @@
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
-  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento' };
+  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento' };
   const CHUVAS = { '': 'Nada', matrix: 'Matrix', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
   const PINCEIS = { neon: 'Neon', estrelas: 'Estrelinhas', coracoes: 'Corações', arcoiris: 'Arco-íris' };
 
@@ -112,6 +113,34 @@
       if (volta(t * 5) < .6) { c.fillStyle = i.cor; c.fillRect(cx, cy - 15, 15, 30); }
     }
   };
+  /* ---------- contador: um número que sobe ou os dias que faltam para uma data ---------- */
+  /* O laço começa no valor final, para a imagem parada já dizer tudo. */
+  const subida = (t) => (t < .08 ? 1 : t < .16 ? 1 - suave((t - .08) / .08) : t < .62 ? 1 - (1 - (t - .16) / .46) ** 3 : 1);
+  /* Dias de hoje até a data; sem ano, vale a próxima vez que ela chega. null quando não é data. */
+  function diasAte(texto, hoje = new Date()) {
+    const r = /^\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\s*$/.exec(texto); if (!r) return null;
+    const agora = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()), em = (ano) => { const d = new Date(Date.UTC(ano, r[2] - 1, +r[1])); return d.getUTCDate() === +r[1] && d.getUTCMonth() === r[2] - 1 ? round((d - agora) / 864e5) : null; };
+    if (r[3]) return em(r[3].length === 2 ? 2000 + +r[3] : +r[3]);
+    /* Oito anos bastam para achar o próximo 29 de fevereiro. */
+    for (let k = 0; k <= 8; k++) { const n = em(hoje.getFullYear() + k); if (n !== null && n >= 0) return n; } return null;
+  }
+  function contar(texto, k, hoje) {
+    const [valor, ...resto] = texto.split('→').map((x) => x.trim()), legenda = resto.join(' '), dias = diasAte(valor, hoje);
+    if (dias !== null) return dias < 0 ? { numero: 'Já foi!', legenda } : !dias ? { numero: 'É hoje!', legenda } : { cima: dias === 1 ? 'Falta' : 'Faltam', numero: String(dias + round((1 - k) * 12)), legenda: ((dias === 1 ? 'dia ' : 'dias ') + legenda).trim() };
+    const r = /\d+(?:[.,]\d+)*/.exec(valor); if (!r) return { numero: valor, legenda };
+    const milhar = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(r[0]), n = milhar ? r[0].replaceAll('.', '').replace(',', '.') : r[0].replace(',', '.'), casas = (n.split('.')[1] || '').length; if (Number.isNaN(+n)) return { numero: valor, legenda };
+    return { numero: valor.slice(0, r.index) + (k >= 1 ? r[0] : (+n * k).toLocaleString('pt-BR', { useGrouping: milhar, minimumFractionDigits: casas, maximumFractionDigits: casas })) + valor.slice(r.index + r[0].length), legenda };
+  }
+  FORMAS.contador = {
+    medir: (c, i) => { const f = contar(i.texto, 1), larga = (s) => c.measureText(s.replace(/\d/g, '8')).width; let tam = 150; for (letra(c, tam); larga(f.numero) > 620 && tam > 44; letra(c, tam)) tam -= 6; const n = larga(f.numero), b = bloco(c, f.legenda, 46, max(540, n)); return { b, tam, topo: f.cima ? 52 : 0, w: max(260, n, b.w) + 80, h: (f.cima ? 52 : 0) + tam * 1.04 + (f.legenda ? b.h + 8 : 0) + 48 }; },
+    pintar(c, i, m, t, inteiro) {
+      const f = contar(i.texto, inteiro ? 1 : subida(t)), x = -m.w / 2, y = -m.h / 2, cor = luz(i.cor) < .25 ? '#ffffff' : i.cor; sombra(c); c.fillStyle = 'rgba(12,7,11,.94)'; c.beginPath(); c.roundRect(x, y, m.w, m.h, 34); c.fill(); semSombra(c); c.lineWidth = 6; c.strokeStyle = i.cor; c.stroke();
+      c.textAlign = 'center'; c.textBaseline = 'middle'; if (f.cima) { letra(c, 46); c.fillStyle = '#ffffff'; c.fillText(f.cima, 0, y + 24 + 26); }
+      /* Um pulinho quando chega ao valor. */
+      const z = inteiro ? 1 : 1 + .1 * sin(PI * min(1, max(0, (t - .58) / .12))); c.save(); c.translate(0, y + 24 + m.topo + m.tam * .54); c.scale(z, z); letra(c, m.tam); c.shadowColor = i.cor; c.shadowBlur = 26; c.fillStyle = cor; c.fillText(f.numero, 0, 0); c.restore();
+      if (f.legenda) { c.save(); c.translate(0, y + m.h - 24 - m.b.h / 2); escrever(c, m.b, '#ffffff'); c.restore(); }
+    }
+  };
   /* ---------- óculos "deal with it": 28 por 5 quadradinhos ---------- */
   const PONTO = 14, OCULOS = { w: 28 * PONTO, h: 5 * PONTO };
   function oculos(c, i) {
@@ -185,5 +214,5 @@
     l.forEach((p, i) => { const yy = (embaixo ? i - l.length + .5 : i + .5) * tam * 1.06; c.strokeText(p, 0, yy); c.fillText(p, 0, yy); }); c.restore();
   }
 
-  P.enfeites = { OCULOS, POUSO, SAIDA, NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
+  P.enfeites = { contar, diasAte, subida, OCULOS, POUSO, SAIDA, NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

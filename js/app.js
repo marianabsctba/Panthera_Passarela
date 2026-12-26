@@ -9,7 +9,8 @@
   const VAGA = { img: { width: 4, height: 5 }, zoom: 1, fx: .5, fy: .5 };
   const estado = () => ({ fotos: [...fotos], cor, cena, mistura: { ...mistura, cores: [...mistura.cores] }, modo, formato: $('formato').value, recorte: $('recorte').value, borda: $('borda').value, tamanho: +$('tamanho').value, frase: $('frase').value.trim(),
     segundos: +$('segundos').value, efeito: $('efeito').value, chuva: $('chuva').value, letra: $('letra').value, rotulos: [$('rotulo-antes').value.trim(), $('rotulo-depois').value.trim()], memeCima: $('memeCima').value.trim(), memeBaixo: $('memeBaixo').value.trim(),
-    cracha: Object.fromEntries(['empresa', 'nome', 'cargo'].map((k) => [k, $('cracha-' + k).value.trim() || $('cracha-' + k).placeholder])), itens: itens.map((i) => ({ ...i })), tracos: tracos.map((r) => ({ ...r, pontos: [...r.pontos] })) });
+    cracha: Object.fromEntries(['empresa', 'nome', 'cargo'].map((k) => [k, $('cracha-' + k).value.trim() || $('cracha-' + k).placeholder])),
+    evento: Object.fromEntries(['nome', 'data', 'hora', 'local', 'papel'].map((k) => [k, $('evento-' + k).value.trim() || $('evento-' + k).placeholder])), itens: itens.map((i) => ({ ...i })), tracos: tracos.map((r) => ({ ...r, pontos: [...r.pontos] })) });
 
   /* ---------- prévia ---------- */
   const tela = $('previa'), contexto = tela.getContext('2d'), parado = matchMedia('(prefers-reduced-motion: reduce)');
@@ -43,7 +44,7 @@
     itens = itens.filter((i) => !i.foto || fotos.includes(i.foto)); if (!itens.includes(marcado)) marcado = null;
     $('aviso-gif').textContent = ''; atual = estado(); if (acertarOculos()) atual = estado();
     const [L, A] = cartao.medidas(atual); if (tela.width !== L || tela.height !== A) { tela.width = L; tela.height = A; }
-    $('dados-cracha').hidden = atual.borda !== 'cracha'; $('misturador').hidden = cena !== 'mistura'; $('modo').hidden = fotos.length < 2;
+    $('dados-cracha').hidden = atual.borda !== 'cracha'; $('dados-evento').hidden = atual.borda !== 'evento'; $('misturador').hidden = cena !== 'mistura'; $('modo').hidden = fotos.length < 2;
     const par = cartao.duas(atual); $('rotulos').hidden = !par; $('ritmo').hidden = !cartao.uma(atual) && !par; $('ritmo-texto').textContent = `${atual.segundos.toLocaleString('pt-BR')} s (GIF de ${(cartao.quadros(atual) * cartao.ATRASO / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s)`;
     painelItem();
     for (const b of $('modo').children) b.setAttribute('aria-pressed', b.dataset.modo === modo);
@@ -166,7 +167,7 @@
   /* ---------- controles ---------- */
   for (const [id, lista] of [['formato', cartao.FORMATOS], ['recorte', cartao.RECORTES], ['borda', cartao.BORDAS], ['efeito', cartao.EFEITOS], ['letra', cartao.LETRAS], ['chuva', enfeites.CHUVAS]]) { for (const [k, nome] of Object.entries(lista)) $(id).add(new Option([nome].flat()[0], k)); $(id).onchange = mudou; }
   $('efeito').onchange = () => { mudou(); darProfundidade(); };
-  for (const k of ['rotulo-antes', 'rotulo-depois', 'memeCima', 'memeBaixo', 'cracha-empresa', 'cracha-nome', 'cracha-cargo']) $(k).oninput = mudou;
+  for (const k of ['evento-nome', 'evento-data', 'evento-hora', 'evento-local', 'evento-papel', 'rotulo-antes', 'rotulo-depois', 'memeCima', 'memeBaixo', 'cracha-empresa', 'cracha-nome', 'cracha-cargo']) $(k).oninput = mudou;
   $('tamanho').oninput = $('segundos').oninput = $('frase').oninput = $('escala').onchange = mudou;
   $('modo').append(...[['juntas', 'Todas juntas'], ['uma', 'Uma por vez'], ['antes', 'Antes e depois']].map(([k, nome]) => { const b = novo('button', nome); b.type = 'button'; b.dataset.modo = k; b.onclick = () => { modo = k; segurarAte = 0; mudou(); }; return b; }));
 
@@ -202,14 +203,16 @@
     if (itens.length >= 20) { $('aviso').textContent = 'Cabem até 20 figurinhas e selos.'; return; }
     const [x, y] = CANTOS[itens.length % CANTOS.length]; marcado = { x, y, tam: 1, giro: 0, ...i }; itens.push(marcado); lapis(false);
   }
+  /* Formas com dois textos, guardados com uma seta no meio. */
+  const DUPLAS = { terminal: ['Comando', 'Resposta do terminal'], contador: ['Número ou data', 'Legenda'] };
   function painelItem() {
     const i = marcado; $('item').hidden = !i; if (!i) return;
     $('item-texto-caixa').hidden = i.tipo !== 'selo'; $('item-cor-caixa').hidden = i.tipo === 'figura'; $('aviso-oculos').hidden = i.tipo !== 'oculos'; 
-    const terminal = i.forma === 'terminal', [comando, ...resto] = terminal ? i.texto.split('→') : [i.texto]; $('item-forma-caixa').hidden = i.tipo !== 'selo'; $('item-resposta-caixa').hidden = !terminal; $('item-texto-nome').textContent = terminal ? 'Comando' : 'Texto do selo'; if (i.forma) $('item-forma').value = i.forma;
+    const dupla = i.tipo === 'selo' && DUPLAS[i.forma], [comando, ...resto] = dupla ? i.texto.split('→') : [i.texto]; $('item-forma-caixa').hidden = i.tipo !== 'selo'; $('item-resposta-caixa').hidden = !dupla; $('aviso-contador').hidden = i.forma !== 'contador'; $('item-texto-nome').textContent = dupla ? dupla[0] : 'Texto do selo'; if (dupla) $('item-resposta-nome').textContent = dupla[1]; if (i.forma) $('item-forma').value = i.forma;
     for (const [k, v] of [['item-texto', comando.trim()], ['item-resposta', resto.join('→').trim()]]) if (document.activeElement !== $(k)) $(k).value = v;
     if (i.cor) $('item-cor').value = i.cor; $('item-mov').value = i.mov; $('item-tam').value = i.tam; $('item-giro').value = i.giro; $('item-x').value = i.x; $('item-y').value = i.y;
   }
-  $('selos').append(...enfeites.SELOS.map(([texto, forma, cor, mov, emoji]) => { const b = novo('button', (emoji ? emoji + ' ' : '') + texto); b.type = 'button'; b.onclick = () => porItem({ tipo: 'selo', texto, forma, cor, mov, emoji, ...(forma === 'faixa' ? { x: .5, giro: -7 } : {}) }); return b; }));
+  $('selos').append(...enfeites.SELOS.map(([texto, forma, cor, mov, emoji, nome]) => { const b = novo('button', nome || (emoji ? emoji + ' ' : '') + texto); b.type = 'button'; b.onclick = () => porItem({ tipo: 'selo', texto, forma, cor, mov, emoji, ...(forma === 'faixa' ? { x: .5, giro: -7 } : {}) }); return b; }));
   /* ---------- óculos: vão sozinhos para o rosto, até a pessoa mexer neles ---------- */
   function soltarOculos(i) {
     if (i.tipo !== 'oculos') return; i.auto = false; firmeAte = performance.now() + 2500; if (i.foto) { escolhida = i.foto; segurarAte = firmeAte; }
@@ -239,11 +242,10 @@
   $('figuras').append(...enfeites.FIGURAS.map((texto) => { const b = novo('button', texto); b.type = 'button'; b.setAttribute('aria-label', 'Figurinha ' + texto); b.onclick = () => porItem({ tipo: 'figura', texto, mov: 'balancar' }); return b; }));
   $('emoji').onkeydown = (e) => { const texto = $('emoji').value.trim(); if (e.key !== 'Enter' || !texto) return; porItem({ tipo: 'figura', texto, mov: 'balancar' }); $('emoji').value = ''; };
   for (const [k, nome] of Object.entries(enfeites.MOVIMENTOS)) $('item-mov').add(new Option(nome, k));
-  /* No terminal, o texto guarda o comando e a resposta, separados por uma seta. */
-  $('item-texto').oninput = $('item-resposta').oninput = () => { const r = marcado.forma === 'terminal' && $('item-resposta').value.trim(); marcado.texto = ($('item-texto').value.trim() || ' ') + (r ? ' → ' + r : ''); mudou(); };
+  $('item-texto').oninput = $('item-resposta').oninput = () => { const r = DUPLAS[marcado.forma] && $('item-resposta').value.trim(); marcado.texto = ($('item-texto').value.trim() || ' ') + (r ? ' → ' + r : ''); mudou(); };
   for (const [k, nome] of Object.entries(enfeites.NOMES)) $('item-forma').add(new Option(nome, k));
   $('item-forma').onchange = () => {
-    const forma = $('item-forma').value, padrao = enfeites.SELOS.find((s) => s[1] === forma); if (marcado.forma === 'terminal') marcado.texto = marcado.texto.replace(/\s*→\s*/g, ' ');
+    const forma = $('item-forma').value, padrao = enfeites.SELOS.find((s) => s[1] === forma); if (!DUPLAS[forma]) marcado.texto = marcado.texto.replace(/\s*→\s*/g, ' ');
     marcado.forma = forma; marcado.mov = padrao[3]; if (!marcado.corDela) marcado.cor = padrao[2]; if (forma === 'faixa') marcado.x = .5; mudou();
   };
   $('item-mov').onchange = () => { marcado.mov = $('item-mov').value; mudou(); };

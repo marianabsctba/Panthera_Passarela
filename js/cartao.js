@@ -9,7 +9,7 @@
   /* [nome, espessura, sobra dos lados, sobra em cima, sobra embaixo] */
   const BORDAS = {
     metal: ['Metálica', 9], branca: ['Branca', 14], neon: ['Neon piscando', 9], pisca: ['Pisca-pisca', 8], polaroid: ['Polaroid', 24, 16, 16, 86], filme: ['Filme de cinema', 14, 6, 44, 44],
-    tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], celular: ['Celular', 20, 12, 12, 12], nenhuma: ['Sem moldura', 0]
+    tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], evento: ['Cartão de evento', 20, 16, 20, 300], celular: ['Celular', 20, 12, 12, 12], nenhuma: ['Sem moldura', 0]
   };
   const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', glitch: 'Glitch hacker', varredura: 'Varredura de segurança', verde: 'Visão Matrix', tres: '3D com profundidade', barras: '3D saindo das barras', dramatico: 'Zoom dramático', tantan: 'Zoom dramático com TAN TAN TAAAN', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
   const LETRAS = { brilho: 'Brilho', maquina: 'Letra por letra', pular: 'Pulando', onda: 'Em onda', neon: 'Neon piscando', arcoiris: 'Arco-íris', glitch: 'Glitch hacker', decifrar: 'Decifrando' };
@@ -125,6 +125,29 @@
     const by = b.y + b.a; c.fillStyle = '#1a1118'; caberEm(c, d.nome, 62, l - 60, 800); c.fillText(d.nome, m, by + 54); c.fillStyle = cor.medio; caberEm(c, d.cargo, 34, l - 60, 600); c.fillText(d.cargo, m, by + 102);
     c.fillStyle = '#1a1118'; const larg = Math.min(330, l * .6); for (let i = 0, p = 0; p < larg; i++) { const w = 3 + Math.floor(P.cenas.sorte(i + 5) * 3) * 3; c.fillRect(m - larg / 2 + p, by + 130, Math.min(w, larg - p), 38); p += w + 3 + Math.floor(P.cenas.sorte(i + 60) * 2) * 3; }
   }
+  /* ---------- cartão de evento: a foto em cima e o ingresso embaixo ---------- */
+  const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+  /* Aceita 15/03, 15/03/2027 e 15 a 17/03. Outro texto aparece como foi escrito. */
+  function dataDoEvento(s) { const r = /^\s*(.{1,12}?)\s*\/\s*(\d{1,2})(?:\s*\/\s*\d{2,4})?\s*$/.exec(s), m = r && MESES[r[2] - 1]; return m ? [r[1], m] : [s, '']; }
+  function emDuas(c, s, largura, tam) {
+    for (; ; tam -= 2) {
+      c.font = `800 ${tam}px ${FONTE}`; const l = ['']; for (const p of s.split(/\s+/)) { const junto = (l.at(-1) + ' ' + p).trim(); if (l.at(-1) && c.measureText(junto).width > largura) l.push(p); else l[l.length - 1] = junto; }
+      if (tam <= 16 || (l.length < 3 && l.every((x) => c.measureText(x).width <= largura))) return { l: l.slice(0, 2), tam };
+    }
+  }
+  function ingresso(c, e, b, x, y, l, a, t) {
+    const cor = e.cor, d = { nome: 'Nome do evento', data: '15/03', hora: '19h', local: 'Cidade ou on-line', papel: 'EU VOU!', ...e.evento }, by = b.y + b.a, corte = by + 196, r = 17;
+    /* Os dois furos do ingresso deixam ver o fundo. */
+    c.fillStyle = '#fbf9fb'; c.beginPath(); c.roundRect(x, y, l, a, 34); c.fill(); c.shadowColor = 'transparent';
+    c.save(); c.beginPath(); c.roundRect(x, y, l, a, 34); c.clip(); c.fillStyle = metal(c, x, 0, x + l, 0, t, [cor.base, cor.vivo, cor.base]); c.fillRect(x, corte, l, y + a - corte); c.restore();
+    for (const px of [x, x + l]) { c.fillStyle = cor.tela; c.beginPath(); c.arc(px, corte, r, px === x ? -Math.PI / 2 : Math.PI / 2, px === x ? Math.PI / 2 : Math.PI * 1.5); c.fill(); }
+    c.save(); c.setLineDash([12, 11]); c.lineWidth = 4; c.strokeStyle = '#fbf9fb'; c.beginPath(); c.moveTo(x + r + 10, corte); c.lineTo(x + l - r - 10, corte); c.stroke(); c.restore();
+    const [dia, mes] = dataDoEvento(d.data), w = Math.min(156, l * .27), px = x + Math.min(30, l * .05), py = by + 26, alto = 144; caixote(c, px, py, w, alto, 20, cor.base);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = cor.sobreBase; caberEm(c, dia, mes ? 84 : 56, w - 20, 800); c.fillText(dia, px + w / 2, py + (mes ? 58 : 74)); if (mes) { caberEm(c, mes, 40, w - 20, 800); c.fillText(mes, px + w / 2, py + 116); }
+    const tx = px + w + Math.min(28, l * .04), larg = x + l - Math.min(30, l * .05) - tx, onde = [d.hora, d.local].filter(Boolean).join(' · '), n = emDuas(c, d.nome, larg, 60), vao = 10; caberEm(c, onde, 38, larg, 600); const alturaNome = n.l.length * n.tam * 1.1, topo = py + (alto - alturaNome - vao - 38) / 2;
+    c.textAlign = 'left'; c.fillStyle = cor.medio; c.fillText(onde, tx, topo + alturaNome + vao + 19, larg); c.fillStyle = '#1a1118'; c.font = `800 ${n.tam}px ${FONTE}`; n.l.forEach((s, i) => c.fillText(s, tx, topo + (i + .5) * n.tam * 1.1, larg));
+    c.textAlign = 'center'; c.fillStyle = cor.sobreBase; caberEm(c, d.papel, 60, l - 90, 800); c.fillText(d.papel, x + l / 2, (corte + y + a) / 2 + 3);
+  }
   const caixote = (c, x, y, l, a, r, cor) => { c.fillStyle = cor; c.beginPath(); c.roundRect(x, y, l, a, r); c.fill(); };
   const apagado = (t) => (t > .12 && t < .16) || (t > .2 && t < .23) || (t > .62 && t < .65);
   function moldura(c, e, b, t) {
@@ -132,9 +155,10 @@
     const { x: sx, c: sc, b: sb } = sobra(e);
     c.save();
     if (sx) {
-      const x = b.x - borda, y = b.y - borda - (sc > 40 ? sc - borda : 0), l = b.l + borda * 2, topo = b.y - y, base = { polaroid: 92, filme: 44, tv: 74, celular: 20, cracha: 196 }[e.borda], a = topo + b.a + base;
+      const x = b.x - borda, y = b.y - borda - (sc > 40 ? sc - borda : 0), l = b.l + borda * 2, topo = b.y - y, base = { polaroid: 92, filme: 44, tv: 74, celular: 20, cracha: 196, evento: 300 }[e.borda], a = topo + b.a + base;
       c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 34; c.shadowOffsetY = 8;
       if (e.borda === 'cracha') cracha(c, e, b, x, y, l, a, t);
+      if (e.borda === 'evento') ingresso(c, e, b, x, y, l, a, t);
       if (e.borda === 'polaroid') caixote(c, x, y, l, a, 8, '#fbf8f4');
       if (e.borda === 'filme') {
         caixote(c, x, y, l, a, 6, '#0c0a0d'); c.shadowColor = 'transparent'; c.beginPath(); c.rect(x, y, l, a); c.clip();
@@ -381,5 +405,5 @@
     return m;
   }
 
-  P.cartao = { pintar, medidas, caixas, contorno, corte, porFoto, arrumar, vez, uma, duas, divisor, eh3d, saida, quadros, mascara, FORMATOS, RECORTES, BORDAS, EFEITOS, LETRAS, FUNDOS, salta, noCartao, tranco, TROCA, VAO, QUADROS, ATRASO };
+  P.cartao = { pintar, medidas, caixas, contorno, corte, porFoto, arrumar, vez, uma, duas, divisor, eh3d, saida, quadros, mascara, FORMATOS, RECORTES, BORDAS, EFEITOS, LETRAS, FUNDOS, salta, noCartao, dataDoEvento, tranco, TROCA, VAO, QUADROS, ATRASO };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -17,10 +17,15 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 ## O que tem
 
 - **Fundos em movimento:** fitas, metal líquido, ondas, espiral, aurora, relevo, velocidade e garras, em qualquer cor.
+- **Fundos fofos:** estrelinhas, corações, patinhas, florzinhas, bolhas e nuvens, em tom pastel da cor que você escolher.
 - **Várias imagens:** todas juntas ou uma por vez, com troca suave.
 - **Enquadramento:** igual à imagem, com o fundo só nas bordas, ou em retrato 4:5, quadrado, stories 9:16 e paisagem 16:9. A imagem pode ficar inteira, recortada ou em círculo.
 - **Moldura:** metálica, branca ou nenhuma. Um PNG transparente sem moldura flutua sobre o fundo.
 - **Frase** opcional e download também em imagem parada.
+
+## Misture o seu fundo
+
+Em "Misturar com o mouse", arraste as cores como se fossem tinta. O desenho que você fizer vira o fundo e continua em movimento no GIF. Dá para trocar as três cores e pôr estrelinhas, corações ou outro enfeite por cima.
 
 ## Privacidade
 

@@ -68,7 +68,9 @@
   function quadro(c, e, f, b, t) {
     const cor = e.cor, borda = BORDAS[e.borda][1];
     if (borda) {
-      c.save(); c.shadowColor = e.borda === 'metal' ? cor.base : 'rgba(0,0,0,.6)'; c.shadowBlur = 56; c.fillStyle = cor.tela; contorno(c, e, b, borda); c.fill(); c.restore();
+      c.save(); const claro = P.cenas.claro(e.cena, e.mistura);
+      /* Em fundo claro, brilho branco e curto: o colorido encobriria os desenhos. */
+      c.shadowColor = claro ? (e.borda === 'metal' ? '#ffffff' : 'rgba(0,0,0,.3)') : e.borda === 'metal' ? cor.base : 'rgba(0,0,0,.6)'; c.shadowBlur = claro ? 20 : 56; c.fillStyle = cor.tela; contorno(c, e, b, borda); c.fill(); c.restore();
       if (e.borda === 'metal') {
         const giro = c.createConicGradient(t * TAU, b.x + b.l / 2, b.y + b.a / 2);
         [cor.medio, cor.base, cor.luz, cor.claro, cor.medio, cor.luz, cor.base, cor.medio].forEach((k, i, l) => giro.addColorStop(i / (l.length - 1), k)); c.fillStyle = giro;
@@ -95,11 +97,15 @@
   function vez(n, t) { const p = volta(t) * n, i = Math.min(n - 1, Math.floor(p)); return { i, prox: (i + 1) % n, k: suave((p - i - 1 + TROCA) / TROCA) }; }
 
   function frase(c, e, L, A, t) {
-    const g = c.createLinearGradient(0, A - 330, 0, A); g.addColorStop(0, e.cor.tela + '00'); g.addColorStop(.55, e.cor.tela + 'd0'); g.addColorStop(1, e.cor.tela); c.fillStyle = g; c.fillRect(0, A - 330, L, 330);
+    const claro = P.cenas.claro(e.cena, e.mistura), cor = e.cor;
+    if (e.cena !== 'mistura' && !claro) { const g = c.createLinearGradient(0, A - 330, 0, A); g.addColorStop(0, e.cor.tela + '00'); g.addColorStop(.55, e.cor.tela + 'd0'); g.addColorStop(1, e.cor.tela); c.fillStyle = g; c.fillRect(0, A - 330, L, 330); }
     let tam = 84; const letra = () => { c.font = `800 ${tam}px ${FONTE}`; };
     for (letra(); c.measureText(e.frase).width > L - 160 && tam > 20; letra()) tam -= 2;
-    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = e.cor.base; c.shadowBlur = 34;
-    c.fillStyle = metal(c, 120, 0, L - 120, 0, t, ['#ffffff', '#ffffff', e.cor.claro, '#ffffff', '#ffffff']); c.fillText(e.frase, L / 2, A - 104); c.restore();
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = claro ? '#ffffff' : e.cena === 'mistura' ? cor.tela : cor.base; c.shadowBlur = 34;
+    c.fillStyle = metal(c, 120, 0, L - 120, 0, t, claro ? [cor.medio, cor.medio, cor.escuro, cor.medio, cor.medio] : ['#ffffff', '#ffffff', cor.claro, '#ffffff', '#ffffff']);
+    /* Contorno claro: a frase continua legível em cima dos desenhos. */
+    if (claro) { c.strokeStyle = '#ffffff'; c.lineWidth = 16; c.lineJoin = 'round'; c.strokeText(e.frase, L / 2, A - 104); }
+    c.fillText(e.frase, L / 2, A - 104); c.restore();
   }
 
   /* fixa mostra sempre a mesma foto, enquanto ela é ajustada. */
@@ -108,7 +114,7 @@
     const giros = Math.max(1, Math.round(quadros(e) / QUADROS)), tf = volta(t * giros), lugares = caixas(e);
     c.save(); c.setTransform(c.canvas.width / L, 0, 0, c.canvas.height / A, 0, 0); c.globalAlpha = 1;
     c.fillStyle = e.cor.tela; c.fillRect(0, 0, L, A);
-    c.save(); P.cenas.LISTA[e.cena][1](c, L, A, tf, e.cor); c.restore();
+    c.save(); P.cenas.LISTA[e.cena][1](c, L, A, tf, e.cor, e.mistura); c.restore();
     if (e.frase) frase(c, e, L, A, tf);
     if (uma(e)) {
       const { i, prox, k } = fixa >= 0 ? { i: fixa, prox: fixa, k: 0 } : vez(e.fotos.length, t), a = lugares[i], b = lugares[prox];
@@ -129,5 +135,5 @@
     return m;
   }
 
-  P.cartao = { pintar, medidas, caixas, corte, arrumar, vez, uma, quadros, mascara, FORMATOS, RECORTES, BORDAS, VAO, QUADROS, ATRASO };
+  P.cartao = { pintar, medidas, caixas, contorno, corte, arrumar, vez, uma, quadros, mascara, FORMATOS, RECORTES, BORDAS, VAO, QUADROS, ATRASO };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -21,7 +21,7 @@
     }
     /* Texto branco no selo só quando o contraste passa de 3:1. */
     const [lr, lg, lb] = base.map((v) => (v / 255 <= .03928 ? v / 255 / 12.92 : ((v / 255 + .055) / 1.055) ** 2.4)), brancoServe = 1.05 / (.2126 * lr + .7152 * lg + .0722 * lb + .05) >= 3;
-    return { rampa, tela: css(tela), escuro: css(tom(.16)), medio: css(tom(.33)), base: css(base), claro: css(tom(.8)), luz: css(tom(.96)), sobreBase: brancoServe ? '#ffffff' : '#0b070a' };
+    return { rampa, tela: css(tela), escuro: css(tom(.16)), medio: css(tom(.33)), base: css(base), claro: css(tom(.8)), vivo: css(tom(.7)), luz: css(tom(.96)), sobreBase: brancoServe ? '#ffffff' : '#0b070a' };
   }
 
   /* Degradê metálico que desliza; o padrão se repete, então t=0 e t=1 são iguais. */
@@ -68,16 +68,20 @@
 
   let luz, lc;
   /* A luz é calculada em 1/4 do tamanho e ampliada: fica macia e rápida. */
-  function campo(c, L, A, t, cor, f) {
-    const l = Math.round(L / 4), a = Math.round(A / 4), lado = min(l, a);
+  let img;
+  function prepararLuz(l, a) {
     if (!luz) { luz = document.createElement('canvas'); lc = luz.getContext('2d'); }
     if (luz.width !== l || luz.height !== a) { luz.width = l; luz.height = a; }
-    const img = lc.createImageData(l, a), d = img.data, T = t * TAU, r = cor.rampa;
+    img = lc.createImageData(l, a); return img.data;
+  }
+  function soltarLuz(c, L, A) { lc.putImageData(img, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(luz, 0, 0, L, A); }
+  function campo(c, L, A, t, cor, f) {
+    const l = Math.round(L / 4), a = Math.round(A / 4), lado = min(l, a), d = prepararLuz(l, a), T = t * TAU, r = cor.rampa;
     for (let y = 0, i = 0; y < a; y++) {
       const v = (y - a / 2) / lado + .625;
       for (let x = 0; x < l; x++, i += 4) { const k = (min(1, max(0, f((x - l / 2) / lado + .5, v, T))) * 255 | 0) * 3; d[i] = r[k]; d[i + 1] = r[k + 1]; d[i + 2] = r[k + 2]; d[i + 3] = 255; }
     }
-    lc.putImageData(img, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(luz, 0, 0, L, A);
+    soltarLuz(c, L, A);
   }
 
   /* ---------- cenas desenhadas ---------- */
@@ -104,12 +108,125 @@
     }
     c.globalAlpha = 1; c.shadowBlur = 0;
   }
+  /* ---------- fofos: fundo em tom pastel; as fileiras das pontas caem no meio das bordas do cartão ---------- */
+  const BORDA = 32;
+  const FORMAS = {
+    estrela(c, r) { for (let i = 0; i < 10; i++) { const q = i * TAU / 10 - TAU / 4, k = i % 2 ? r * .52 : r; c.lineTo(cos(q) * k, sin(q) * k); } c.closePath(); },
+    coracao(c, r) { c.moveTo(0, r * .9); c.bezierCurveTo(-r * 1.7, -r * .25, -r * .75, -r * 1.25, 0, -r * .4); c.bezierCurveTo(r * .75, -r * 1.25, r * 1.7, -r * .25, 0, r * .9); },
+    patinha(c, r) {
+      c.ellipse(0, r * .38, r * .58, r * .48, 0, 0, TAU);
+      for (const [x, y, g] of [[-.74, -.1, -.4], [-.28, -.58, -.12], [.28, -.58, .12], [.74, -.1, .4]]) { c.moveTo(x * r, y * r); c.ellipse(x * r, y * r, r * .2, r * .29, g, 0, TAU); }
+    },
+    flor(c, r) { for (let i = 0; i < 5; i++) { const q = i * TAU / 5, x = cos(q) * r * .56, y = sin(q) * r * .56; c.moveTo(x, y); c.arc(x, y, r * .43, 0, TAU); } },
+    nuvem(c, r) { for (const [x, y, k] of [[-.75, .15, .42], [-.2, -.2, .58], [.42, -.05, .48], [.88, .2, .36], [0, .25, .4]]) { c.moveTo(x * r, y * r); c.arc(x * r, y * r, k * r, 0, TAU); } }
+  };
+  /* A linha da mesma cor arredonda as pontas. */
+  function carimbo(c, forma, x, y, r, giro, cor, macio = 0) {
+    if (r <= .5) return;
+    c.save(); c.translate(x, y); c.rotate(giro); c.beginPath(); FORMAS[forma](c, r); c.fillStyle = c.strokeStyle = cor; c.fill();
+    if (macio) { c.lineWidth = r * macio; c.lineJoin = 'round'; c.stroke(); } c.restore();
+  }
+  function pastel(c, L, A, cor) { const g = c.createLinearGradient(0, 0, L, A); g.addColorStop(0, cor.luz); g.addColorStop(1, cor.claro); c.fillStyle = g; c.fillRect(0, 0, L, A); }
+  const sorte = (n) => { const x = sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+  /* Colunas que sobem (ou linhas que andam) uma casa por volta: o laço fecha sem salto. */
+  function fileiras(L, A, passo, casa, t, desenhar) {
+    const n = max(1, Math.round((L - BORDA * 2) / passo)), m = max(1, Math.round(A / casa)), h = A / m;
+    for (let j = 0; j <= n; j++) for (let k = -1; k <= m + 1; k++) desenhar(BORDA + j * (L - BORDA * 2) / n, (k + sorte(j + 3) - t) * h, j, k);
+  }
+  const ENFEITES = {
+    estrelinhas(c, L, A, t, cor) {
+      const n = Math.round(L / 118), m = Math.round(A / 118);
+      for (let j = 0; j < n; j++) for (let k = 0; k < m; k++) {
+        const s = j * 57 + k * 131, a = sorte(s), b = sorte(s + 9), q = sorte(s + 21), brilho = .5 + .5 * sin(TAU * (t * (q > .6 ? 2 : 1) + b));
+        const x = (j + .2 + .6 * a) * L / n, y = (k + .2 + .6 * b) * A / m;
+        carimbo(c, 'estrela', x, y, (13 + 21 * q) * (.45 + .55 * brilho), .35 * sin(TAU * (t + a)), [cor.base, '#ffffff', cor.vivo][s % 3], .35);
+      }
+    },
+    coracoes(c, L, A, t, cor) {
+      fileiras(L, A, 112, 150, t, (x, y, j) => carimbo(c, 'coracao', x + 9 * sin(TAU * (t + j * .37)), y, [30, 20, 26][j % 3] * (1 + .1 * sin(TAU * (t * 2 + j * .21))), .22 * sin(TAU * (t + j * .29)), [cor.base, '#ffffff', cor.vivo][j % 3]));
+    },
+    patinhas(c, L, A, t, cor) {
+      /* Cada passo pousa em um lado, como quem anda. */
+      fileiras(L, A, 128, 170, t, (x, y, j) => [0, .5].forEach((p, i) => carimbo(c, 'patinha', x + (i ? 15 : -15), y + p * A / max(1, Math.round(A / 170)), 27, i ? .16 : -.16, j % 2 ? '#ffffff' : cor.base)));
+    },
+    florzinhas(c, L, A, t, cor) {
+      const n = Math.round((L - BORDA * 2) / 122), m = Math.round((A - BORDA * 2) / 122);
+      for (let j = 0; j <= n; j++) for (let k = 0; k <= m; k++) {
+        const x = BORDA + j * (L - BORDA * 2) / n, y = BORDA + k * (A - BORDA * 2) / m, s = (j + k * 2) % 3, r = [31, 24, 28][s] * (1 + .07 * sin(TAU * (t + (j + k) * .17)));
+        carimbo(c, 'flor', x, y, r, (j + k) % 2 ? t * TAU / 5 : -t * TAU / 5, ['#ffffff', cor.base, cor.vivo][s]); c.fillStyle = s ? '#ffffff' : cor.base; c.beginPath(); c.arc(x, y, r * .3, 0, TAU); c.fill();
+      }
+    },
+    bolhas(c, L, A, t, cor) {
+      fileiras(L, A, 104, 140, t, (x, y, j) => {
+        const r = [30, 17, 24, 13][j % 4], xx = x + 10 * sin(TAU * (t + j * .31)); c.save(); c.beginPath(); c.arc(xx, y, r, 0, TAU); c.globalAlpha = .45; c.fillStyle = j % 2 ? '#ffffff' : cor.vivo; c.fill();
+        c.globalAlpha = .95; c.lineWidth = 3; c.strokeStyle = '#ffffff'; c.stroke(); c.beginPath(); c.arc(xx - r * .35, y - r * .35, r * .2, 0, TAU); c.fillStyle = '#ffffff'; c.fill(); c.restore();
+      });
+    },
+    nuvens(c, L, A, t, cor) {
+      const m = Math.round((A - BORDA * 2) / 118), n = Math.round(L / 230), l = L / n;
+      for (let k = 0; k <= m; k++) for (let j = -3; j <= n + 1; j++) {
+        const lado = k % 2 ? 1 : -1, y = BORDA + k * (A - BORDA * 2) / m, x = (j + sorte(k + 5) + lado * t) * l;
+        carimbo(c, 'nuvem', x, y + 5 * sin(TAU * (t + k * .3)), k % 2 ? 36 : 44, 0, '#ffffff'); carimbo(c, 'estrela', x + l / 2, y, 11 + 5 * sin(TAU * (t + k * .4)), 0, cor.base, .35);
+      }
+    }
+  };
+
+  /* ---------- mistura: a pessoa empurra a tinta com o mouse ---------- */
+  /* O mapa guarda, para cada ponto do cartão, de onde a cor dele veio. As cores continuam correndo por dentro do desenho. */
+  const G = 96, mapaLiso = () => new Float32Array(G * G * 2);
+  function ler(mapa, x, y, eixo) {
+    const a = min(1, max(0, x)) * (G - 1), b = min(1, max(0, y)) * (G - 1), i = min(G - 2, a | 0), j = min(G - 2, b | 0), u = a - i, v = b - j, k = (j * G + i) * 2 + eixo;
+    return (mapa[k] * (1 - u) + mapa[k + 2] * u) * (1 - v) + (mapa[k + G * 2] * (1 - u) + mapa[k + G * 2 + 2] * u) * v;
+  }
+  /* Arrasta a tinta de (x0,y0) até (x1,y1), de 0 a 1 no cartão. Devolve um mapa novo. */
+  function mesclar(mapa, x0, y0, x1, y1, L, A, raio = .13) {
+    const lado = min(L, A), px = L / lado, py = A / lado, passos = min(40, max(1, Math.ceil(hypot((x1 - x0) * px, (y1 - y0) * py) / (raio * .35)))), dx = (x1 - x0) * px / passos, dy = (y1 - y0) * py / passos;
+    for (let p = 1; p <= passos; p++) {
+      const cx = x0 + (x1 - x0) * p / passos, cy = y0 + (y1 - y0) * p / passos, novo = mapa.slice();
+      for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+        const x = i / (G - 1), y = j / (G - 1), d = ((x - cx) * px) ** 2 + ((y - cy) * py) ** 2; if (d > raio * raio * 6) continue;
+        const f = exp(-d / (raio * raio)), ox = x - dx * f / px, oy = y - dy * f / py, k = (j * G + i) * 2;
+        novo[k] = ler(mapa, ox, oy, 0) - dx * f; novo[k + 1] = ler(mapa, ox, oy, 1) - dy * f;
+      }
+      mapa = novo;
+    }
+    return mapa;
+  }
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  /* Roda de cores sem emenda: a última volta para a primeira. */
+  function roda(cores) {
+    const l = cores.map(rgb), r = new Uint8Array(768);
+    for (let i = 0; i < 256; i++) { const p = i / 256 * l.length, k = p | 0, f = suave((p - k - .22) / .56), a = l[k], b = l[(k + 1) % l.length]; for (let c = 0; c < 3; c++) r[i * 3 + c] = a[c] + (b[c] - a[c]) * f; }
+    return r;
+  }
+  function tinta(u, v, t) { const T = t * TAU; return volta(u * .55 + v * .75 + .13 * sin(TAU * (v * .8 - u * .35) + T) + .07 * sin(TAU * (u * 1.5 + v * .5) - T) + t); }
+  function mistura(c, L, A, t, cor, m) {
+    const l = Math.round(L / 4), a = Math.round(A / 4), lado = min(l, a), d = prepararLuz(l, a), r = roda(m.cores);
+    for (let y = 0, i = 0; y < a; y++) for (let x = 0; x < l; x++, i += 4) {
+      const X = (x + .5) / l, Y = (y + .5) / a, k = (tinta((x - l / 2) / lado + .5 + ler(m.mapa, X, Y, 0), (y - a / 2) / lado + .625 + ler(m.mapa, X, Y, 1), t) * 256 & 255) * 3;
+      d[i] = r[k]; d[i + 1] = r[k + 1]; d[i + 2] = r[k + 2]; d[i + 3] = 255;
+    }
+    soltarLuz(c, L, A);
+    if (ENFEITES[m.enfeite]) ENFEITES[m.enfeite](c, L, A, t, { ...cor, base: '#ffffff', vivo: '#ffffff' });
+  }
+  /* Diz se o fundo é claro, para a frase escolher a cor. */
+  function claro(cena, m) {
+    if (cena !== 'mistura') return P.cenas.LISTA[cena][2] === 'Fofos';
+    return m.cores.reduce((s, h) => { const [r, g, b] = rgb(h); return s + (.3 * r + .59 * g + .11 * b) / 255; }, 0) / m.cores.length > .55;
+  }
+
   const doCampo = (nome) => (c, L, A, t, cor) => campo(c, L, A, t, cor, CAMPOS[nome]);
+  const fofo = (nome) => (c, L, A, t, cor) => { pastel(c, L, A, cor); ENFEITES[nome](c, L, A, t, cor); };
   P.cenas = {
     LISTA: {
-      fitas: ['Fitas', doCampo('fitas')], liquido: ['Metal líquido', doCampo('liquido')], ondas: ['Ondas', doCampo('ondas')], espiral: ['Espiral', doCampo('espiral')],
-      aurora: ['Aurora', doCampo('aurora')], relevo: ['Relevo', doCampo('relevo')], velocidade: ['Velocidade', velocidade], garras: ['Garras', garras], limpo: ['Sem desenho', () => {}]
+      fitas: ['Fitas', doCampo('fitas'), 'Luz'], liquido: ['Metal líquido', doCampo('liquido'), 'Luz'], ondas: ['Ondas', doCampo('ondas'), 'Luz'], espiral: ['Espiral', doCampo('espiral'), 'Luz'],
+      aurora: ['Aurora', doCampo('aurora'), 'Luz'], relevo: ['Relevo', doCampo('relevo'), 'Luz'], velocidade: ['Velocidade', velocidade, 'Luz'], garras: ['Garras', garras, 'Luz'], limpo: ['Sem desenho', () => {}, 'Luz'],
+      estrelinhas: ['Estrelinhas', fofo('estrelinhas'), 'Fofos'], coracoes: ['Corações', fofo('coracoes'), 'Fofos'], patinhas: ['Patinhas', fofo('patinhas'), 'Fofos'],
+      florzinhas: ['Florzinhas', fofo('florzinhas'), 'Fofos'], bolhas: ['Bolhas', fofo('bolhas'), 'Fofos'], nuvens: ['Nuvens', fofo('nuvens'), 'Fofos'],
+      mistura: ['Misturar com o mouse', mistura, 'Sua mistura']
     },
+    mapaLiso, mesclar, tinta, claro,
     PALETAS, tons, metal, suave, volta, TAU
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

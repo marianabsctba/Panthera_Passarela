@@ -50,6 +50,18 @@
       <h2>Fundo</h2>
       <div class="cores" id="cores"><label class="livre" title="Escolher outra cor"><input type="color" id="cor-livre" value="#ff1fa8" aria-label="Escolher outra cor"></label></div>
       <div class="cenas" id="cenas" role="group" aria-label="Desenho em movimento"></div>
+      <div id="misturador" hidden>
+        <p class="fraco miudo">Arraste o mouse, ou o dedo, para misturar as cores. O que você fizer vira o fundo, e a imagem cobre a parte dentro do tracejado.</p>
+        <canvas id="pote" width="540" height="675" role="img" aria-label="Tintas para misturar"></canvas>
+        <div class="acoes">
+          <button type="button" class="discreto" id="surpresa">Misturar por mim</button>
+          <button type="button" class="discreto" id="alisar">Começar de novo</button>
+        </div>
+        <div class="campos">
+          <div class="grupo">Cores da mistura <div class="cores" id="tintas"></div></div>
+          <label>Enfeite por cima <select id="enfeite"></select></label>
+        </div>
+      </div>
     </section>
 
     <section>

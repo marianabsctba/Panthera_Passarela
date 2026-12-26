@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
-const { tons, PALETAS } = Panthera.cenas;
+const { tons, PALETAS, mapaLiso, mesclar, tinta, claro } = Panthera.cenas;
 
 test('qualquer cor gera tons válidos e texto legível', () => {
   const luz = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
@@ -13,4 +13,17 @@ test('qualquer cor gera tons válidos e texto legível', () => {
     assert.ok(contraste(k.claro, k.tela) > 7, cor + ' claro sobre o fundo');
     assert.ok(contraste(k.sobreBase, k.base) >= 3, cor + ' selo ' + contraste(k.sobreBase, k.base));
   }
+});
+
+test('a mistura empurra só perto do mouse e nunca estraga o mapa', () => {
+  const G = 96, um = mesclar(mapaLiso(), .5, .5, .6, .5, 1080, 1080), em = (m, x, y) => m[(Math.round(y * (G - 1)) * G + Math.round(x * (G - 1))) * 2];
+  assert.ok(em(um, .6, .5) < -.02, 'a cor vem da esquerda'); assert.equal(em(um, .05, .05), 0); assert.ok(mapaLiso().every((v) => v === 0));
+  let m = um; for (let i = 0; i < 60; i++) m = mesclar(m, Math.sin(i) * .7 + .5, Math.cos(i * 2) * .7 + .5, Math.cos(i) * .7 + .5, Math.sin(i * 3) * .7 + .5, 1920, 700);
+  assert.ok(m.every((v) => Number.isFinite(v) && Math.abs(v) < 5));
+});
+
+test('a tinta fecha o laço e a frase sabe se o fundo é claro', () => {
+  for (const [u, v] of [[0, 0], [.3, .9], [1.4, -.2]]) assert.ok(Math.abs(Math.sin(Math.PI * (tinta(u, v, 0) - tinta(u, v, 1)))) < 1e-9);
+  assert.equal(claro('coracoes'), true); assert.equal(claro('fitas'), false);
+  assert.equal(claro('mistura', { cores: ['#ffd0e8', '#e0d0ff'] }), true); assert.equal(claro('mistura', { cores: ['#200010', '#001030'] }), false);
 });

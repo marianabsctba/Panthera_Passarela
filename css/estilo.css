@@ -59,10 +59,19 @@ input[type=range] { width: 100%; min-height: 28px; margin: 0; accent-color: var(
 .livre:focus-within { outline: 2px solid var(--claro); outline-offset: 3px; }
 .livre input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .cenas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.cenas button { padding: 0; font-size: 14px; color: var(--fraco); border-radius: 10px; }
-.cenas canvas { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; margin-bottom: 4px; border: 1px solid var(--linha); }
-.cenas button[aria-pressed=true] { color: var(--texto); font-weight: 600; }
-.cenas button[aria-pressed=true] canvas { outline: 2px solid #fff; outline-offset: 2px; }
+h3 { font-size: 15px; font-weight: 600; margin: 8px 0 -4px; }
+.cenas h3 { grid-column: 1 / -1; }
+.cenas [data-cena=mistura] { grid-column: 1 / -1; }
+.cenas button[data-cena=mistura] canvas { aspect-ratio: 5 / 1; }
+#misturador { grid-column: 1 / -1; margin-bottom: 12px; }
+#pote { display: block; max-width: 100%; max-height: 380px; margin: 10px auto 0; border-radius: 14px; cursor: grab; touch-action: none; }
+#pote:active { cursor: grabbing; }
+.grupo { font-size: 14px; color: var(--fraco); }
+.grupo .cores { margin: 6px 0 0; }
+.cenas [data-cena] { padding: 0; font-size: 14px; color: var(--fraco); border-radius: 10px; }
+.cenas [data-cena] canvas { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; margin-bottom: 4px; border: 1px solid var(--linha); }
+.cenas [data-cena][aria-pressed=true] { color: var(--texto); font-weight: 600; }
+.cenas [data-cena][aria-pressed=true] canvas { outline: 2px solid #fff; outline-offset: 2px; }
 
 .baixar { display: grid; gap: 14px; }
 .principal { padding: 15px; font-weight: 700; font-size: 18px; color: #14030c; background: linear-gradient(100deg, #ff6cc6, #ffe3f4 30%, #ff8fd2 50%, #ff4fb9 75%, #ff6cc6) 0 0 / 220% 100%; animation: metal 5s linear infinite; }

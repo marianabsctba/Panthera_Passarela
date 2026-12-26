@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panthera Passarela</title>
 <meta name="description" content="Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF. Nada sai do seu navegador.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; worker-src blob:; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self'; worker-src blob:; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#070506">
 <link rel="icon" href="img/icone.png">
@@ -32,6 +32,8 @@
       <p class="aviso" id="aviso" role="status" aria-live="polite"></p>
       <ul class="fotos" id="fotos"></ul>
       <div id="ajuste" hidden>
+        <div class="campos um"><label>Fundo da imagem, para fotos de pessoas <select id="fundo-foto"></select></label></div>
+        <p class="aviso" id="aviso-recorte" role="status" aria-live="polite"></p>
         <div class="campos tres">
           <label>Zoom <input type="range" id="zoom" min="1" max="4" step="0.01"></label>
           <label>Lado a lado <input type="range" id="fx" min="0" max="1" step="0.01"></label>
@@ -137,6 +139,7 @@
 <script src="js/cartao.js"></script>
 <script src="js/temas.js"></script>
 <script src="js/gif.js"></script>
+<script src="js/recorte.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,61 @@
+/* Recorta a pessoa da foto, tudo neste navegador. O modelo só é carregado no primeiro uso. */
+(function (raiz) {
+  'use strict';
+  const P = raiz.Panthera = raiz.Panthera || {}, { min, max, round, floor, ceil } = Math;
+  const PASTA = typeof document !== 'undefined' && document.currentScript ? new URL('../lib/mediapipe/', document.currentScript.src).href : '';
+  let pronto = null;
+  function carregar() {
+    return pronto ||= (async () => {
+      const { ImageSegmenter } = await import(PASTA + 'vision_bundle.mjs');
+      return ImageSegmenter.createFromOptions({ wasmLoaderPath: PASTA + 'vision_wasm_internal.js', wasmBinaryPath: PASTA + 'vision_wasm_internal.wasm' },
+        { baseOptions: { modelAssetPath: PASTA + 'selfie_segmenter.tflite', delegate: 'CPU' }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false });
+    })().catch((e) => { pronto = null; throw e; });
+  }
+  const tela = (l, a) => { const c = document.createElement('canvas'); c.width = l; c.height = a; return c; };
+
+  /* Média em janelas quadradas, em tempo fixo por ponto. */
+  function media(v, l, a, r) {
+    const h = new Float32Array(l * a), s = new Float32Array(l * a);
+    for (let y = 0; y < a; y++) { let t = 0; for (let x = -r; x < l; x++) { if (x + r < l) t += v[y * l + x + r]; if (x - r - 1 >= 0) t -= v[y * l + x - r - 1]; if (x >= 0) h[y * l + x] = t / (min(l - 1, x + r) - max(0, x - r) + 1); } }
+    for (let x = 0; x < l; x++) { let t = 0; for (let y = -r; y < a; y++) { if (y + r < a) t += h[(y + r) * l + x]; if (y - r - 1 >= 0) t -= h[(y - r - 1) * l + x]; if (y >= 0) s[y * l + x] = t / (min(a - 1, y + r) - max(0, y - r) + 1); } }
+    return s;
+  }
+  /* Filtro guiado: encosta a borda da máscara nas bordas que existem na foto. */
+  function afinar(m, cinza, l, a, r = 6, eps = 4e-4) {
+    const vezes = (p, q) => p.map((x, i) => x * q[i]), mi = media(cinza, l, a, r), mm = media(m, l, a, r), cov = media(vezes(cinza, m), l, a, r), vari = media(vezes(cinza, cinza), l, a, r);
+    const k = cov.map((x, i) => (x - mi[i] * mm[i]) / (vari[i] - mi[i] ** 2 + eps)), b = mm.map((x, i) => x - k[i] * mi[i]), mk = media(k, l, a, r), mb = media(b, l, a, r);
+    return cinza.map((x, i) => min(1, max(0, mk[i] * x + mb[i])));
+  }
+  /* Menor retângulo com a pessoa, de 0 a 1. */
+  function caixa(m, l, a, corte = .5) {
+    let x0 = l, y0 = a, x1 = -1, y1 = -1, n = 0;
+    for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) if (m[y * l + x] > corte) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return n < l * a * .01 ? null : { x: x0 / l, y: y0 / a, l: (x1 + 1 - x0) / l, a: (y1 + 1 - y0) / a };
+  }
+
+  function segmentar(modelo, img, q, l, a) {
+    const c = tela(l, a); c.getContext('2d').drawImage(img, q.x * img.width, q.y * img.height, q.l * img.width, q.a * img.height, 0, 0, l, a);
+    const r = modelo.segment(c), m = r.confidenceMasks[r.confidenceMasks.length - 1], v = new Float32Array(m.getAsFloat32Array()), w = m.width, h = m.height; r.close();
+    if (w === l && h === a) return v;
+    const s = new Float32Array(l * a); for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) s[y * l + x] = v[min(h - 1, floor(y * h / a)) * w + min(w - 1, floor(x * w / l))]; return s;
+  }
+
+  /* Devolve a pessoa sem fundo, a versão com contorno e onde ela está; null quando não há ninguém. */
+  async function recortar(img) {
+    const modelo = await carregar(), k = min(1, 900 / max(img.width, img.height)), l = max(1, round(img.width * k)), a = max(1, round(img.height * k));
+    const geral = segmentar(modelo, img, { x: 0, y: 0, l: 1, a: 1 }, l, a), achou = caixa(geral, l, a); if (!achou) return null;
+    /* Segunda passada só em volta da pessoa: o modelo enxerga mais detalhe. */
+    const f = .12, x0 = floor(max(0, achou.x - achou.l * f) * l), y0 = floor(max(0, achou.y - achou.a * f) * a), x1 = ceil(min(1, achou.x + achou.l * (1 + f)) * l), y1 = ceil(min(1, achou.y + achou.a * (1 + f)) * a), pl = x1 - x0, pa = y1 - y0;
+    const perto = segmentar(modelo, img, { x: x0 / l, y: y0 / a, l: pl / l, a: pa / a }, pl, pa), m = new Float32Array(l * a); for (let y = 0; y < pa; y++) m.set(perto.subarray(y * pl, (y + 1) * pl), (y + y0) * l + x0);
+    const pequena = tela(l, a), pc = pequena.getContext('2d', { willReadFrequently: true }); pc.drawImage(img, 0, 0, l, a); const d = pc.getImageData(0, 0, l, a), cinza = new Float32Array(l * a);
+    for (let i = 0; i < cinza.length; i++) cinza[i] = (.3 * d.data[i * 4] + .59 * d.data[i * 4 + 1] + .11 * d.data[i * 4 + 2]) / 255;
+    const fina = afinar(m, cinza, l, a), onde = caixa(fina, l, a); if (!onde) return null;
+    for (let i = 0; i < fina.length; i++) { const v = min(1, max(0, (fina[i] - .4) / .45)); d.data[i * 4 + 3] = v * v * (3 - 2 * v) * 255; }
+    pc.putImageData(d, 0, 0);
+    const solta = tela(img.width, img.height), sc = solta.getContext('2d'); sc.imageSmoothingQuality = 'high'; sc.drawImage(img, 0, 0); sc.globalCompositeOperation = 'destination-in'; sc.drawImage(pequena, 0, 0, img.width, img.height);
+    const branca = tela(img.width, img.height), bc = branca.getContext('2d'); bc.drawImage(solta, 0, 0); bc.globalCompositeOperation = 'source-in'; bc.fillStyle = '#ffffff'; bc.fillRect(0, 0, img.width, img.height);
+    const contorno = tela(img.width, img.height), cc = contorno.getContext('2d'), g = max(img.width * onde.l, img.height * onde.a) * .012; for (let i = 0; i < 32; i++) cc.drawImage(branca, Math.cos(i * Math.PI / 16) * g, Math.sin(i * Math.PI / 16) * g); cc.drawImage(solta, 0, 0);
+    return { solta: await createImageBitmap(solta), contorno: await createImageBitmap(contorno), onde };
+  }
+  P.recorte = { recortar, afinar, caixa };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

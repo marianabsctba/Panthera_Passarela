@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { cartao, cenas, gif, enfeites, temas } = Panthera, $ = (id) => document.getElementById(id);
+  const { cartao, cenas, gif, enfeites, temas, recorte } = Panthera, $ = (id) => document.getElementById(id);
   const MAXIMO = 9, LADO = 2000;
   const novo = (tag, texto) => { const e = document.createElement(tag); if (texto) e.textContent = texto; return e; };
 
@@ -48,18 +48,18 @@
   function sobras(f) { const i = fotos.indexOf(f); return i < 0 ? null : cartao.corte(f, cartao.caixas(atual)[i]); }
   function ajustes() {
     const f = escolhida, i = fotos.indexOf(f); $('ajuste').hidden = !f;
-    const soltas = fotos.some((x) => { const k = sobras(x); return k.sobraX > 1 || k.sobraY > 1; });
+    const soltas = fotos.some((x) => { const k = sobras(x); return cartao.salta(x) || k.sobraX > 1 || k.sobraY > 1; });
     tela.classList.toggle('vazia', !fotos.length); tela.classList.toggle('solta', soltas || !!itens.length); tela.classList.toggle('pincel', desenhando);
     $('ajuda').textContent = desenhando ? 'Desenhe aqui em cima com o mouse ou o dedo.' : itens.length ? 'Arraste as figurinhas, os selos e a imagem.' : soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
     $('baixar-png').disabled = !fotos.length;
     if (!f) return;
     $('antes').hidden = $('depois').hidden = fotos.length < 2;
     const k = sobras(f); $('zoom').value = f.zoom; $('fx').value = f.fx; $('fy').value = f.fy;
-    $('fx').disabled = k.sobraX <= 1; $('fy').disabled = k.sobraY <= 1; $('antes').disabled = i === 0; $('depois').disabled = i === fotos.length - 1;
+    $('fundo-foto').value = f.fundo; $('fx').disabled = !cartao.salta(f) && k.sobraX <= 1; $('fy').disabled = cartao.salta(f) || k.sobraY <= 1; $('antes').disabled = i === 0; $('depois').disabled = i === fotos.length - 1;
   }
 
   /* ---------- imagens ---------- */
-  function escolher(f) { escolhida = f; segurarAte = performance.now() + 2500; miniaturas(); mudou(); }
+  function escolher(f) { if (f !== escolhida) $('aviso-recorte').textContent = ''; escolhida = f; segurarAte = performance.now() + 2500; miniaturas(); mudou(); }
   function miniaturas() {
     $('fotos').replaceChildren(...fotos.map((f, i) => {
       const li = novo('li'), b = novo('button'); b.type = 'button'; b.setAttribute('aria-pressed', f === escolhida); b.setAttribute('aria-label', `Ajustar imagem ${i + 1}, ${f.nome}`);
@@ -71,7 +71,7 @@
     if (k < 1) { const menor = await createImageBitmap(img, { resizeWidth: Math.max(1, Math.round(img.width * k)), resizeHeight: Math.max(1, Math.round(img.height * k)), resizeQuality: 'high' }); img.close(); img = menor; }
     const mini = novo('canvas'), lado = Math.min(img.width, img.height); mini.width = mini.height = 128;
     mini.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) * .4, lado, lado, 0, 0, 128, 128);
-    return { img, mini, nome: arquivo.name || 'imagem', zoom: 1, fx: .5, fy: .4 };
+    return { img, mini, nome: arquivo.name || 'imagem', zoom: 1, fx: .5, fy: .4, fundo: 'original' };
   }
   async function receber(arquivos) {
     if (!arquivos.length) return;
@@ -94,6 +94,19 @@
   $('antes').onclick = () => mover(-1);
   $('depois').onclick = () => mover(1);
   $('remover').onclick = () => { const i = fotos.indexOf(escolhida); fotos.splice(i, 1); escolhida = fotos[Math.min(i, fotos.length - 1)] || null; miniaturas(); mudou(); };
+
+  /* ---------- recortar a pessoa ---------- */
+  for (const [k, nome] of Object.entries(cartao.FUNDOS)) $('fundo-foto').add(new Option(nome, k));
+  $('fundo-foto').onchange = async () => {
+    const f = escolhida, querido = $('fundo-foto').value, aviso = (s) => { $('aviso-recorte').textContent = s; };
+    if (querido !== 'original' && !f.corte) {
+      $('fundo-foto').disabled = true; aviso('Recortando… Na primeira vez demora um pouco mais.'); await new Promise((r) => setTimeout(r, 60));
+      try { f.corte = await recorte.recortar(f.img); aviso(f.corte ? '' : 'Não achei uma pessoa nesta imagem.'); }
+      catch { aviso(location.protocol === 'file:' ? 'O recorte só funciona na página publicada, não no arquivo aberto do computador.' : 'O recorte não funcionou neste navegador.'); }
+      $('fundo-foto').disabled = false; if (!f.corte) { f.fundo = 'original'; mudou(); return; }
+    } else aviso('');
+    f.fundo = querido; segurarAte = performance.now() + 2500; mudou();
+  };
 
   /* ---------- arrastar na prévia ---------- */
   let arrasto = null;
@@ -121,8 +134,9 @@
     }
     if (!arrasto) return;
     const { f, k } = arrasto, s = sobras(f), lim = (v) => Math.min(1, Math.max(0, v)); if (!s) return;
-    if (s.sobraX > 1) f.fx = lim(f.fx - (e.clientX - arrasto.x) * k / s.escala / s.sobraX);
-    if (s.sobraY > 1) f.fy = lim(f.fy - (e.clientY - arrasto.y) * k / s.escala / s.sobraY);
+    if (cartao.salta(f)) f.fx = lim(f.fx + (e.clientX - arrasto.x) * k / (cartao.caixas(atual)[fotos.indexOf(f)].l * .6));
+    else if (s.sobraX > 1) f.fx = lim(f.fx - (e.clientX - arrasto.x) * k / s.escala / s.sobraX);
+    if (!cartao.salta(f) && s.sobraY > 1) f.fy = lim(f.fy - (e.clientY - arrasto.y) * k / s.escala / s.sobraY);
     arrasto.x = e.clientX; arrasto.y = e.clientY; segurarAte = performance.now() + 2500; mudou();
   };
   tela.onpointerup = tela.onpointercancel = () => { arrasto = riscando = null; };

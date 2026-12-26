@@ -27,3 +27,13 @@ test('a tinta fecha o laço e a frase sabe se o fundo é claro', () => {
   assert.equal(claro('coracoes'), true); assert.equal(claro('fitas'), false);
   assert.equal(claro('mistura', { cores: ['#ffd0e8', '#e0d0ff'] }), true); assert.equal(claro('mistura', { cores: ['#200010', '#001030'] }), false);
 });
+
+test('a borda do recorte encosta na borda da foto e ninguém vira pessoa à toa', () => {
+  require('../js/recorte.js'); const { afinar, caixa } = Panthera.recorte, l = 60, a = 40, cinza = new Float32Array(l * a).map((_, i) => (i % l < 30 ? .2 : .8)), torta = new Float32Array(l * a).map((_, i) => Math.min(1, Math.max(0, (i % l - 24) / 8)));
+  const fina = afinar(torta, cinza, l, a), linha = (x) => fina[20 * l + x]; assert.ok(linha(31) - linha(28) > .4, 'degrau onde a foto muda'); assert.ok(fina.every((v) => v >= 0 && v <= 1));
+  assert.equal(caixa(new Float32Array(l * a), l, a), null); const c = caixa(torta, l, a); assert.ok(c.x > .4 && c.x + c.l === 1);
+});
+
+test('a página só pode se conectar com o próprio site', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8'); assert.match(html, /connect-src 'self';/); assert.match(html, /default-src 'none'/);
+});

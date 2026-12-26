@@ -21,6 +21,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Várias imagens:** todas juntas ou uma por vez, com troca suave.
 - **Enquadramento:** igual à imagem, com o fundo só nas bordas, ou em retrato 4:5, quadrado, stories 9:16 e paisagem 16:9. A imagem pode ficar inteira, recortada ou em círculo.
 - **Moldura:** metálica, branca, neon piscando, pisca-pisca, polaroid, filme de cinema, TV antiga, celular ou nenhuma. Um PNG transparente sem moldura flutua sobre o fundo.
+- **Recorte da pessoa:** tira o fundo da foto e deixa a pessoa na frente do fundo animado, saindo da moldura ou com contorno de figurinha.
 - **Selos que se movem:** #OPENTOWORK, #CONTRATANDO, "Funciona na minha máquina", "Cuidado: deploy na sexta" e outros. O texto, a cor e o movimento podem ser trocados.
 - **Figurinhas:** qualquer emoji, que você arrasta, aumenta, gira e anima.
 - **Pincel mágico:** o que você desenha na imagem se redesenha sozinho em neon, estrelinhas, corações ou arco-íris.
@@ -36,15 +37,18 @@ Em "Misturar com o mouse", arraste as cores como se fossem tinta. O desenho que 
 
 ## Privacidade
 
-As imagens são abertas no seu navegador. A página não tem servidor, rastreio nem chamada externa.
+As imagens são abertas no seu navegador, e o recorte da pessoa também é feito nele. A página não tem servidor, rastreio nem chamada externa. A biblioteca de recorte tentaria enviar métricas de uso ao Google, e a política de segurança da página bloqueia esse envio.
 
 ## Limites
 
 - O desenho dos emojis muda conforme o aparelho em que o GIF é criado.
+- O recorte da pessoa baixa cerca de 4 MB no primeiro uso e só funciona na página publicada ou com `npm run servir`, não com dois cliques no arquivo.
 - De um GIF enviado, só entra o primeiro quadro.
 - O GIF aceita 256 cores por quadro, então fotos com muitos tons perdem um pouco de qualidade.
 
 ## Desenvolvimento
+
+O recorte usa o [MediaPipe](https://github.com/google-ai-edge/mediapipe), do Google, sob a licença Apache 2.0, na pasta `lib/mediapipe`.
 
 `npm run servir` abre em `http://localhost:8138` e `npm run teste` roda os testes. Precisa do Node 22 ou mais novo. Não há dependências para instalar.
 

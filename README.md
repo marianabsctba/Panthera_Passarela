@@ -23,7 +23,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Texto de meme** em cima e embaixo da imagem.
 - **Fundos fofos:** estrelinhas, corações, patinhas, florzinhas, bolhas e nuvens, em tom pastel da cor que você escolher.
 - **Várias imagens:** todas juntas ou uma por vez, com troca suave.
-- **Antes e depois:** duas imagens na mesma moldura, com uma divisória que desliza e nomes editáveis.
+- **Antes e depois:** duas imagens na mesma moldura, com uma divisória que desliza e texto opcional em cada lado.
 - **3D:** a pessoa se separa do fundo, com profundidade ou saindo de trás das barras.
 - **Enquadramento:** igual à imagem, com o fundo só nas bordas, ou em retrato 4:5, quadrado, stories 9:16 e paisagem 16:9. A imagem pode ficar inteira, recortada ou em círculo.
 - **Moldura:** metálica, branca, neon piscando, pisca-pisca, polaroid, filme de cinema, TV antiga, celular ou nenhuma. Um PNG transparente sem moldura flutua sobre o fundo.

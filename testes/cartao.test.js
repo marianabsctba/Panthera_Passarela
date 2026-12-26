@@ -55,3 +55,8 @@ test('movimentos fecham o laço e temas usam só o que existe', () => {
   for (const m of Object.keys(MOVIMENTOS)) if (m !== 'carimbar') { const a = mexer(m, 0), b = mexer(m, 1); for (const k of ['dx', 'dy', 'esc', 'alfa']) assert.ok(Math.abs(a[k] - b[k]) < 1e-6, m + k); assert.ok(Math.abs(Math.sin((a.giro - b.giro) / 2)) < 1e-6); }
   for (const [k, x] of Object.entries(Panthera.temas)) assert.ok(Panthera.cenas.LISTA[x.cena] && BORDAS[x.borda] && x.efeito in EFEITOS && x.letra in LETRAS && x.chuva in CHUVAS && x.itens.every((i) => i.mov in MOVIMENTOS), k);
 });
+
+test('todo selo tem uma forma conhecida e mede o próprio texto', () => {
+  const { SELOS, lugar } = Panthera.enfeites, c = { measureText: (s) => ({ width: s.length * 20 }) };
+  for (const [texto, forma, cor] of SELOS) for (const t of [texto, ' ', 'x'.repeat(60)]) { const p = lugar(c, { tipo: 'selo', texto: t, forma, cor, x: .9, y: .1, tam: 1, giro: 0 }, 1344, 1344); assert.ok(p.m.w > 0 && p.m.h > 0 && Number.isFinite(p.x + p.y), forma); }
+});

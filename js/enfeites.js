@@ -2,7 +2,7 @@
 (function (raiz) {
   'use strict';
   const P = raiz.Panthera = raiz.Panthera || {};
-  const { suave, volta, TAU, carimbo, sorte } = P.cenas, { sin, cos, PI, min, max, hypot, abs, round, ceil } = Math;
+  const { suave, volta, TAU, carimbo, sorte, matrixNaFrente } = P.cenas, { sin, cos, PI, min, max, hypot, abs, round, ceil } = Math;
   const FONTE = 'Inter,"Segoe UI",Roboto,Arial,sans-serif', EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
   const FESTA = ['#ff3b4e', '#ffd23f', '#2ee07a', '#3fa9ff', '#ff6cc6', '#ffffff'];
 
@@ -13,10 +13,12 @@
     ['ESTAMOS CONTRATANDO', 'giratorio', '#7a35e0', 'parado', '📣'], ['Disponível para freela', 'balao', '#1f7bff', 'flutuar'], ['PASSEI!', 'explosao', '#e8a51c', 'balancar'], ['Funciona na minha máquina', 'carimbo', '#d3203a', 'carimbar'],
     ['CUIDADO: DEPLOY NA SEXTA', 'faixa', '#ffd23f', 'parado'], ['Não é bug, é feature', 'balao', '#12a877', 'balancar'], ['Podia ser um e-mail', 'carimbo', '#d3203a', 'carimbar'], ['Funciono a café ☕', 'pilula', '#6b4226', 'tremer'],
     ['ACEITO PIX', 'explosao', '#12a877', 'pulsar'], ['Sênior em Ctrl+C', 'pilula', '#1f7bff', 'pular'], ['Aprovado pela minha mãe', 'carimbo', '#1f7bff', 'carimbar'], ['Já tentou reiniciar?', 'balao', '#7a35e0', 'pular'],
-    ['HOJE NÃO TEM REUNIÃO', 'faixa', '#ff6cc6', 'parado'], ['SOBREVIVI A ' + new Date().getFullYear(), 'giratorio', '#ff2d6f', 'parado', '🫠'], ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
+    ['HOJE NÃO TEM REUNIÃO', 'faixa', '#ff6cc6', 'parado'], ['SOBREVIVI A ' + new Date().getFullYear(), 'giratorio', '#ff2d6f', 'parado', '🫠'], ['Muita competência em um só lugar', 'alerta', '#ff2d3f', 'parado'], ['Usuário clicou no link', 'alerta', '#ff2d3f', 'tremer'], ['Analista sem café há 3 horas', 'alerta', '#ff9f1a', 'parado'], ['Sexta, 17h58: novo incidente', 'alerta', '#ff2d3f', 'tremer'],
+    ['whoami → a lenda do SOC', 'terminal', '#19e36b', 'parado'], ['sudo contratar --agora → permissão concedida', 'terminal', '#19e36b', 'parado'],
+    ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar' };
-  const CHUVAS = { '': 'Nada', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
+  const CHUVAS = { '': 'Nada', matrix: 'Matrix', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
   const PINCEIS = { neon: 'Neon', estrelas: 'Estrelinhas', coracoes: 'Corações', arcoiris: 'Arco-íris' };
 
   function mexer(nome, t, inteiro) {
@@ -83,6 +85,29 @@
       }
     }
   };
+  FORMAS.alerta = {
+    medir: (c, i) => { const b = bloco(c, i.texto, 42, 470); return { b, w: 570, h: b.h + 168 }; },
+    pintar(c, i, m, t) {
+      const x = -m.w / 2, y = -m.h / 2, aceso = volta(t * 3) < .55; c.shadowColor = i.cor; c.shadowBlur = aceso ? 34 : 14; c.fillStyle = '#14090d'; c.beginPath(); c.roundRect(x, y, m.w, m.h, 18); c.fill(); c.shadowBlur = 0; c.lineWidth = 4; c.strokeStyle = i.cor; c.stroke();
+      c.save(); c.clip(); c.fillStyle = i.cor; c.fillRect(x, y, m.w, 58); c.restore(); c.textAlign = 'left'; c.textBaseline = 'middle'; letra(c, 29); c.fillStyle = tinta(i.cor); c.fillText('AMEAÇA DETECTADA', x + 66, y + 31);
+      c.globalAlpha *= aceso ? 1 : .25; c.beginPath(); c.moveTo(x + 37, y + 14); c.lineTo(x + 54, y + 44); c.lineTo(x + 20, y + 44); c.closePath(); c.fill(); c.globalAlpha /= aceso ? 1 : .25; c.fillStyle = i.cor; c.fillRect(x + 35, y + 24, 4, 10); c.fillRect(x + 35, y + 37, 4, 4);
+      c.save(); c.translate(0, y + 58 + 22 + m.b.h / 2); escrever(c, m.b, '#ffffff'); c.restore();
+      const by = y + m.h - 72, w = m.w - 56; c.textAlign = 'left'; letra(c, 21, 600); c.fillStyle = '#c9b8be'; c.fillText('Severidade 10 de 10', x + 28, by + 46); c.textAlign = 'right'; c.fillText('SOC, agora', x + 28 + w, by + 46);
+      c.fillStyle = '#3a1d25'; c.beginPath(); c.roundRect(x + 28, by, w, 16, 8); c.fill(); c.save(); c.clip(); c.fillStyle = i.cor; c.fillRect(x + 28, by, w * (.86 + .14 * sin(TAU * t)), 16); c.fillStyle = 'rgba(255,255,255,.35)'; for (let k = -1; k < w / 40 + 1; k++) { const p = x + 28 + (k + t * 2 % 1) * 40; c.beginPath(); c.moveTo(p, by + 16); c.lineTo(p + 14, by); c.lineTo(p + 28, by); c.lineTo(p + 14, by + 16); c.fill(); } c.restore();
+    }
+  };
+  /* Antes da seta é o comando; depois, a resposta. */
+  const mono = (c, tam) => { c.font = `700 ${tam}px Consolas,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace`; };
+  FORMAS.terminal = {
+    medir: (c, i) => { mono(c, 32); const l = i.texto.split('→').flatMap((x, k) => linhas(c, (k ? '' : '$ ') + x.trim(), 560)); return { l, w: max(360, ...l.map((x) => c.measureText(x).width)) + 60, h: l.length * 44 + 82 }; },
+    pintar(c, i, m, t, inteiro) {
+      const x = -m.w / 2, y = -m.h / 2; sombra(c); c.fillStyle = '#07110b'; c.beginPath(); c.roundRect(x, y, m.w, m.h, 16); c.fill(); semSombra(c); c.lineWidth = 3; c.strokeStyle = i.cor; c.stroke();
+      ['#ff5f57', '#febc2e', '#28c840'].forEach((k, n) => { c.fillStyle = k; c.beginPath(); c.arc(x + 28 + n * 26, y + 27, 8, 0, TAU); c.fill(); });
+      mono(c, 32); c.textAlign = 'left'; c.textBaseline = 'middle'; const total = m.l.join('').length; let livre = inteiro ? total : Math.floor(min(1, t / .6) * total), cx = x + 30, cy = y + 72;
+      m.l.forEach((s, n) => { if (livre <= 0 && n) return; const p = s.slice(0, max(0, livre)); livre -= s.length; c.fillStyle = n ? '#eafff1' : i.cor; cy = y + 74 + n * 44; c.fillText(p, x + 30, cy); cx = x + 32 + c.measureText(p).width; });
+      if (volta(t * 5) < .6) { c.fillStyle = i.cor; c.fillRect(cx, cy - 15, 15, 30); }
+    }
+  };
   const medir = (c, i) => (i.tipo === 'figura' ? { w: 170, h: 170 } : FORMAS[i.forma].medir(c, i));
   /* Lugar e tamanho de um item. O item inteiro fica dentro do cartão sempre que cabe. */
   function lugar(c, i, L, A) {
@@ -93,7 +118,7 @@
   function item(c, i, L, A, t, inteiro) {
     const { m, s, q, x, y } = lugar(c, i, L, A), v = mexer(i.mov, t, inteiro); if (v.alfa <= 0) return;
     c.save(); c.translate(x + v.dx * s, y + v.dy * s); c.rotate(q + v.giro); c.scale(s * v.esc, s * v.esc); c.globalAlpha = v.alfa;
-    if (i.tipo === 'figura') { c.font = `140px ${EMOJI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; sombra(c); c.fillText(i.texto, 0, 8); } else FORMAS[i.forma].pintar(c, i, m, t);
+    if (i.tipo === 'figura') { c.font = `140px ${EMOJI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; sombra(c); c.fillText(i.texto, 0, 8); } else FORMAS[i.forma].pintar(c, i, m, t, inteiro);
     c.restore();
   }
   function tocou(c, i, L, A, x, y) { const p = lugar(c, i, L, A), dx = x - p.x, dy = y - p.y, u = (dx * cos(p.q) + dy * sin(p.q)) / p.s, v = (dy * cos(p.q) - dx * sin(p.q)) / p.s; return abs(u) <= p.m.w / 2 && abs(v) <= p.m.h / 2; }
@@ -125,8 +150,8 @@
   }
 
   /* ---------- chuva na frente da foto ---------- */
-  function chuva(c, L, A, t, tipo) {
-    if (!tipo) return;
+  function chuva(c, L, A, t, tipo, cor) {
+    if (!tipo) return; if (tipo === 'matrix') return matrixNaFrente(c, L, A, t, cor);
     const n = round(L / 88), h = A / 3, k = min(L, A) / 1200;
     for (let j = 0; j < n; j++) for (let i = -2; i < 3; i++) {
       const s = sorte(j * 7 + 2), f = sorte(j * 13 + 5), y = (i + s + t) * h, x = (j + .5 + (f - .5) * .7) * L / n + 22 * k * sin(TAU * (t + f)), r = (13 + 13 * f) * k;
@@ -138,5 +163,15 @@
     }
   }
 
-  P.enfeites = { FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva };
+  /* ---------- texto de meme: branco com contorno preto, e um tremor no fim ---------- */
+  function meme(c, texto, x, y, largura, alto, embaixo, t, inteiro) {
+    if (!texto) return;
+    const s = texto.toUpperCase(), fonte = (n) => { c.font = `900 ${n}px Impact,Anton,"Arial Narrow",${FONTE}`; }; let tam = min(150, alto * .19), l;
+    for (; ; tam -= 3) { fonte(tam); l = linhas(c, s, largura); if (tam < 24 || (l.length <= 2 && l.every((p) => c.measureText(p).width <= largura))) break; }
+    const treme = !inteiro && t > .7 && t < .92 ? tam * .05 : 0, q = Math.floor(t * 36);
+    c.save(); c.translate(x + (sorte(q) - .5) * 2 * treme, y + (sorte(q + 50) - .5) * 2 * treme); c.rotate((sorte(q + 90) - .5) * treme * .006); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = tam * .17; c.strokeStyle = '#000000'; c.fillStyle = '#ffffff';
+    l.forEach((p, i) => { const yy = (embaixo ? i - l.length + .5 : i + .5) * tam * 1.06; c.strokeText(p, 0, yy); c.fillText(p, 0, yy); }); c.restore();
+  }
+
+  P.enfeites = { FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

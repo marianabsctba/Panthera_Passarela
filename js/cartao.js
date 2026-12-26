@@ -9,10 +9,10 @@
   /* [nome, espessura, sobra dos lados, sobra em cima, sobra embaixo] */
   const BORDAS = {
     metal: ['Metálica', 9], branca: ['Branca', 14], neon: ['Neon piscando', 9], pisca: ['Pisca-pisca', 8], polaroid: ['Polaroid', 24, 16, 16, 86], filme: ['Filme de cinema', 14, 6, 44, 44],
-    tv: ['TV antiga', 30, 22, 30, 66], celular: ['Celular', 20, 12, 12, 12], nenhuma: ['Sem moldura', 0]
+    tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], celular: ['Celular', 20, 12, 12, 12], nenhuma: ['Sem moldura', 0]
   };
-  const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
-  const LETRAS = { brilho: 'Brilho', maquina: 'Letra por letra', pular: 'Pulando', onda: 'Em onda', neon: 'Neon piscando', arcoiris: 'Arco-íris' };
+  const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', glitch: 'Glitch hacker', varredura: 'Varredura de segurança', verde: 'Visão Matrix', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
+  const LETRAS = { brilho: 'Brilho', maquina: 'Letra por letra', pular: 'Pulando', onda: 'Em onda', neon: 'Neon piscando', arcoiris: 'Arco-íris', glitch: 'Glitch hacker', decifrar: 'Decifrando' };
   const VAO = 48, MARGEM = 72, TEXTO = 130, LADO = 1200, ATRASO = 8, QUADROS = 36, SEGUNDOS = 2, TROCA = 4;
 
   const uma = (e) => e.modo === 'uma' && e.fotos.length > 1;
@@ -87,6 +87,41 @@
       if (dx && dy) p = [cx + dx / h * r, cy + dy / h * r]; return [x + p[0], y + p[1]];
     });
   }
+  /* ---------- glitch: a imagem falha em três momentos e volta ao normal ---------- */
+  const falha = (t) => (t > .1 && t < .22) || (t > .5 && t < .56) || (t > .76 && t < .88);
+  const canais = new WeakMap(); let pedaco;
+  function separar(img) {
+    if (canais.has(img)) return canais.get(img);
+    const k = Math.min(1, 1100 / Math.max(img.width, img.height)), l = Math.max(1, Math.round(img.width * k)), a = Math.max(1, Math.round(img.height * k));
+    const par = ['#ff0000', '#00ffff'].map((cor) => { const m = document.createElement('canvas'), c = m.getContext('2d'); m.width = l; m.height = a; c.drawImage(img, 0, 0, l, a); c.globalCompositeOperation = 'multiply'; c.fillStyle = cor; c.fillRect(0, 0, l, a); c.globalCompositeOperation = 'destination-in'; c.drawImage(img, 0, 0, l, a); return m; });
+    canais.set(img, { par, k }); return canais.get(img);
+  }
+  function foto(c, e, t, img, sx, sy, sl, sa, x, y, l, a) {
+    if (e.efeito !== 'glitch' || !falha(t) || e.inteiro) return c.drawImage(img, sx, sy, sl, sa, x, y, l, a);
+    const { par: [r, z], k } = separar(img), q = Math.floor(t * 18), sorte = P.cenas.sorte; if (!pedaco) pedaco = document.createElement('canvas'); pedaco.width = Math.ceil(l) + 160; pedaco.height = Math.ceil(a); const d = pedaco.getContext('2d');
+    for (let i = 0, p = 0; p < 1; i++) {
+      const h = Math.min(1 - p, .03 + sorte(q * 13 + i) * .13), forte = sorte(q * 29 + i * 3) > .55, dx = 80 + (forte ? (sorte(q * 7 + i) - .5) * 120 : 0), racha = 6 + (forte ? 20 : 6) * sorte(q + i * 5);
+      d.globalCompositeOperation = 'source-over'; d.drawImage(z, sx * k, (sy + p * sa) * k, sl * k, h * sa * k, dx + racha, p * a, l, h * a + 1); d.globalCompositeOperation = 'lighter'; d.drawImage(r, sx * k, (sy + p * sa) * k, sl * k, h * sa * k, dx - racha, p * a, l, h * a + 1); p += h;
+    }
+    c.drawImage(pedaco, x - 80, y);
+    c.save(); for (let i = 0; i < 5; i++) { c.globalAlpha = .75; c.fillStyle = [e.cor.base, '#00ffff', '#ff0055', '#ffffff'][i % 4]; c.fillRect(x + sorte(q * 3 + i) * l * .8, y + sorte(q * 5 + i * 7) * a, l * (.05 + .2 * sorte(q + i)), 5 + 11 * sorte(i + q * 2)); } c.restore();
+  }
+  function linhaDeVarredura(c, e, b, t) {
+    const y = b.y + b.a * (.5 - .5 * Math.cos(TAU * t)), desce = Math.sin(TAU * t) >= 0 ? -1 : 1, cor = e.cor, g = c.createLinearGradient(0, y, 0, y + desce * b.a * .2); g.addColorStop(0, cor.base + '99'); g.addColorStop(1, cor.base + '00'); c.fillStyle = g; c.fillRect(b.x, Math.min(y, y + desce * b.a * .2), b.l, b.a * .2);
+    c.shadowColor = cor.base; c.shadowBlur = 24; c.fillStyle = cor.luz; c.fillRect(b.x, y - 3, b.l, 6); c.shadowBlur = 8; c.strokeStyle = cor.claro; c.lineWidth = 7; const m = Math.min(b.l, b.a), f = m * (.1 + .012 * Math.sin(TAU * t * 2)), w = m * .12;
+    for (const [px, py, sx, sy] of [[b.x + f, b.y + f, 1, 1], [b.x + b.l - f, b.y + f, -1, 1], [b.x + f, b.y + b.a - f, 1, -1], [b.x + b.l - f, b.y + b.a - f, -1, -1]]) { c.beginPath(); c.moveTo(px + sx * w, py); c.lineTo(px, py); c.lineTo(px, py + sy * w); c.stroke(); }
+  }
+  /* ---------- crachá ---------- */
+  function caberEm(c, s, tam, largura, peso) { do { c.font = `${peso} ${tam}px ${FONTE}`; tam -= 2; } while (c.measureText(s).width > largura && tam > 14); }
+  function cracha(c, e, b, x, y, l, a, t) {
+    const cor = e.cor, m = x + l / 2, d = { empresa: 'PANTHERA SEC', nome: 'Seu nome', cargo: 'Segurança da informação', ...e.cracha }, tinta = cor.sobreBase;
+    c.save(); c.shadowColor = 'transparent'; c.lineWidth = 26; c.strokeStyle = cor.base; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(m + k * 78, y - 110); c.lineTo(m + k * 6, y - 8); c.stroke(); } c.restore();
+    caixote(c, x, y, l, a, 34, '#fbf9fb'); c.shadowColor = 'transparent'; c.save(); c.clip(); c.fillStyle = metal(c, x, 0, x + l, 0, t, [cor.base, cor.vivo, cor.base]); c.fillRect(x, y, l, 104); c.fillStyle = cor.base; c.fillRect(x, y + a - 16, l, 16); c.restore();
+    caixote(c, m - 48, y + 14, 96, 16, 8, '#1a1118'); caixote(c, m - 15, y - 22, 30, 46, 8, '#b9b3b8'); caixote(c, m - 8, y - 12, 16, 26, 5, '#7d767c');
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = tinta; caberEm(c, d.empresa, 40, l - 60, 800); c.fillText(d.empresa, m, y + 68);
+    const by = b.y + b.a; c.fillStyle = '#1a1118'; caberEm(c, d.nome, 62, l - 60, 800); c.fillText(d.nome, m, by + 54); c.fillStyle = cor.medio; caberEm(c, d.cargo, 34, l - 60, 600); c.fillText(d.cargo, m, by + 102);
+    c.fillStyle = '#1a1118'; const larg = Math.min(330, l * .6); for (let i = 0, p = 0; p < larg; i++) { const w = 3 + Math.floor(P.cenas.sorte(i + 5) * 3) * 3; c.fillRect(m - larg / 2 + p, by + 130, Math.min(w, larg - p), 38); p += w + 3 + Math.floor(P.cenas.sorte(i + 60) * 2) * 3; }
+  }
   const caixote = (c, x, y, l, a, r, cor) => { c.fillStyle = cor; c.beginPath(); c.roundRect(x, y, l, a, r); c.fill(); };
   const apagado = (t) => (t > .12 && t < .16) || (t > .2 && t < .23) || (t > .62 && t < .65);
   function moldura(c, e, b, t) {
@@ -94,8 +129,9 @@
     const { x: sx, c: sc, b: sb } = sobra(e);
     c.save();
     if (sx) {
-      const x = b.x - borda, y = b.y - borda - (sc > 40 ? sc - borda : 0), l = b.l + borda * 2, topo = b.y - y, base = { polaroid: 92, filme: 44, tv: 74, celular: 20 }[e.borda], a = topo + b.a + base;
+      const x = b.x - borda, y = b.y - borda - (sc > 40 ? sc - borda : 0), l = b.l + borda * 2, topo = b.y - y, base = { polaroid: 92, filme: 44, tv: 74, celular: 20, cracha: 196 }[e.borda], a = topo + b.a + base;
       c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 34; c.shadowOffsetY = 8;
+      if (e.borda === 'cracha') cracha(c, e, b, x, y, l, a, t);
       if (e.borda === 'polaroid') caixote(c, x, y, l, a, 8, '#fbf8f4');
       if (e.borda === 'filme') {
         caixote(c, x, y, l, a, 6, '#0c0a0d'); c.shadowColor = 'transparent'; c.beginPath(); c.rect(x, y, l, a); c.clip();
@@ -128,29 +164,32 @@
   const FUNDOS = { original: 'Original', sem: 'Sem fundo', sai: 'Saindo da moldura', figurinha: 'Figurinha com contorno' };
   const salta = (f) => !!f?.corte && (f.fundo === 'sai' || f.fundo === 'figurinha');
   /* A pessoa pisa na base da moldura e a cabeça passa da borda de cima. */
-  function pular(c, e, f, b) {
-    const { onde } = f.corte, img = f.fundo === 'sai' ? f.corte.solta : f.corte.contorno, px = onde.l * img.width, py = onde.a * img.height, alto = b.a + sobra(e).c + 56;
+  function pular(c, e, f, b, t) {
+    const { onde } = f.corte, img = f.fundo === 'sai' ? f.corte.solta : f.corte.contorno, px = onde.l * img.width, py = onde.a * img.height, alto = b.a + (e.borda === 'cracha' ? 0 : sobra(e).c + 56);
     const s = Math.min(alto / py, (b.l + 70) / px) * f.zoom, x = b.x + b.l / 2 + (f.fx - .5) * b.l * .6 - (onde.x * img.width + px / 2) * s, y = b.y + b.a - (onde.y * img.height + py) * s;
-    c.save(); c.beginPath(); c.rect(b.x - 400, b.y - 2000, b.l + 800, 2000 + b.a); c.clip(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 22; c.imageSmoothingQuality = 'high'; c.drawImage(img, x, y, img.width * s, img.height * s); c.restore();
+    c.save(); c.beginPath(); c.rect(b.x - 400, b.y - 2000, b.l + 800, 2000 + b.a); c.clip(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 22; c.imageSmoothingQuality = 'high'; foto(c, e, t, img, 0, 0, img.width, img.height, x, y, img.width * s, img.height * s); c.restore();
   }
   let cenario;
   function quadro(c, e, f, b, t) {
     const cor = e.cor, mx = b.x + b.l / 2, my = b.y + b.a / 2; c.save();
     if (e.efeito === 'balanco' || e.efeito === 'batida') { c.translate(mx, my); if (e.efeito === 'balanco') c.rotate(.022 * Math.sin(TAU * t)); else { const p = Math.max(0, Math.sin(TAU * t * 2)) ** 6 + .6 * Math.max(0, Math.sin(TAU * t * 2 - 1.1)) ** 6; c.scale(1 + .025 * p, 1 + .025 * p); } c.translate(-mx, -my); }
+    if (e.borda === 'cracha') { const py = b.y - 230; c.translate(mx, py); c.rotate(.026 * Math.sin(TAU * t)); c.translate(-mx, -py); }
     /* No pisca-pisca e no neon, a luz fica por cima da beirada da foto. */
     const porCima = e.borda === 'pisca' || e.borda === 'neon'; if (!porCima) moldura(c, e, b, t);
     c.save(); contorno(c, e, b, 0); c.clip();
     if (BORDAS[e.borda][1]) { c.fillStyle = cor.escuro; c.fillRect(b.x, b.y, b.l, b.a); }
     const semFundo = f?.corte && f.fundo !== 'original'; if (semFundo) c.drawImage(cenario, 0, 0);
     if (f) {
-      const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * (1.06 - .06 * Math.cos(TAU * t)) } : f, b); c.imageSmoothingQuality = 'high'; if (!salta(f)) c.drawImage(semFundo ? f.corte.solta : f.img, k.sobraX * f.fx, k.sobraY * f.fy, k.l, k.a, b.x, b.y, b.l, b.a);
+      const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * (1.06 - .06 * Math.cos(TAU * t)) } : f, b); c.imageSmoothingQuality = 'high'; if (!salta(f)) foto(c, e, t, semFundo ? f.corte.solta : f.img, k.sobraX * f.fx, k.sobraY * f.fy, k.l, k.a, b.x, b.y, b.l, b.a);
+      if (e.efeito === 'verde') { c.save(); c.globalCompositeOperation = 'color'; c.fillStyle = cor.base; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'multiply'; c.fillStyle = cor.claro; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < b.a; y += 7) c.fillRect(b.x, b.y + y, b.l, 3); c.restore(); }
+      if (e.efeito === 'varredura') { c.save(); linhaDeVarredura(c, e, b, t); c.restore(); }
       if (e.efeito === 'brilho') { const p = b.x - b.l * .7 + (b.l * 2.4) * suave(t / .6), g = c.createLinearGradient(p, b.y, p + b.l * .32, b.y + b.l * .16); g.addColorStop(0, '#ffffff00'); g.addColorStop(.5, '#ffffffa0'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(b.x, b.y, b.l, b.a); }
       if (e.efeito === 'holografica') { c.globalCompositeOperation = 'overlay'; c.globalAlpha *= .6; c.fillStyle = metal(c, b.x, b.y, b.x + b.l, b.y + b.a, t, ['#ff5fa8', '#ffe66b', '#6bffb8', '#5fb8ff', '#c77bff', '#ff5fa8']); c.fillRect(b.x, b.y, b.l, b.a); }
     }
     if (e.borda === 'tv') { c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < b.a; y += 8) c.fillRect(b.x, b.y + y, b.l, 3); const y = b.y - 160 + (b.a + 160) * t, g = c.createLinearGradient(0, y, 0, y + 160); g.addColorStop(0, '#ffffff00'); g.addColorStop(.8, '#ffffff38'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(b.x, y, b.l, 160); }
     c.restore();
     if (e.borda === 'celular') caixote(c, mx - Math.min(70, b.l * .13), b.y + 14, Math.min(140, b.l * .26), 26, 13, '#0b0a0c');
-    if (porCima) moldura(c, e, b, t); if (salta(f)) pular(c, e, f, b); c.restore();
+    if (porCima) moldura(c, e, b, t); if (salta(f)) pular(c, e, f, b, t); c.restore();
   }
 
   /* Na troca, a foto é pintada à parte e só depois fica translúcida, para a moldura não vazar por baixo. */
@@ -178,11 +217,17 @@
     if (claro) { c.strokeStyle = '#ffffff'; c.lineWidth = 16; c.lineJoin = 'round'; }
     const y = A - 104, anima = e.letra || 'brilho';
     if (anima === 'brilho') { if (claro) c.strokeText(e.frase, L / 2, y); c.fillText(e.frase, L / 2, y); c.restore(); return; }
+    if (anima === 'glitch') {
+      const f = falha(t) && !e.inteiro, q = Math.floor(t * 18), s = P.cenas.sorte, px = f ? (s(q) - .5) * 26 : 0; if (claro) c.strokeText(e.frase, L / 2 + px, y);
+      if (f) { const tinta = c.fillStyle; c.shadowBlur = 0; c.fillStyle = '#00ffff'; c.fillText(e.frase, L / 2 + px - 9 - 8 * s(q + 3), y - 3); c.fillStyle = '#ff0055'; c.fillText(e.frase, L / 2 + px + 9 + 8 * s(q + 5), y + 3); c.fillStyle = tinta; }
+      c.fillText(e.frase, L / 2 + px, y); c.restore(); return;
+    }
     const l = pedacos(e.frase), x0 = (L - c.measureText(e.frase).width) / 2; c.textAlign = 'left'; let antes = '', fim = x0;
     const n = e.inteiro || anima !== 'maquina' ? l.length : Math.min(l.length, Math.floor(t / .55 * (l.length + 1)));
     if (anima === 'neon') { if (apagado(t)) { c.globalAlpha = .4; c.shadowBlur = 0; } else { c.shadowColor = claro ? '#ffffff' : cor.base; c.shadowBlur = 50; } }
     const letras = l.slice(0, n).map((s, i) => { const x = x0 + c.measureText(antes).width; antes += s; fim = x0 + c.measureText(antes).width; return { s, x, i, y: y + (anima === 'pular' ? -30 * Math.max(0, Math.sin(TAU * (t * 2 - i / l.length))) : anima === 'onda' ? 13 * Math.sin(TAU * (t - i * .09)) : 0) }; });
     if (claro) for (const k of letras) c.strokeText(k.s, k.x, k.y);
+    if (anima === 'decifrar' && !e.inteiro) for (const k of letras) if (k.s.trim() && (t < .08 + .45 * k.i / l.length || t > .95)) { const w = c.measureText(k.s).width, s = P.cenas.SINAIS; k.s = s[Math.floor(P.cenas.sorte(k.i * 9 + Math.floor(t * 18) * 4) * s.length)]; k.x += (w - c.measureText(k.s).width) / 2; }
     for (const k of letras) { if (anima === 'arcoiris') c.fillStyle = `hsl(${(k.i / l.length - t + 1) % 1 * 360} 95% ${claro ? 45 : 68}%)`; c.fillText(k.s, k.x, k.y); }
     if (anima === 'maquina' && !e.inteiro && (n < l.length || t * 8 % 1 < .5)) c.fillRect(fim + 8, y - tam * .42, 7, tam * .8);
     c.restore();
@@ -204,7 +249,11 @@
       comForca(c, L, A, iguais ? 1 : 1 - k, (d) => quadro(d, e, e.fotos[i], a, tf));
       comForca(c, L, A, k, (d) => quadro(d, e, e.fotos[prox], b, tf));
     } else e.fotos.forEach((f, i) => quadro(c, e, f, lugares[i], tf));
-    if (e.chuva) P.enfeites.chuva(c, L, A, tf, e.chuva);
+    if (e.chuva) P.enfeites.chuva(c, L, A, tf, e.chuva, e.cor);
+    if (e.memeCima || e.memeBaixo) {
+      const q = lugares.length ? lugares : [{ x: 80, y: 80, l: L - 160, a: A - 160 }], x0 = Math.min(...q.map((b) => b.x)), x1 = Math.max(...q.map((b) => b.x + b.l)), y0 = Math.min(...q.map((b) => b.y)), y1 = Math.max(...q.map((b) => b.y + b.a));
+      for (const [s, y, fim] of [[e.memeCima, y0 + 18, false], [e.memeBaixo, y1 - 18, true]]) P.enfeites.meme(c, s, (x0 + x1) / 2, y, x1 - x0 - 50, y1 - y0, fim, tf, e.inteiro);
+    }
     if (e.tracos) P.enfeites.tracos(c, e.tracos, L, A, tf, e.inteiro);
     for (const i of e.itens || []) P.enfeites.item(c, i, L, A, tf, e.inteiro);
     c.restore();

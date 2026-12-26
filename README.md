@@ -17,6 +17,8 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 ## O que tem
 
 - **Fundos em movimento:** fitas, metal líquido, ondas, espiral, aurora, relevo, velocidade e garras, em qualquer cor.
+- **Pacote ciber:** chuva Matrix atrás da pessoa ou na frente da foto, glitch, varredura, alerta de SOC, terminal que digita, frase que se decifra e crachá balançando com nome e cargo.
+- **Texto de meme** em cima e embaixo da imagem.
 - **Fundos fofos:** estrelinhas, corações, patinhas, florzinhas, bolhas e nuvens, em tom pastel da cor que você escolher.
 - **Várias imagens:** todas juntas ou uma por vez, com troca suave.
 - **Enquadramento:** igual à imagem, com o fundo só nas bordas, ou em retrato 4:5, quadrado, stories 9:16 e paisagem 16:9. A imagem pode ficar inteira, recortada ou em círculo.

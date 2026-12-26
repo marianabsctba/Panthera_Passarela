@@ -121,6 +121,37 @@
   }
   const sorteio = (n) => { const x = sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
+  /* ---------- chuva Matrix ---------- */
+  const SINAIS = [...'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789Z:.=*+<>¦'], LADO = 48, moldes = new Map();
+  /* Cada sinal é desenhado uma vez, com o brilho, e depois só copiado. Linha 0: ponta; 1: perto dela; 2: rastro. */
+  function molde(cor) {
+    if (moldes.has(cor.base)) return moldes.get(cor.base);
+    const m = document.createElement('canvas'), c = m.getContext('2d'); m.width = LADO * SINAIS.length; m.height = LADO * 3; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 27px "MS Gothic","Yu Gothic","Hiragino Sans","Noto Sans CJK JP",monospace';
+    [['#ffffff', cor.claro, 15], [cor.claro, cor.base, 9], [cor.base, cor.base, 5]].forEach(([tinta, luz, raio], y) => SINAIS.forEach((s, x) => {
+      c.save(); c.beginPath(); c.rect(x * LADO, y * LADO, LADO, LADO); c.clip(); c.translate((x + .5) * LADO, (y + .5) * LADO); c.scale(-1, 1); c.shadowColor = luz; c.shadowBlur = raio; c.fillStyle = tinta; c.fillText(s, 0, 0); if (!y) c.fillText(s, 0, 0); c.restore();
+    }));
+    if (moldes.size > 8) moldes.clear(); moldes.set(cor.base, m); return m;
+  }
+  /* Cada coluna repete gotas a cada "volta" casas e desce uma volta inteira por laço. */
+  function gotas(c, L, A, t, cor, { tam, forca, pula, semente }) {
+    const m = molde(cor), k = min(L, A) / 1200 * tam, cw = 25 * k, ch = 29 * k, n = Math.ceil(L / cw), linhas = Math.ceil(A / ch), lado = LADO * k;
+    for (let j = 0; j < n; j++) {
+      const a = sorteio(j * 3 + semente), b = sorteio(j * 5 + semente + 11); if (b < pula) continue;
+      const volta_ = 17 + Math.floor(a * 26), rastro = volta_ * (.55 + .35 * b), ponta = Math.floor((b * 7 + t) * volta_);
+      for (let i = 0; i < linhas; i++) {
+        const d = (((ponta - i) % volta_) + volta_) % volta_; if (d > rastro) continue;
+        const troca = 2 + Math.floor(sorteio(i * 31 + j * 17) * 5), passo = Math.floor(volta(t + sorteio(i * 7 + j)) * troca), s = Math.floor(sorteio(i * 13.7 + j * 71.3 + (d ? passo : ponta % volta_) * 5.1 + semente) * SINAIS.length);
+        c.globalAlpha = forca * (d < 3 ? 1 : max(.08, (1 - d / rastro) ** 1.15)); c.drawImage(m, s * LADO, (d === 0 ? 0 : d < 4 ? 1 : 2) * LADO, LADO, LADO, (j + .5) * cw - lado / 2, (i + .5) * ch - lado / 2, lado, lado);
+      }
+    }
+    c.globalAlpha = 1;
+  }
+  function matrix(c, L, A, t, cor) {
+    c.fillStyle = '#010502'; c.fillRect(0, 0, L, A);
+    gotas(c, L, A, t, cor, { tam: .62, forca: .34, pula: .1, semente: 500 }); gotas(c, L, A, t, cor, { tam: 1.12, forca: 1, pula: .12, semente: 1 });
+  }
+  const matrixNaFrente = (c, L, A, t, cor) => gotas(c, L, A, t, cor, { tam: 1.12, forca: .9, pula: .58, semente: 77 });
+
   /* ---------- fofos: fundo em tom pastel; as fileiras das pontas caem no meio das bordas do cartão ---------- */
   const BORDA = 32;
   const FORMAS = {
@@ -233,13 +264,14 @@
   const fofo = (nome) => (c, L, A, t, cor) => { pastel(c, L, A, cor); ENFEITES[nome](c, L, A, t, cor); };
   P.cenas = {
     LISTA: {
+      matrix: ['Matrix', matrix, 'Ciber'],
       fitas: ['Fitas', doCampo('fitas'), 'Luz'], liquido: ['Metal líquido', doCampo('liquido'), 'Luz'], ondas: ['Ondas', doCampo('ondas'), 'Luz'], espiral: ['Espiral', doCampo('espiral'), 'Luz'],
       aurora: ['Aurora', doCampo('aurora'), 'Luz'], relevo: ['Relevo', doCampo('relevo'), 'Luz'], velocidade: ['Velocidade', velocidade, 'Luz'], garras: ['Garras', garras, 'Luz'], fogos: ['Fogos', fogos, 'Luz'], limpo: ['Sem desenho', () => {}, 'Luz'],
       estrelinhas: ['Estrelinhas', fofo('estrelinhas'), 'Fofos'], coracoes: ['Corações', fofo('coracoes'), 'Fofos'], patinhas: ['Patinhas', fofo('patinhas'), 'Fofos'],
       florzinhas: ['Florzinhas', fofo('florzinhas'), 'Fofos'], bolhas: ['Bolhas', fofo('bolhas'), 'Fofos'], nuvens: ['Nuvens', fofo('nuvens'), 'Fofos'],
       mistura: ['Misturar com o mouse', mistura, 'Sua mistura']
     },
-    mapaLiso, mesclar, tinta, claro, carimbo, sorte,
+    mapaLiso, mesclar, tinta, claro, carimbo, sorte, SINAIS, matrixNaFrente,
     PALETAS, tons, metal, suave, volta, TAU
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

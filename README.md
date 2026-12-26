@@ -24,6 +24,9 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Zoom dramático:** três trancos em direção ao rosto, com ou sem "TAN TAN TAAAN".
 - **Texto de meme** em cima e embaixo da imagem.
 - **Fundos fofos:** estrelinhas, corações, patinhas, florzinhas, bolhas e nuvens, em tom pastel da cor que você escolher.
+- **Vídeo vira GIF:** escolha o começo e a duração, até 8 segundos. GIF animado também entra e continua se mexendo.
+- **GIF dentro do GIF:** na moldura, no lugar da foto, ou solto por cima como figurinha.
+- **Tamanho por destino:** LinkedIn, WhatsApp, X, Discord, emoji do Slack e e-mail. A página refaz o GIF menor até caber.
 - **Várias imagens:** todas juntas ou uma por vez, com troca suave.
 - **Antes e depois:** duas imagens na mesma moldura, com uma divisória que desliza e texto opcional em cada lado.
 - **3D:** a pessoa se separa do fundo, com profundidade ou saindo de trás das barras.
@@ -51,7 +54,9 @@ As imagens são abertas no seu navegador, e o recorte da pessoa também é feito
 
 - O desenho dos emojis muda conforme o aparelho em que o GIF é criado.
 - O recorte da pessoa baixa cerca de 4 MB no primeiro uso e só funciona na página publicada ou com `npm run servir`, não com dois cliques no arquivo.
-- De um GIF enviado, só entra o primeiro quadro.
+- Cabem até 3 vídeos ou GIFs animados, com até 8 segundos cada. Eles não aceitam recorte de pessoa nem 3D, e os óculos ficam parados onde o rosto está no começo.
+- O GIF animado precisa de um navegador com `ImageDecoder`. Nos outros, entra só o primeiro quadro.
+- O peso máximo de cada destino foi conferido em dezembro de 2026. As redes mudam esses limites sem avisar.
 - O GIF aceita 256 cores por quadro, então fotos com muitos tons perdem um pouco de qualidade.
 
 ## Desenvolvimento

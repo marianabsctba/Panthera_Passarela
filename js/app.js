@@ -1,7 +1,7 @@
 (function () {
   'use strict';
-  const { cartao, cenas, gif, enfeites, temas, recorte } = Panthera, $ = (id) => document.getElementById(id);
-  const MAXIMO = 9, LADO = 2000;
+  const { cartao, cenas, gif, enfeites, temas, recorte, filme, destinos } = Panthera, $ = (id) => document.getElementById(id);
+  const MAXIMO = 9, LADO = 2000, FILMES = 3;
   const novo = (tag, texto) => { const e = document.createElement(tag); if (texto) e.textContent = texto; return e; };
 
   let fotos = [], escolhida = null, cor = cenas.tons('#ff1fa8'), cena = 'fitas', mistura = { cores: ['#ff9ccf', '#c9b0ff', '#a5e6f7'], mapa: cenas.mapaLiso(), enfeite: 'estrelinhas' }, modo = 'juntas', pedido = null, segurarAte = 0;
@@ -60,7 +60,7 @@
     if (!f) return;
     $('antes').hidden = $('depois').hidden = fotos.length < 2;
     const k = sobras(f); $('zoom').value = f.zoom; $('fx').value = f.fx; $('fy').value = f.fy;
-    $('fundo-foto').value = f.fundo; $('fx').disabled = !cartao.salta(f) && k.sobraX <= 1; $('fy').disabled = cartao.salta(f) || k.sobraY <= 1; $('antes').disabled = i === 0; $('depois').disabled = i === fotos.length - 1;
+    $('fundo-caixa').hidden = !!f.quadros; painelTrecho(f); $('fundo-foto').value = f.fundo; $('fx').disabled = !cartao.salta(f) && k.sobraX <= 1; $('fy').disabled = cartao.salta(f) || k.sobraY <= 1; $('antes').disabled = i === 0; $('depois').disabled = i === fotos.length - 1;
   }
 
   /* ---------- imagens ---------- */
@@ -71,21 +71,48 @@
       b.append(f.mini); b.onclick = () => escolher(f); li.append(b); return li;
     }));
   }
-  async function abrir(arquivo) {
+  const temFilme = () => [...fotos, ...itens.map((i) => i.midia)].filter((f) => f?.quadros).length;
+  async function abrir(arquivo, aviso) {
+    if (filme.ehVideo(arquivo) && temFilme() >= FILMES) throw new RangeError();
+    const m = await filme.abrir(arquivo, undefined, undefined, (v) => aviso(`Abrindo… ${Math.round(v * 100)}%`)), animado = m && temFilme() < FILMES;
+    if (animado) return { img: m.quadros[0], quadros: m.quadros, arquivo, total: m.total, inicio: m.inicio, duracao: m.duracao, mini: miniatura(m.quadros[0]), nome: arquivo.name || 'vídeo', zoom: 1, fx: .5, fy: .4, fundo: 'original' };
+    if (m) { filme.fechar(m.quadros); throw new RangeError(); }
     let img = await createImageBitmap(arquivo); const k = LADO / Math.max(img.width, img.height);
     if (k < 1) { const menor = await createImageBitmap(img, { resizeWidth: Math.max(1, Math.round(img.width * k)), resizeHeight: Math.max(1, Math.round(img.height * k)), resizeQuality: 'high' }); img.close(); img = menor; }
-    const mini = novo('canvas'), lado = Math.min(img.width, img.height); mini.width = mini.height = 128;
-    mini.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) * .4, lado, lado, 0, 0, 128, 128);
-    return { img, mini, nome: arquivo.name || 'imagem', zoom: 1, fx: .5, fy: .4, fundo: 'original' };
+    return { img, mini: miniatura(img), nome: arquivo.name || 'imagem', zoom: 1, fx: .5, fy: .4, fundo: 'original' };
   }
+  function miniatura(img) {
+    const mini = novo('canvas'), lado = Math.min(img.width, img.height); mini.width = mini.height = 128;
+    mini.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) * .4, lado, lado, 0, 0, 128, 128); return mini;
+  }
+  /* O que dizer quando um arquivo não entra. */
+  const queixa = (erros, cheios) => [erros.length ? `Não consegui abrir ${erros.join(', ')}. Tente JPG, PNG, WebP, GIF, MP4 ou WebM.` : '', cheios ? `Cabem até ${FILMES} vídeos ou GIFs animados.` : ''];
+  const semGif = (a) => (a.type === 'image/gif' && !filme.leGif() ? 'Este navegador abre só o primeiro quadro do GIF. Tente no Chrome, no Edge ou no Firefox.' : '');
+
+  /* ---------- trecho do vídeo ---------- */
+  const seg = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s';
+  const textoTrecho = () => { $('inicio-texto').textContent = seg(+$('inicio').value); $('duracao-texto').textContent = seg(+$('duracao').value); };
+  function painelTrecho(f) {
+    $('trecho').hidden = !f.quadros || f.total < .4; if ($('trecho').hidden || f.cortando) return;
+    $('duracao').max = Math.min(filme.LIMITE, f.total).toFixed(1); $('duracao').value = f.duracao; $('inicio').max = Math.max(0, f.total - f.duracao).toFixed(1); $('inicio').value = f.inicio; $('inicio').disabled = f.total - f.duracao < .1; textoTrecho();
+  }
+  async function cortarTrecho(f) {
+    const vez = f.cortando = {}, aviso = (s) => { if (f.cortando === vez) $('aviso-trecho').textContent = s; };
+    try {
+      const m = await filme.abrir(f.arquivo, +$('inicio').value, +$('duracao').value, (v) => aviso(`Cortando… ${Math.round(v * 100)}%`)); if (f.cortando !== vez || !fotos.includes(f)) { filme.fechar(m.quadros); return; }
+      const velhos = f.quadros; Object.assign(f, { img: m.quadros[0], quadros: m.quadros, inicio: m.inicio, duracao: m.duracao, mini: miniatura(m.quadros[0]), rostos: null }); aviso(''); f.cortando = null; miniaturas(); mudou(); filme.fechar(velhos);
+    } catch { aviso('Não consegui cortar este trecho.'); if (f.cortando === vez) f.cortando = null; }
+  }
+  $('inicio').oninput = $('duracao').oninput = textoTrecho; $('inicio').onchange = $('duracao').onchange = () => cortarTrecho(escolhida);
+
   async function receber(arquivos) {
     if (!arquivos.length) return;
-    $('aviso').textContent = 'Abrindo…'; const erros = []; let sobrou = false;
+    $('aviso').textContent = 'Abrindo…'; const erros = []; let sobrou = false, cheios = false, gifParado = '';
     for (const a of arquivos) {
       if (fotos.length >= MAXIMO) { sobrou = true; break; }
-      try { const f = await abrir(a); if (fotos.length < MAXIMO) fotos.push(f); else { f.img.close(); sobrou = true; } escolhida ||= f; } catch { erros.push(a.name); }
+      try { const f = await abrir(a, (s) => { $('aviso').textContent = s; }); gifParado ||= semGif(a); if (fotos.length < MAXIMO) fotos.push(f); else { f.img.close(); sobrou = true; } escolhida ||= f; } catch (x) { if (x instanceof RangeError) cheios = true; else erros.push(a.name); }
     }
-    $('aviso').textContent = [erros.length ? `Não consegui abrir ${erros.join(', ')}. Tente em JPG, PNG ou WebP.` : '', sobrou ? `Cabem até ${MAXIMO} imagens.` : ''].filter(Boolean).join(' ');
+    $('aviso').textContent = [...queixa(erros, cheios), gifParado, sobrou ? `Cabem até ${MAXIMO} imagens.` : ''].filter(Boolean).join(' ');
     miniaturas(); mudou(); recorteDoTema(); vestirOculos(); darProfundidade();
   }
   $('arquivo').onchange = (e) => { receber([...e.target.files]); e.target.value = ''; };
@@ -117,16 +144,16 @@
   async function darProfundidade() {
     const aviso = (s) => { $('aviso-efeito').textContent = s; }, liga = () => /^(tres|barras)$/.test($('efeito').value); if (!liga() || !fotos.length) { aviso(''); return; }
     let erro = false; for (const f of [...fotos]) {
-      if (f.corte || f.semPessoa || !fotos.includes(f)) continue; if (!liga()) return; aviso('Separando a pessoa do fundo… Na primeira vez demora um pouco mais.'); await new Promise((r) => setTimeout(r, 60));
+      if (f.corte || f.semPessoa || f.quadros || !fotos.includes(f)) continue; if (!liga()) return; aviso('Separando a pessoa do fundo… Na primeira vez demora um pouco mais.'); await new Promise((r) => setTimeout(r, 60));
       try { f.corte ||= await recorte.recortar(f.img); f.semPessoa = !f.corte; } catch { erro = true; break; } mudou();
     }
-    if (!liga()) return; const sem = fotos.filter((f) => !f.corte).length;
-    aviso(erro ? (location.protocol === 'file:' ? 'O 3D só funciona na página publicada, não no arquivo aberto do computador.' : 'O 3D não funcionou neste navegador.') : !sem ? '' : sem === fotos.length ? 'Não achei uma pessoa na imagem. O 3D precisa de uma.' : 'Em algumas imagens não achei uma pessoa. Nelas o 3D não aparece.');
+    if (!liga()) return; const sem = fotos.filter((f) => !f.corte).length, soFilme = fotos.every((f) => f.quadros);
+    aviso(erro ? (location.protocol === 'file:' ? 'O 3D só funciona na página publicada, não no arquivo aberto do computador.' : 'O 3D não funcionou neste navegador.') : !sem ? '' : soFilme ? 'O 3D só funciona em foto, não em vídeo nem em GIF.' : sem === fotos.length ? 'Não achei uma pessoa na imagem. O 3D precisa de uma.' : 'Em algumas imagens não achei uma pessoa. Nelas o 3D não aparece.');
   }
   /* No tema Matrix, a chuva cai atrás de quem está na foto; sem ninguém, cai na frente. */
   async function recorteDoTema() {
     const k = temaAtual; if (!temas[k]?.recorta || !fotos.length) return;
-    for (const f of [...fotos]) if (f.fundo === 'original') { await trocarFundo(f, 'sem'); f.doTema = f.fundo !== 'original'; if (temaAtual !== k) { if (f.doTema) { f.fundo = 'original'; f.doTema = false; } mudou(); return; } }
+    for (const f of [...fotos]) if (f.fundo === 'original' && !f.quadros) { await trocarFundo(f, 'sem'); f.doTema = f.fundo !== 'original'; if (temaAtual !== k) { if (f.doTema) { f.fundo = 'original'; f.doTema = false; } mudou(); return; } }
     if (fotos.every((f) => f.fundo === 'original')) { $('chuva').value = 'matrix'; $('aviso-recorte').textContent = ''; } mudou();
   }
 
@@ -207,7 +234,7 @@
   const DUPLAS = { terminal: ['Comando', 'Resposta do terminal'], contador: ['Número ou data', 'Legenda'] };
   function painelItem() {
     const i = marcado; $('item').hidden = !i; if (!i) return;
-    $('item-texto-caixa').hidden = i.tipo !== 'selo'; $('item-cor-caixa').hidden = i.tipo === 'figura'; $('aviso-oculos').hidden = i.tipo !== 'oculos'; 
+    $('item-texto-caixa').hidden = i.tipo !== 'selo'; $('item-cor-caixa').hidden = i.tipo === 'figura' || i.tipo === 'midia'; $('aviso-oculos').hidden = i.tipo !== 'oculos'; 
     const dupla = i.tipo === 'selo' && DUPLAS[i.forma], [comando, ...resto] = dupla ? i.texto.split('→') : [i.texto]; $('item-forma-caixa').hidden = i.tipo !== 'selo'; $('item-resposta-caixa').hidden = !dupla; $('aviso-contador').hidden = i.forma !== 'contador'; $('item-texto-nome').textContent = dupla ? dupla[0] : 'Texto do selo'; if (dupla) $('item-resposta-nome').textContent = dupla[1]; if (i.forma) $('item-forma').value = i.forma;
     for (const [k, v] of [['item-texto', comando.trim()], ['item-resposta', resto.join('→').trim()]]) if (document.activeElement !== $(k)) $(k).value = v;
     if (i.cor) $('item-cor').value = i.cor; $('item-mov').value = i.mov; $('item-tam').value = i.tam; $('item-giro').value = i.giro; $('item-x').value = i.x; $('item-y').value = i.y;
@@ -240,6 +267,10 @@
   }
   { const b = novo('button', '😎 Óculos deal with it'); b.type = 'button'; b.onclick = () => { porItem({ tipo: 'oculos', texto: '', cor: '#0b0a0c', mov: 'cair', auto: true, x: .5, y: .42 }); vestirOculos(); }; $('selos').prepend(b); }
   $('figuras').append(...enfeites.FIGURAS.map((texto) => { const b = novo('button', texto); b.type = 'button'; b.setAttribute('aria-label', 'Figurinha ' + texto); b.onclick = () => porItem({ tipo: 'figura', texto, mov: 'balancar' }); return b; }));
+  $('figurinha').onchange = async (e) => {
+    const [a] = e.target.files, aviso = (s) => { $('aviso-figurinha').textContent = s; }; e.target.value = ''; if (!a) return; aviso('Abrindo…');
+    try { const m = await abrir(a, aviso); porItem({ tipo: 'midia', midia: m, texto: '', mov: 'parado' }); aviso(semGif(a)); } catch (x) { const cheio = x instanceof RangeError; aviso(queixa(cheio ? [] : [a.name], cheio).join('')); }
+  };
   $('emoji').onkeydown = (e) => { const texto = $('emoji').value.trim(); if (e.key !== 'Enter' || !texto) return; porItem({ tipo: 'figura', texto, mov: 'balancar' }); $('emoji').value = ''; };
   for (const [k, nome] of Object.entries(enfeites.MOVIMENTOS)) $('item-mov').add(new Option(nome, k));
   $('item-texto').oninput = $('item-resposta').oninput = () => { const r = DUPLAS[marcado.forma] && $('item-resposta').value.trim(); marcado.texto = ($('item-texto').value.trim() || ' ') + (r ? ' → ' + r : ''); mudou(); };
@@ -312,14 +343,28 @@
     const a = novo('a'), url = URL.createObjectURL(blob); a.href = url; a.download = 'panthera-passarela.' + ext; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
+  for (const [k, { nome }] of Object.entries(destinos.LISTA)) $('destino').add(new Option(nome, k));
+  $('destino').onchange = () => { const d = destinos.LISTA[$('destino').value]; if (d.formato) $('formato').value = d.formato; $('escala-caixa').hidden = !!d.max; $('aviso-destino').textContent = d.recado || ''; mudou(); };
+  /* Um GIF na escala k, com um a cada passo quadros. */
+  function criar(e, k, passo, sinal) {
+    const [L, A] = cartao.medidas(e), largura = Math.round(L * k), altura = Math.round(A * k), todos = cartao.quadros(e), quadros = Math.max(2, Math.round(todos / passo));
+    return gif.gerar({ largura, altura, quadros, atraso: Math.round(todos * cartao.ATRASO / quadros), mascara: cartao.mascara(e, largura, altura), sinal, desenhar: (c, t) => cartao.pintar(c, t, e), aviso: (v) => { $('andamento').value = v; } });
+  }
+  /* Refaz menor até caber no destino. */
+  async function caber(e, d, sinal) {
+    const [L, A] = cartao.medidas(e), filmes = [...e.fotos, ...e.itens.map((i) => i.midia)].some((f) => f?.quadros); let p = destinos.comecar(d, L, A, cartao.quadros(e), filmes), blob;
+    for (let vez = 0; p && vez < 8; vez++) { if (vez) $('baixar-gif').textContent = 'Diminuindo para caber…'; blob = await criar(e, p.k, p.passo, sinal); if (blob.size <= d.max) return blob; p = destinos.apertar(d, p, d.max / blob.size, L, A); }
+    return blob;
+  }
+  const peso = (n) => (n < 1e6 ? Math.ceil(n / 1e3) + ' KB' : (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB');
   function botaoLivre() { $('baixar-gif').disabled = false; $('baixar-gif').textContent = 'Baixar GIF'; $('andamento').hidden = true; }
   $('baixar-gif').onclick = async () => {
     if (!fotos.length) { $('aviso-gif').textContent = 'Coloque uma imagem primeiro.'; return; }
-    const meu = pedido = new AbortController(), k = +$('escala').value, e = estado(), [L, A] = cartao.medidas(e), largura = Math.round(L * k), altura = Math.round(A * k);
+    const meu = pedido = new AbortController(), e = estado(), d = destinos.LISTA[$('destino').value];
     $('baixar-gif').disabled = true; $('baixar-gif').textContent = 'Criando o GIF…'; $('andamento').hidden = false; $('andamento').value = 0; $('aviso-gif').textContent = '';
     try {
-      const blob = await gif.gerar({ largura, altura, quadros: cartao.quadros(e), atraso: cartao.ATRASO, mascara: cartao.mascara(e, largura, altura), sinal: meu.signal, desenhar: (c, t) => cartao.pintar(c, t, e), aviso: (v) => { $('andamento').value = v; } });
-      salvar(blob, 'gif'); $('aviso-gif').textContent = `GIF pronto, com ${(blob.size / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB.`;
+      const blob = d.max ? await caber(e, d, meu.signal) : await criar(e, +$('escala').value, 1, meu.signal);
+      salvar(blob, 'gif'); $('aviso-gif').textContent = `GIF pronto, com ${peso(blob.size)}.` + (d.max && blob.size > d.max ? ` Não coube em ${peso(d.max)}. Tente um vídeo mais curto, menos imagens ou um fundo mais simples.` : !d.max && blob.size > 15e6 ? ' Ficou pesado para as redes. Escolha para onde ele vai, e eu ajusto.' : '');
     } catch (x) { if (x.name !== 'AbortError') $('aviso-gif').textContent = 'O GIF não terminou neste aparelho. Tente a qualidade leve.'; }
     if (pedido === meu) { pedido = null; botaoLivre(); }
   };

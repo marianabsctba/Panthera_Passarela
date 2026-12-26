@@ -20,7 +20,12 @@
   const duas = (e) => e.modo === 'antes' && e.fotos.length > 1;
   /* A pessoa escolhe quantos segundos cada foto fica; a troca dura sempre 4 quadros. */
   const porFoto = (e) => Math.max(TROCA + 2, Math.round((e.segundos || SEGUNDOS) * 100 / ATRASO));
-  const quadros = (e) => (uma(e) || duas(e) ? Math.max(QUADROS, (duas(e) ? 2 : e.fotos.length) * porFoto(e)) : QUADROS);
+  /* Vídeos e GIFs que decidem a duração. Uma por vez, cada vídeo toca só no tempo dele. */
+  const filmes = (e) => [...(uma(e) ? [] : duas(e) ? e.fotos.slice(0, 2) : e.fotos), ...(e.itens || []).map((i) => i.midia)].filter((f) => f?.quadros).map((f) => f.quadros.length);
+  const quadros = (e) => Math.max(QUADROS, uma(e) || duas(e) ? (duas(e) ? 2 : e.fotos.length) * porFoto(e) : 0, ...filmes(e).map((n) => n * Math.ceil(QUADROS / n)));
+  /* O quadro do vídeo neste instante. O mais curto se repete um número inteiro de vezes. */
+  const tocando = (e, m) => { if (!m.quadros) return m.img; const n = m.quadros.length; return m.quadros[Math.floor((e.agora || 0) * n * Math.max(1, Math.round(quadros(e) / n)) + 1e-6) % n]; };
+  const imagem = (e, f, tz) => (f.quadros && uma(e) ? f.quadros[Math.floor(tz * porFoto(e) + 1e-6) % f.quadros.length] : tocando(e, f));
   const sobra = (e) => { const [, , x = 0, c = 0, b = 0] = BORDAS[e.borda] || []; return { x, c, b }; };
   const redonda = (e) => e.recorte === 'circulo' && !sobra(e).x;
 
@@ -92,16 +97,18 @@
   }
   /* ---------- glitch: a imagem falha em três momentos e volta ao normal ---------- */
   const falha = (t) => (t > .1 && t < .22) || (t > .5 && t < .56) || (t > .76 && t < .88);
-  const canais = new WeakMap(); let pedaco;
-  function separar(img) {
+  let canais = new WeakMap(), pedaco;
+  function separar(img, passageira) {
     if (canais.has(img)) return canais.get(img);
+    /* De vídeo, guarda só o último quadro. */
+    if (passageira) canais = new WeakMap();
     const k = Math.min(1, 1100 / Math.max(img.width, img.height)), l = Math.max(1, Math.round(img.width * k)), a = Math.max(1, Math.round(img.height * k));
     const par = ['#ff0000', '#00ffff'].map((cor) => { const m = document.createElement('canvas'), c = m.getContext('2d'); m.width = l; m.height = a; c.drawImage(img, 0, 0, l, a); c.globalCompositeOperation = 'multiply'; c.fillStyle = cor; c.fillRect(0, 0, l, a); c.globalCompositeOperation = 'destination-in'; c.drawImage(img, 0, 0, l, a); return m; });
     canais.set(img, { par, k }); return canais.get(img);
   }
-  function foto(c, e, t, img, sx, sy, sl, sa, x, y, l, a) {
+  function foto(c, e, t, img, sx, sy, sl, sa, x, y, l, a, passageira) {
     if (e.efeito !== 'glitch' || !falha(t) || e.inteiro) return c.drawImage(img, sx, sy, sl, sa, x, y, l, a);
-    const { par: [r, z], k } = separar(img), q = Math.floor(t * 18), sorte = P.cenas.sorte; if (!pedaco) pedaco = document.createElement('canvas'); pedaco.width = Math.ceil(l) + 160; pedaco.height = Math.ceil(a); const d = pedaco.getContext('2d');
+    const { par: [r, z], k } = separar(img, passageira), q = Math.floor(t * 18), sorte = P.cenas.sorte; if (!pedaco) pedaco = document.createElement('canvas'); pedaco.width = Math.ceil(l) + 160; pedaco.height = Math.ceil(a); const d = pedaco.getContext('2d');
     for (let i = 0, p = 0; p < 1; i++) {
       const h = Math.min(1 - p, .03 + sorte(q * 13 + i) * .13), forte = sorte(q * 29 + i * 3) > .55, dx = 80 + (forte ? (sorte(q * 7 + i) - .5) * 120 : 0), racha = 6 + (forte ? 20 : 6) * sorte(q + i * 5);
       d.globalCompositeOperation = 'source-over'; d.drawImage(z, sx * k, (sy + p * sa) * k, sl * k, h * sa * k, dx + racha, p * a, l, h * a + 1); d.globalCompositeOperation = 'lighter'; d.drawImage(r, sx * k, (sy + p * sa) * k, sl * k, h * sa * k, dx - racha, p * a, l, h * a + 1); p += h;
@@ -279,7 +286,7 @@
     if (BORDAS[e.borda][1]) { c.fillStyle = cor.escuro; c.fillRect(b.x, b.y, b.l, b.a); }
     const semFundo = f?.corte && f.fundo !== 'original'; if (semFundo) c.drawImage(cenario, 0, 0);
     if (f) {
-      const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * lento(t) } : f, b); c.imageSmoothingQuality = 'high'; c.save(); lente(c, e, f, b, tz); if (eh3d(e, f)) dentro(c, e, f, b, t, tz); else if (!salta(f)) foto(c, e, t, semFundo ? f.corte.solta : f.img, k.sobraX * f.fx, k.sobraY * f.fy, k.l, k.a, b.x, b.y, b.l, b.a); c.restore();
+      const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * lento(t) } : f, b); c.imageSmoothingQuality = 'high'; c.save(); lente(c, e, f, b, tz); if (eh3d(e, f)) dentro(c, e, f, b, t, tz); else if (!salta(f)) foto(c, e, t, semFundo ? f.corte.solta : imagem(e, f, tz), k.sobraX * f.fx, k.sobraY * f.fy, k.l, k.a, b.x, b.y, b.l, b.a, !!f.quadros); c.restore();
       if (ehDrama(e)) { const g = c.createRadialGradient(mx, my, Math.min(b.l, b.a) * .3, mx, my, Math.hypot(b.l, b.a) / 2); g.addColorStop(0, '#00000000'); g.addColorStop(1, '#000000'); c.save(); c.globalAlpha *= Math.min(.7, (tranco(tz) - 1) * .55); c.fillStyle = g; c.fillRect(b.x, b.y, b.l, b.a); c.restore(); }
       if (e.efeito === 'verde') { c.save(); c.globalCompositeOperation = 'color'; c.fillStyle = cor.base; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'multiply'; c.fillStyle = cor.claro; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < b.a; y += 7) c.fillRect(b.x, b.y + y, b.l, 3); c.restore(); }
       if (e.efeito === 'varredura') { c.save(); linhaDeVarredura(c, e, b, t); c.restore(); }
@@ -361,7 +368,7 @@
 
   /* fixa mostra sempre a mesma foto, enquanto ela é ajustada. */
   function pintar(c, t, e, fixa = -1) {
-    const [L, A] = medidas(e); t = volta(t);
+    const [L, A] = medidas(e); t = volta(t); e = { ...e, agora: t };
     const giros = Math.max(1, Math.round(quadros(e) / QUADROS)), tf = volta(t * giros), lugares = caixas(e);
     c.save(); c.setTransform(c.canvas.width / L, 0, 0, c.canvas.height / A, 0, 0); c.globalAlpha = 1;
     c.fillStyle = e.cor.tela; c.fillRect(0, 0, L, A);
@@ -387,7 +394,7 @@
     if (par) divisoria(c, e, lugares[0], t, tf);
     if (e.tracos) P.enfeites.tracos(c, e.tracos, L, A, tf, e.inteiro);
     for (const i of e.itens || []) {
-      if (i.tipo !== 'oculos') { P.enfeites.item(c, i, L, A, tf, e.inteiro); continue; }
+      if (i.tipo !== 'oculos') { P.enfeites.item(c, i.midia ? { ...i, img: tocando(e, i.midia) } : i, L, A, tf, e.inteiro); continue; }
       const n = naVez >= 0 ? naVez : e.fotos.findIndex((f, k) => donos(e, i, f, lugares[k])); if (naVez >= 0 && i.foto && i.foto !== e.fotos[n]) continue;
       if (par && n > 1) continue;
       c.save(); if (par && n >= 0) noLado(c, e, lugares[n], t, tf, n, true); vestir(c, e, i, e.fotos[n], lugares[n], tf, tz, L, A); c.restore();
@@ -405,5 +412,5 @@
     return m;
   }
 
-  P.cartao = { pintar, medidas, caixas, contorno, corte, porFoto, arrumar, vez, uma, duas, divisor, eh3d, saida, quadros, mascara, FORMATOS, RECORTES, BORDAS, EFEITOS, LETRAS, FUNDOS, salta, noCartao, dataDoEvento, tranco, TROCA, VAO, QUADROS, ATRASO };
+  P.cartao = { pintar, tocando, medidas, caixas, contorno, corte, porFoto, arrumar, vez, uma, duas, divisor, eh3d, saida, quadros, mascara, FORMATOS, RECORTES, BORDAS, EFEITOS, LETRAS, FUNDOS, salta, noCartao, dataDoEvento, tranco, TROCA, VAO, QUADROS, ATRASO };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

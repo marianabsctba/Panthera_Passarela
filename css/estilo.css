@@ -73,6 +73,20 @@ h3 { font-size: 15px; font-weight: 600; margin: 8px 0 -4px; }
 .cenas [data-cena][aria-pressed=true] { color: var(--texto); font-weight: 600; }
 .cenas [data-cena][aria-pressed=true] canvas { outline: 2px solid #fff; outline-offset: 2px; }
 
+.fichas { display: flex; flex-wrap: wrap; gap: 8px; }
+.fichas button { padding: 7px 13px; font-size: 14px; border-radius: 99px; background: var(--caixa); border: 1px solid var(--linha); }
+.fichas button:hover, .fichas button[aria-pressed=true] { border-color: var(--rosa); }
+.figuras { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; margin-top: 14px; }
+.figuras button { height: 44px; padding: 0; font-size: 25px; line-height: 1; }
+.figuras button:hover { background: var(--caixa); }
+.painel { background: var(--caixa); border-radius: 16px; padding: 4px 16px 12px; margin-bottom: 16px; }
+.painel select, .painel input:not([type]) { background: var(--fundo); }
+input[type=color] { width: 100%; height: 42px; padding: 4px; background: var(--fundo); border: 1px solid var(--linha); border-radius: 10px; cursor: pointer; }
+.abrir { padding: 12px 20px; border: 1px solid var(--rosa); font-weight: 600; }
+.abrir[aria-pressed=true] { background: var(--rosa); color: #14030c; }
+#previa.pincel { cursor: crosshair; touch-action: none; }
+#ritmo b { color: var(--texto); }
+
 .baixar { display: grid; gap: 14px; }
 .principal { padding: 15px; font-weight: 700; font-size: 18px; color: #14030c; background: linear-gradient(100deg, #ff6cc6, #ffe3f4 30%, #ff8fd2 50%, #ff4fb9 75%, #ff6cc6) 0 0 / 220% 100%; animation: metal 5s linear infinite; }
 .principal:disabled { opacity: .55; cursor: wait; }
@@ -86,7 +100,9 @@ footer { border-top: 1px solid var(--linha); padding-block: 28px 40px; font-size
 
 @media (max-width: 900px) {
   main { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .palco { position: static; }
-  #previa { max-height: 62vh; }
+  /* A prévia fica à vista enquanto a pessoa mexe nos controles. */
+  .palco { top: 0; z-index: 2; background: var(--fundo); padding-block: 8px; }
+  #previa { max-height: 40vh; margin-bottom: 6px; border-radius: 12px; }
+  section, #item { scroll-margin-top: 46vh; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

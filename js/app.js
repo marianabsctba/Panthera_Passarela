@@ -1,12 +1,14 @@
 (function () {
   'use strict';
-  const { cartao, cenas, gif } = Panthera, $ = (id) => document.getElementById(id);
+  const { cartao, cenas, gif, enfeites, temas } = Panthera, $ = (id) => document.getElementById(id);
   const MAXIMO = 9, LADO = 2000;
   const novo = (tag, texto) => { const e = document.createElement(tag); if (texto) e.textContent = texto; return e; };
 
   let fotos = [], escolhida = null, cor = cenas.tons('#ff1fa8'), cena = 'fitas', mistura = { cores: ['#ff9ccf', '#c9b0ff', '#a5e6f7'], mapa: cenas.mapaLiso(), enfeite: 'estrelinhas' }, modo = 'juntas', pedido = null, segurarAte = 0;
+  let itens = [], marcado = null, tracos = [], riscando = null, desenhando = false, temaAtual = null;
   const VAGA = { img: { width: 4, height: 5 }, zoom: 1, fx: .5, fy: .5 };
-  const estado = () => ({ fotos: [...fotos], cor, cena, mistura: { ...mistura, cores: [...mistura.cores] }, modo, formato: $('formato').value, recorte: $('recorte').value, borda: $('borda').value, tamanho: +$('tamanho').value, frase: $('frase').value.trim() });
+  const estado = () => ({ fotos: [...fotos], cor, cena, mistura: { ...mistura, cores: [...mistura.cores] }, modo, formato: $('formato').value, recorte: $('recorte').value, borda: $('borda').value, tamanho: +$('tamanho').value, frase: $('frase').value.trim(),
+    segundos: +$('segundos').value, efeito: $('efeito').value, chuva: $('chuva').value, letra: $('letra').value, itens: itens.map((i) => ({ ...i })), tracos: tracos.map((r) => ({ ...r, pontos: [...r.pontos] })) });
 
   /* ---------- prévia ---------- */
   const tela = $('previa'), contexto = tela.getContext('2d'), parado = matchMedia('(prefers-reduced-motion: reduce)');
@@ -20,13 +22,15 @@
     if (!atual || !visivel || pedido || agora - ultimo < 32) return;
     ultimo = agora;
     if (cena === 'mistura') pintarTinta(instante(agora));
-    if (fotos.length) return cartao.pintar(contexto, instante(agora), atual, fixa(agora));
-    vazio(instante(agora));
+    /* Enquanto a pessoa risca, o desenho aparece inteiro. */
+    const e = desenhando ? { ...atual, inteiro: true } : atual;
+    if (fotos.length) cartao.pintar(contexto, instante(agora), e, fixa(agora)); else vazio(instante(agora), e);
+    if (marcado) enfeites.marcar(contexto, marcado, tela.width, tela.height);
   }
   /* Sem imagem, a moldura aparece com o convite dentro. */
-  function vazio(t) {
+  function vazio(t, base) {
     if (!VAGA.pronta) { VAGA.img = document.createElement('canvas'); VAGA.img.width = 4; VAGA.img.height = 5; VAGA.pronta = true; }
-    const e = { ...atual, fotos: [VAGA] }; cartao.pintar(contexto, t, e);
+    const e = { ...base, fotos: [VAGA] }; cartao.pintar(contexto, t, e);
     const [b] = cartao.caixas(e); contexto.fillStyle = '#fff'; contexto.textAlign = 'center'; contexto.textBaseline = 'middle'; contexto.font = '700 52px Inter, "Segoe UI", sans-serif';
     contexto.fillText('Coloque sua imagem', b.x + b.l / 2, b.y + b.a / 2, b.l * .85);
   }
@@ -36,6 +40,8 @@
     $('aviso-gif').textContent = ''; atual = estado();
     const [L, A] = cartao.medidas(atual); if (tela.width !== L || tela.height !== A) { tela.width = L; tela.height = A; }
     $('misturador').hidden = cena !== 'mistura'; $('modo').hidden = fotos.length < 2;
+    $('ritmo').hidden = !cartao.uma(atual); $('ritmo-texto').textContent = `${atual.segundos.toLocaleString('pt-BR')} s (GIF de ${(cartao.quadros(atual) * cartao.ATRASO / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s)`;
+    painelItem();
     for (const b of $('modo').children) b.setAttribute('aria-pressed', b.dataset.modo === modo);
     ajustes();
   }
@@ -43,8 +49,8 @@
   function ajustes() {
     const f = escolhida, i = fotos.indexOf(f); $('ajuste').hidden = !f;
     const soltas = fotos.some((x) => { const k = sobras(x); return k.sobraX > 1 || k.sobraY > 1; });
-    tela.classList.toggle('vazia', !fotos.length); tela.classList.toggle('solta', soltas);
-    $('ajuda').textContent = soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
+    tela.classList.toggle('vazia', !fotos.length); tela.classList.toggle('solta', soltas || !!itens.length); tela.classList.toggle('pincel', desenhando);
+    $('ajuda').textContent = desenhando ? 'Desenhe aqui em cima com o mouse ou o dedo.' : itens.length ? 'Arraste as figurinhas, os selos e a imagem.' : soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
     $('baixar-png').disabled = !fotos.length;
     if (!f) return;
     $('antes').hidden = $('depois').hidden = fotos.length < 2;
@@ -91,26 +97,39 @@
 
   /* ---------- arrastar na prévia ---------- */
   let arrasto = null;
-  tela.onclick = () => { if (!fotos.length) $('arquivo').click(); };
+  let tocouItem = false;
+  tela.onclick = () => { if (!fotos.length && !tocouItem && !desenhando) $('arquivo').click(); };
   tela.onpointerdown = (e) => {
-    if (!fotos.length || e.button) return;
-    const r = tela.getBoundingClientRect(), k = tela.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, agora = performance.now(), l = cartao.caixas(atual), presa = fixa(agora);
-    const i = cartao.uma(atual) ? (presa >= 0 ? presa : cartao.vez(fotos.length, instante(agora)).i) : l.findIndex((b) => x >= b.x && x <= b.x + b.l && y >= b.y && y <= b.y + b.a);
+    if (e.button) return;
+    const r = tela.getBoundingClientRect(), k = tela.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; tocouItem = false;
+    if (desenhando) { riscando = { tipo: $('pincel').value, cor: $('pincel-cor').value, grosso: +$('pincel-grosso').value, pontos: [[x / tela.width, y / tela.height]] }; tracos.push(riscando); tela.setPointerCapture(e.pointerId); mudou(); return; }
+    const alvo = itens.findLast((i) => enfeites.tocou(contexto, i, tela.width, tela.height, x, y));
+    if (alvo) { const p = enfeites.lugar(contexto, alvo, tela.width, tela.height); tocouItem = true; marcado = alvo; arrasto = { item: alvo, dx: p.x - x, dy: p.y - y }; tela.setPointerCapture(e.pointerId); mudou(); return; }
+    if (marcado) { marcado = null; mudou(); }
+    if (!fotos.length) return;
+    const agora = performance.now(), l = cartao.caixas(atual), presa = fixa(agora);
+    const i = cartao.uma(atual) ? (presa >= 0 ? presa : cartao.vez(fotos.length, instante(agora), cartao.TROCA / cartao.porFoto(atual)).i) : l.findIndex((b) => x >= b.x && x <= b.x + b.l && y >= b.y && y <= b.y + b.a);
     if (i < 0) return;
     escolher(fotos[i]); arrasto = { f: fotos[i], x: e.clientX, y: e.clientY, k }; tela.setPointerCapture(e.pointerId);
   };
   tela.onpointermove = (e) => {
+    if (riscando || arrasto?.item) {
+      const r = tela.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      if (riscando) { const [a, b] = riscando.pontos.at(-1); if (Math.hypot(x - a, y - b) > .004) riscando.pontos.push([x, y]); }
+      else { arrasto.item.x = Math.min(1, Math.max(0, x + arrasto.dx / tela.width)); arrasto.item.y = Math.min(1, Math.max(0, y + arrasto.dy / tela.height)); }
+      mudou(); return;
+    }
     if (!arrasto) return;
     const { f, k } = arrasto, s = sobras(f), lim = (v) => Math.min(1, Math.max(0, v)); if (!s) return;
     if (s.sobraX > 1) f.fx = lim(f.fx - (e.clientX - arrasto.x) * k / s.escala / s.sobraX);
     if (s.sobraY > 1) f.fy = lim(f.fy - (e.clientY - arrasto.y) * k / s.escala / s.sobraY);
     arrasto.x = e.clientX; arrasto.y = e.clientY; segurarAte = performance.now() + 2500; mudou();
   };
-  tela.onpointerup = tela.onpointercancel = () => { arrasto = null; };
+  tela.onpointerup = tela.onpointercancel = () => { arrasto = riscando = null; };
 
   /* ---------- controles ---------- */
-  for (const [id, lista] of [['formato', cartao.FORMATOS], ['recorte', cartao.RECORTES], ['borda', cartao.BORDAS]]) { for (const [k, [nome]] of Object.entries(lista)) $(id).add(new Option(nome, k)); $(id).onchange = mudou; }
-  $('tamanho').oninput = $('frase').oninput = $('escala').onchange = mudou;
+  for (const [id, lista] of [['formato', cartao.FORMATOS], ['recorte', cartao.RECORTES], ['borda', cartao.BORDAS], ['efeito', cartao.EFEITOS], ['letra', cartao.LETRAS], ['chuva', enfeites.CHUVAS]]) { for (const [k, nome] of Object.entries(lista)) $(id).add(new Option([nome].flat()[0], k)); $(id).onchange = mudou; }
+  $('tamanho').oninput = $('segundos').oninput = $('frase').oninput = $('escala').onchange = mudou;
   $('modo').append(...[['juntas', 'Todas juntas'], ['uma', 'Uma por vez']].map(([k, nome]) => { const b = novo('button', nome); b.type = 'button'; b.dataset.modo = k; b.onclick = () => { modo = k; segurarAte = 0; mudou(); }; return b; }));
 
   const botaoCena = ([k, [nome]]) => {
@@ -138,6 +157,49 @@
     b.style.background = `linear-gradient(135deg, ${k.medio}, ${k.base} 40%, ${k.luz} 55%, ${k.base} 75%)`; b.onclick = () => trocarCor(hex); return b;
   }));
   $('cor-livre').oninput = () => trocarCor($('cor-livre').value, true);
+
+  /* ---------- figurinhas e selos ---------- */
+  const CANTOS = [[.88, .12], [.12, .12], [.12, .7], [.88, .7], [.5, .14], [.5, .7]];
+  function porItem(i) {
+    if (itens.length >= 20) { $('aviso').textContent = 'Cabem até 20 figurinhas e selos.'; return; }
+    const [x, y] = CANTOS[itens.length % CANTOS.length]; marcado = { x, y, tam: 1, giro: 0, ...i }; itens.push(marcado); lapis(false);
+  }
+  function painelItem() {
+    const i = marcado; $('item').hidden = !i; if (!i) return;
+    $('item-texto-caixa').hidden = $('item-cor-caixa').hidden = i.tipo !== 'selo'; if ($('item-texto').value !== i.texto && document.activeElement !== $('item-texto')) $('item-texto').value = i.texto;
+    if (i.cor) $('item-cor').value = i.cor; $('item-mov').value = i.mov; $('item-tam').value = i.tam; $('item-giro').value = i.giro; $('item-x').value = i.x; $('item-y').value = i.y;
+  }
+  $('selos').append(...enfeites.SELOS.map(([texto, forma, cor, mov, emoji]) => { const b = novo('button', (emoji ? emoji + ' ' : '') + texto); b.type = 'button'; b.onclick = () => porItem({ tipo: 'selo', texto, forma, cor, mov, emoji, ...(forma === 'faixa' ? { x: .5, giro: -7 } : {}) }); return b; }));
+  $('figuras').append(...enfeites.FIGURAS.map((texto) => { const b = novo('button', texto); b.type = 'button'; b.setAttribute('aria-label', 'Figurinha ' + texto); b.onclick = () => porItem({ tipo: 'figura', texto, mov: 'balancar' }); return b; }));
+  $('emoji').onkeydown = (e) => { const texto = $('emoji').value.trim(); if (e.key !== 'Enter' || !texto) return; porItem({ tipo: 'figura', texto, mov: 'balancar' }); $('emoji').value = ''; };
+  for (const [k, nome] of Object.entries(enfeites.MOVIMENTOS)) $('item-mov').add(new Option(nome, k));
+  $('item-texto').oninput = () => { marcado.texto = $('item-texto').value.trim() || ' '; mudou(); };
+  $('item-mov').onchange = () => { marcado.mov = $('item-mov').value; mudou(); };
+  $('item-cor').oninput = () => { marcado.cor = $('item-cor').value; mudou(); };
+  for (const k of ['tam', 'giro', 'x', 'y']) $('item-' + k).oninput = () => { marcado[k] = +$('item-' + k).value; mudou(); };
+  const tirarItem = () => { itens = itens.filter((i) => i !== marcado); marcado = null; mudou(); };
+  $('item-remover').onclick = tirarItem;
+  $('item-pronto').onclick = () => { marcado = null; mudou(); };
+  addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && marcado && !/^(INPUT|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); tirarItem(); } });
+
+  /* ---------- pincel mágico ---------- */
+  function lapis(liga) { desenhando = liga; if (liga) marcado = null; $('desenhar').setAttribute('aria-pressed', liga); $('desenhar').textContent = liga ? 'Parar de desenhar' : 'Desenhar na imagem'; mudou(); if (liga && innerWidth <= 900) tela.scrollIntoView({ block: 'center' }); }
+  for (const [k, nome] of Object.entries(enfeites.PINCEIS)) $('pincel').add(new Option(nome, k));
+  $('desenhar').onclick = () => lapis(!desenhando);
+  $('desfazer').onclick = () => { tracos.pop(); mudou(); };
+  $('apagar').onclick = () => { tracos = []; mudou(); };
+
+  /* ---------- temas ---------- */
+  function usarTema(k) {
+    const x = temas[k], frase = $('frase').value.trim(), minha = frase && frase !== temas[temaAtual]?.frase;
+    itens = itens.filter((i) => !i.tema); marcado = null;
+    if (k === temaAtual) { temaAtual = null; if (!minha) $('frase').value = ''; $('chuva').value = $('efeito').value = ''; $('letra').value = 'brilho'; $('borda').value = 'metal'; cena = 'fitas'; trocarCor('#ff1fa8'); } else {
+      temaAtual = k; if (!minha) $('frase').value = x.frase; for (const c of ['borda', 'letra', 'chuva', 'efeito']) $(c).value = x[c];
+      itens.push(...x.itens.map((i) => ({ ...i, tema: true }))); cena = x.cena; if (x.enfeite) $('enfeite').value = mistura.enfeite = x.enfeite; trocarCor(x.cor, !Object.values(cenas.PALETAS).includes(x.cor));
+    }
+    for (const b of $('temas').children) b.setAttribute('aria-pressed', b.dataset.tema === temaAtual); marcarCena(); mudou();
+  }
+  $('temas').append(...Object.entries(temas).map(([k, x]) => { const b = novo('button', x.nome); b.type = 'button'; b.dataset.tema = k; b.setAttribute('aria-pressed', false); b.onclick = () => usarTema(k); return b; }));
 
   /* ---------- misturar com o mouse ---------- */
   const pote = $('pote'), tintaPote = pote.getContext('2d');
@@ -184,7 +246,7 @@
     if (pedido === meu) { pedido = null; botaoLivre(); }
   };
   $('baixar-png').onclick = () => {
-    const c = novo('canvas'), agora = performance.now(); c.width = tela.width; c.height = tela.height; cartao.pintar(c.getContext('2d'), instante(agora), estado(), fixa(agora)); c.toBlob((b) => salvar(b, 'png'), 'image/png');
+    const c = novo('canvas'), agora = performance.now(); c.width = tela.width; c.height = tela.height; cartao.pintar(c.getContext('2d'), instante(agora), { ...estado(), inteiro: true }, fixa(agora)); c.toBlob((b) => salvar(b, 'png'), 'image/png');
   };
 
   /* ---------- início ---------- */

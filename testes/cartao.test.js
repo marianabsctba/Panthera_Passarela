@@ -2,7 +2,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
+require('../js/enfeites.js');
 require('../js/cartao.js');
+require('../js/temas.js');
 const { arrumar, medidas, caixas, corte, vez, quadros } = Panthera.cartao;
 const foto = (width, height) => ({ img: { width, height }, zoom: 1, fx: .5, fy: .4 });
 
@@ -33,5 +35,23 @@ test('imagem inteira não perde nada no corte', () => {
 test('uma por vez passa por todas e volta à primeira sem salto', () => {
   assert.deepEqual([0, .25, .5, .75].map((t) => vez(4, t).i), [0, 1, 2, 3]);
   const fim = vez(4, .999999); assert.equal(fim.prox, 0); assert.ok(fim.k > .999); assert.equal(vez(4, 0).k, 0);
-  assert.equal(quadros({ modo: 'uma', fotos: Array(4) }), 96); assert.equal(quadros({ modo: 'juntas', fotos: Array(4) }), 36);
+  assert.equal(quadros({ modo: 'uma', segundos: 2, fotos: Array(4) }), 100); assert.equal(quadros({ modo: 'juntas', fotos: Array(4) }), 36);
+});
+
+test('o tempo de cada imagem muda o tamanho do GIF', () => {
+  const n = (segundos) => quadros({ modo: 'uma', segundos, fotos: Array(5) }); assert.equal(n(1), 65); assert.equal(n(4), 250); assert.ok(n(.5) < n(1));
+});
+
+test('molduras largas não encostam uma na outra nem saem do cartão', () => {
+  const { BORDAS } = Panthera.cartao, tamanhos = [[800, 1000], [1600, 900], [500, 500], [900, 1200], [1200, 900]];
+  for (const borda of Object.keys(BORDAS)) for (const formato of ['imagem', 'stories', 'paisagem']) for (let n = 1; n <= 5; n++) {
+    const e = { formato, borda, recorte: 'original', tamanho: 1, frase: 'oi', modo: 'juntas', fotos: tamanhos.slice(0, n).map((m) => foto(...m)) }, [L, A] = medidas(e), [, , x = 0, c = 0, b = 0] = BORDAS[borda], l = caixas(e).map((k) => [k.x - x, k.y - c, k.x + k.l + x, k.y + k.a + b]);
+    l.forEach((p, i) => { assert.ok(p[0] > 60 && p[1] > 60 && p[2] < L - 60 && p[3] < A - 180, borda + formato + n); l.slice(i + 1).forEach((q) => assert.ok(p[2] + 40 < q[0] || q[2] + 40 < p[0] || p[3] + 40 < q[1] || q[3] + 40 < p[1], borda + formato + n)); });
+  }
+});
+
+test('movimentos fecham o laço e temas usam só o que existe', () => {
+  const { mexer, MOVIMENTOS, CHUVAS } = Panthera.enfeites, { BORDAS, EFEITOS, LETRAS } = Panthera.cartao;
+  for (const m of Object.keys(MOVIMENTOS)) if (m !== 'carimbar') { const a = mexer(m, 0), b = mexer(m, 1); for (const k of ['dx', 'dy', 'esc', 'alfa']) assert.ok(Math.abs(a[k] - b[k]) < 1e-6, m + k); assert.ok(Math.abs(Math.sin((a.giro - b.giro) / 2)) < 1e-6); }
+  for (const [k, x] of Object.entries(Panthera.temas)) assert.ok(Panthera.cenas.LISTA[x.cena] && BORDAS[x.borda] && x.efeito in EFEITOS && x.letra in LETRAS && x.chuva in CHUVAS && x.itens.every((i) => i.mov in MOVIMENTOS), k);
 });

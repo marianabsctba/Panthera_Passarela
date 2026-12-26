@@ -20,8 +20,15 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Fundos fofos:** estrelinhas, corações, patinhas, florzinhas, bolhas e nuvens, em tom pastel da cor que você escolher.
 - **Várias imagens:** todas juntas ou uma por vez, com troca suave.
 - **Enquadramento:** igual à imagem, com o fundo só nas bordas, ou em retrato 4:5, quadrado, stories 9:16 e paisagem 16:9. A imagem pode ficar inteira, recortada ou em círculo.
-- **Moldura:** metálica, branca ou nenhuma. Um PNG transparente sem moldura flutua sobre o fundo.
-- **Frase** opcional e download também em imagem parada.
+- **Moldura:** metálica, branca, neon piscando, pisca-pisca, polaroid, filme de cinema, TV antiga, celular ou nenhuma. Um PNG transparente sem moldura flutua sobre o fundo.
+- **Selos que se movem:** #OPENTOWORK, #CONTRATANDO, "Funciona na minha máquina", "Cuidado: deploy na sexta" e outros. O texto, a cor e o movimento podem ser trocados.
+- **Figurinhas:** qualquer emoji, que você arrasta, aumenta, gira e anima.
+- **Pincel mágico:** o que você desenha na imagem se redesenha sozinho em neon, estrelinhas, corações ou arco-íris.
+- **Efeitos:** brilho passando, figurinha holográfica, zoom, balancinho, batida de coração e confete, neve ou café caindo na frente.
+- **Frase animada:** letra por letra, pulando, em onda, neon ou arco-íris.
+- **Temas prontos:** Ano Novo, Natal, aniversário, chá de bebê, open to work, contratando, certificação e deploy na sexta.
+- **Tempo de cada imagem** ajustável quando elas passam uma por vez.
+- **Download** em GIF ou imagem parada.
 
 ## Misture o seu fundo
 
@@ -33,6 +40,7 @@ As imagens são abertas no seu navegador. A página não tem servidor, rastreio 
 
 ## Limites
 
+- O desenho dos emojis muda conforme o aparelho em que o GIF é criado.
 - De um GIF enviado, só entra o primeiro quadro.
 - O GIF aceita 256 cores por quadro, então fotos com muitos tons perdem um pouco de qualidade.
 

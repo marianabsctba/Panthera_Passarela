@@ -108,6 +108,19 @@
     }
     c.globalAlpha = 1; c.shadowBlur = 0;
   }
+  /* Fogos: metade estoura perto das bordas, onde a foto não cobre. */
+  function fogos(c, L, A, t, cor) {
+    const k = min(L, A) / 1200; c.lineCap = 'round';
+    for (let i = 0; i < 14; i++) {
+      const f = volta(t + i * .382), p = f / .8; if (p >= 1) continue;
+      const a = sorteio(i + 1), b = sorteio(i + 31), beira = i % 4, x = (beira === 0 ? .06 : beira === 1 ? .94 : a) * L, y = (beira === 2 ? .06 : beira === 3 ? .92 : b) * A;
+      const r = (150 + 90 * a) * k * (1 - (1 - p) ** 3), rabo = max(.35, 1 - .5 * (1 - p)); c.globalAlpha = 1 - suave((p - .55) / .45); c.strokeStyle = [cor.base, cor.claro, '#ffd36b', cor.luz][i % 4]; c.shadowColor = cor.base; c.shadowBlur = 12; c.lineWidth = 6 * k * (1.2 - p * .6);
+      for (let j = 0; j < 18; j++) { const q = j * TAU / 18 + a, g = r * (j % 2 ? 1 : .62), cai = 40 * k * p * p; c.beginPath(); c.moveTo(x + cos(q) * g * rabo, y + sin(q) * g * rabo + cai * .8); c.lineTo(x + cos(q) * g, y + sin(q) * g + cai); c.stroke(); }
+    }
+    c.globalAlpha = 1; c.shadowBlur = 0;
+  }
+  const sorteio = (n) => { const x = sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
   /* ---------- fofos: fundo em tom pastel; as fileiras das pontas caem no meio das bordas do cartão ---------- */
   const BORDA = 32;
   const FORMAS = {
@@ -127,7 +140,7 @@
     if (macio) { c.lineWidth = r * macio; c.lineJoin = 'round'; c.stroke(); } c.restore();
   }
   function pastel(c, L, A, cor) { const g = c.createLinearGradient(0, 0, L, A); g.addColorStop(0, cor.luz); g.addColorStop(1, cor.claro); c.fillStyle = g; c.fillRect(0, 0, L, A); }
-  const sorte = (n) => { const x = sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const sorte = sorteio;
 
   /* Colunas que sobem (ou linhas que andam) uma casa por volta: o laço fecha sem salto. */
   function fileiras(L, A, passo, casa, t, desenhar) {
@@ -221,12 +234,12 @@
   P.cenas = {
     LISTA: {
       fitas: ['Fitas', doCampo('fitas'), 'Luz'], liquido: ['Metal líquido', doCampo('liquido'), 'Luz'], ondas: ['Ondas', doCampo('ondas'), 'Luz'], espiral: ['Espiral', doCampo('espiral'), 'Luz'],
-      aurora: ['Aurora', doCampo('aurora'), 'Luz'], relevo: ['Relevo', doCampo('relevo'), 'Luz'], velocidade: ['Velocidade', velocidade, 'Luz'], garras: ['Garras', garras, 'Luz'], limpo: ['Sem desenho', () => {}, 'Luz'],
+      aurora: ['Aurora', doCampo('aurora'), 'Luz'], relevo: ['Relevo', doCampo('relevo'), 'Luz'], velocidade: ['Velocidade', velocidade, 'Luz'], garras: ['Garras', garras, 'Luz'], fogos: ['Fogos', fogos, 'Luz'], limpo: ['Sem desenho', () => {}, 'Luz'],
       estrelinhas: ['Estrelinhas', fofo('estrelinhas'), 'Fofos'], coracoes: ['Corações', fofo('coracoes'), 'Fofos'], patinhas: ['Patinhas', fofo('patinhas'), 'Fofos'],
       florzinhas: ['Florzinhas', fofo('florzinhas'), 'Fofos'], bolhas: ['Bolhas', fofo('bolhas'), 'Fofos'], nuvens: ['Nuvens', fofo('nuvens'), 'Fofos'],
       mistura: ['Misturar com o mouse', mistura, 'Sua mistura']
     },
-    mapaLiso, mesclar, tinta, claro,
+    mapaLiso, mesclar, tinta, claro, carimbo, sorte,
     PALETAS, tons, metal, suave, volta, TAU
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

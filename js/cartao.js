@@ -6,31 +6,41 @@
   const FONTE = 'Inter,"Segoe UI",Roboto,Arial,sans-serif';
   const FORMATOS = { imagem: ['Igual à imagem'], retrato: ['Retrato 4:5', 1080, 1350], quadrado: ['Quadrado', 1080, 1080], stories: ['Stories 9:16', 1080, 1920], paisagem: ['Paisagem 16:9', 1920, 1080] };
   const RECORTES = { original: ['Inteira, sem corte', 0], retrato: ['Retrato', 4 / 5], quadrada: ['Quadrada', 1], paisagem: ['Paisagem', 16 / 9], circulo: ['Círculo', 1] };
-  const BORDAS = { metal: ['Metálica', 9], branca: ['Branca', 14], nenhuma: ['Sem moldura', 0] };
-  const VAO = 44, MARGEM = 72, TEXTO = 130, LADO = 1200, ATRASO = 8, QUADROS = 36, POR_FOTO = 24, TROCA = 1 / 6;
+  /* [nome, espessura, sobra dos lados, sobra em cima, sobra embaixo] */
+  const BORDAS = {
+    metal: ['Metálica', 9], branca: ['Branca', 14], neon: ['Neon piscando', 9], pisca: ['Pisca-pisca', 8], polaroid: ['Polaroid', 24, 16, 16, 86], filme: ['Filme de cinema', 14, 6, 44, 44],
+    tv: ['TV antiga', 30, 22, 30, 66], celular: ['Celular', 20, 12, 12, 12], nenhuma: ['Sem moldura', 0]
+  };
+  const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
+  const LETRAS = { brilho: 'Brilho', maquina: 'Letra por letra', pular: 'Pulando', onda: 'Em onda', neon: 'Neon piscando', arcoiris: 'Arco-íris' };
+  const VAO = 48, MARGEM = 72, TEXTO = 130, LADO = 1200, ATRASO = 8, QUADROS = 36, SEGUNDOS = 2, TROCA = 4;
 
   const uma = (e) => e.modo === 'uma' && e.fotos.length > 1;
-  const quadros = (e) => (uma(e) ? Math.max(QUADROS, e.fotos.length * POR_FOTO) : QUADROS);
+  /* A pessoa escolhe quantos segundos cada foto fica; a troca dura sempre 4 quadros. */
+  const porFoto = (e) => Math.max(TROCA + 2, Math.round((e.segundos || SEGUNDOS) * 100 / ATRASO));
+  const quadros = (e) => (uma(e) ? Math.max(QUADROS, e.fotos.length * porFoto(e)) : QUADROS);
+  const sobra = (e) => { const [, , x = 0, c = 0, b = 0] = BORDAS[e.borda] || []; return { x, c, b }; };
+  const redonda = (e) => e.recorte === 'circulo' && !sobra(e).x;
 
   /* Reparte as fotos em linhas e fica com a divisão que deixa a menor foto maior. */
-  function arrumar(razoes, l, a, iguais) {
+  function arrumar(razoes, l, a, iguais, vx = VAO, vy = VAO) {
     const n = razoes.length; let melhor = null;
     for (let corte = 0; corte < 1 << (n - 1); corte++) {
       const linhas = [[0]];
       for (let i = 1; i < n; i++) if (corte >> (i - 1) & 1) linhas.push([i]); else linhas[linhas.length - 1].push(i);
-      let alturas = linhas.map((k) => (l - VAO * (k.length - 1)) / k.reduce((s, i) => s + razoes[i], 0));
+      let alturas = linhas.map((k) => (l - vx * (k.length - 1)) / k.reduce((s, i) => s + razoes[i], 0));
       if (iguais) alturas = alturas.map(() => Math.min(...alturas));
-      const livre = a - VAO * (linhas.length - 1), f = Math.min(1, livre / alturas.reduce((s, x) => s + x, 0));
+      const livre = a - vy * (linhas.length - 1), f = Math.min(1, livre / alturas.reduce((s, x) => s + x, 0));
       if (livre <= 0 || Math.min(...alturas) <= 0) continue;
       alturas = alturas.map((x) => x * f);
       const areas = linhas.flatMap((k, j) => k.map((i) => alturas[j] ** 2 * razoes[i])), nota = Math.min(...areas) + .3 * areas.reduce((s, x) => s + x, 0) / n;
       if (!melhor || nota > melhor.nota + 1e-6) melhor = { nota, linhas, alturas };
     }
-    const caixas = []; let y = (a - melhor.alturas.reduce((s, x) => s + x, 0) - VAO * (melhor.linhas.length - 1)) / 2;
+    const caixas = []; let y = (a - melhor.alturas.reduce((s, x) => s + x, 0) - vy * (melhor.linhas.length - 1)) / 2;
     melhor.linhas.forEach((k, j) => {
-      const h = melhor.alturas[j]; let x = (l - h * k.reduce((s, i) => s + razoes[i], 0) - VAO * (k.length - 1)) / 2;
-      for (const i of k) { caixas[i] = { x, y, l: h * razoes[i], a: h }; x += h * razoes[i] + VAO; }
-      y += h + VAO;
+      const h = melhor.alturas[j]; let x = (l - h * k.reduce((s, i) => s + razoes[i], 0) - vx * (k.length - 1)) / 2;
+      for (const i of k) { caixas[i] = { x, y, l: h * razoes[i], a: h }; x += h * razoes[i] + vx; }
+      y += h + vy;
     });
     return caixas;
   }
@@ -38,19 +48,21 @@
   /* Fotos arrumadas em uma área de l por a. */
   function dispor(e, l, a) {
     const fixa = RECORTES[e.recorte][1], razoes = e.fotos.map((f) => fixa || Math.min(3.5, Math.max(.3, f.img.width / f.img.height)));
-    return uma(e) ? razoes.map((r) => arrumar([r], l, a, true)[0]) : razoes.length ? arrumar(razoes, l, a, !!fixa) : [];
+    const { x, c, b } = sobra(e);
+    return uma(e) ? razoes.map((r) => arrumar([r], l, a, true)[0]) : razoes.length ? arrumar(razoes, l, a, !!fixa, VAO + x * 2, VAO + c + b) : [];
   }
   /* Largura e altura do cartão. Igual à imagem: ele abraça as fotos e o fundo fica só nas bordas. */
   function medidas(e) {
     if (e.formato !== 'imagem') return FORMATOS[e.formato].slice(1);
     const l = e.fotos.length ? dispor(e, LADO, LADO) : [{ x: 0, y: 0, l: LADO * .8, a: LADO }];
     const vao = (p, t) => Math.max(...l.map((b) => b[p] + b[t])) - Math.min(...l.map((b) => b[p]));
-    return [Math.round(vao('x', 'l')) + MARGEM * 2, Math.round(vao('y', 'a')) + MARGEM * 2 + (e.frase ? TEXTO : 0)];
+    const { x, c, b } = sobra(e);
+    return [Math.round(vao('x', 'l')) + (MARGEM + x) * 2, Math.round(vao('y', 'a')) + MARGEM * 2 + c + b + (e.frase ? TEXTO : 0)];
   }
   /* Onde cada foto fica no cartão. */
   function caixas(e) {
     const [L, A] = medidas(e), texto = e.frase ? TEXTO : 0;
-    const l = (L - MARGEM * 2) * e.tamanho, a = (A - MARGEM * 2 - texto) * e.tamanho, x0 = (L - l) / 2, y0 = (A - texto - a) / 2;
+    const s = sobra(e), alto = A - MARGEM * 2 - texto - s.c - s.b, l = (L - (MARGEM + s.x) * 2) * e.tamanho, a = alto * e.tamanho, x0 = (L - l) / 2, y0 = MARGEM + s.c + (alto - a) / 2;
     return dispor(e, l, a).map((c) => ({ ...c, x: c.x + x0, y: c.y + y0 }));
   }
 
@@ -62,25 +74,73 @@
 
   function contorno(c, e, b, folga) {
     c.beginPath();
-    if (e.recorte === 'circulo') c.arc(b.x + b.l / 2, b.y + b.a / 2, b.l / 2 + folga, 0, TAU);
-    else c.roundRect(b.x - folga, b.y - folga, b.l + folga * 2, b.a + folga * 2, Math.min(36, b.l * .08, b.a * .08) + folga);
+    if (redonda(e)) c.arc(b.x + b.l / 2, b.y + b.a / 2, b.l / 2 + folga, 0, TAU);
+    else c.roundRect(b.x - folga, b.y - folga, b.l + folga * 2, b.a + folga * 2, (e.borda === 'polaroid' || e.borda === 'filme' ? 4 : Math.min(36, b.l * .08, b.a * .08)) + folga);
   }
-  function quadro(c, e, f, b, t) {
-    const cor = e.cor, borda = BORDAS[e.borda][1];
-    if (borda) {
-      c.save(); const claro = P.cenas.claro(e.cena, e.mistura);
+  /* Pontos espaçados por igual em volta da foto, para as lâmpadas. */
+  function volteio(e, b, folga, passo) {
+    if (redonda(e)) { const r = b.l / 2 + folga, n = Math.max(8, Math.round(TAU * r / passo / 4) * 4); return Array.from({ length: n }, (_, i) => [b.x + b.l / 2 + r * Math.cos(i * TAU / n), b.y + b.a / 2 + r * Math.sin(i * TAU / n)]); }
+    const x = b.x - folga, y = b.y - folga, l = b.l + folga * 2, a = b.a + folga * 2, n = Math.max(8, Math.round((l + a) * 2 / passo / 4) * 4), r = Math.min(36, b.l * .08, b.a * .08) + folga;
+    return Array.from({ length: n }, (_, i) => {
+      let d = i * (l + a) * 2 / n, p = d < l ? [d, 0] : (d -= l) < a ? [l, d] : (d -= a) < l ? [l - d, a] : [0, a - (d - l)];
+      const cx = Math.min(l - r, Math.max(r, p[0])), cy = Math.min(a - r, Math.max(r, p[1])), dx = p[0] - cx, dy = p[1] - cy, h = Math.hypot(dx, dy);
+      if (dx && dy) p = [cx + dx / h * r, cy + dy / h * r]; return [x + p[0], y + p[1]];
+    });
+  }
+  const caixote = (c, x, y, l, a, r, cor) => { c.fillStyle = cor; c.beginPath(); c.roundRect(x, y, l, a, r); c.fill(); };
+  const apagado = (t) => (t > .12 && t < .16) || (t > .2 && t < .23) || (t > .62 && t < .65);
+  function moldura(c, e, b, t) {
+    const cor = e.cor, borda = BORDAS[e.borda][1], claro = P.cenas.claro(e.cena, e.mistura); if (!borda) return;
+    const { x: sx, c: sc, b: sb } = sobra(e);
+    c.save();
+    if (sx) {
+      const x = b.x - borda, y = b.y - borda - (sc > 40 ? sc - borda : 0), l = b.l + borda * 2, topo = b.y - y, base = { polaroid: 92, filme: 44, tv: 74, celular: 20 }[e.borda], a = topo + b.a + base;
+      c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 34; c.shadowOffsetY = 8;
+      if (e.borda === 'polaroid') caixote(c, x, y, l, a, 8, '#fbf8f4');
+      if (e.borda === 'filme') {
+        caixote(c, x, y, l, a, 6, '#0c0a0d'); c.shadowColor = 'transparent'; c.beginPath(); c.rect(x, y, l, a); c.clip();
+        const n = Math.round(l / 46), p = l / n; for (let i = -1; i <= n; i++) for (const yy of [y + 11, y + a - 33]) caixote(c, x + (i + t + .25) * p, yy, p * .5, 22, 5, '#f4eef2');
+      }
+      if (e.borda === 'tv') {
+        c.lineWidth = 7; c.lineCap = 'round'; c.strokeStyle = '#cfc6cb'; const m = b.x + b.l / 2; c.beginPath(); c.moveTo(m - 70, y - 48); c.lineTo(m, y + 4); c.lineTo(m + 86, y - 40); c.stroke();
+        const g = c.createLinearGradient(0, y, 0, y + a); g.addColorStop(0, '#8a5a3b'); g.addColorStop(1, '#5a3622'); caixote(c, x, y, l, a, 40, g); c.shadowColor = 'transparent';
+        const yy = b.y + b.a + 38; for (const [i, k] of [[0, .1], [1, .6]]) { const xx = b.x + b.l - 40 - i * 62; caixote(c, xx - 20, yy - 20, 40, 40, 20, '#2b1910'); c.strokeStyle = '#f0d9b5'; c.lineWidth = 5; const q = k * TAU + .5 * Math.sin(TAU * t); c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + 13 * Math.cos(q), yy + 13 * Math.sin(q)); c.stroke(); }
+        for (let i = 0; i < 6; i++) caixote(c, b.x + 20 + i * 20, yy - 16, 8, 32, 4, '#2b1910');
+      }
+      if (e.borda === 'celular') { const r = Math.min(36, b.l * .08, b.a * .08) + 20; caixote(c, x + l - 2, b.y + b.a * .22, 9, Math.min(110, b.a * .16), 4, '#5b555a'); caixote(c, x, y, l, a, r, '#0b0a0c'); c.shadowColor = 'transparent'; c.lineWidth = 4; c.strokeStyle = '#8d868c'; c.stroke(); }
+    } else if (e.borda === 'neon') {
+      const fraco = apagado(t); c.globalAlpha *= fraco ? .35 : 1; contorno(c, e, b, borda); c.lineJoin = 'round'; c.shadowColor = cor.base; c.shadowBlur = fraco ? 0 : 46; c.strokeStyle = cor.base; c.lineWidth = 16; c.stroke(); if (!fraco) c.stroke();
+      c.shadowBlur = 0; c.strokeStyle = cor.luz; c.lineWidth = 6; c.stroke();
+    } else if (e.borda === 'pisca') {
+      contorno(c, e, b, borda + 6); c.strokeStyle = '#14532d'; c.lineWidth = 7; c.stroke();
+      volteio(e, b, borda + 6, 58).forEach(([x, y], i) => { const k = P.enfeites.FESTA[i % 4], aceso = .5 + .5 * Math.sin(TAU * (t * 2 + i % 2 / 2)) > .4; c.shadowColor = k; c.shadowBlur = aceso ? 28 : 0; c.globalAlpha = 1; c.fillStyle = k; c.beginPath(); c.arc(x, y, 12, 0, TAU); c.fill(); c.shadowBlur = 0; if (!aceso) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fill(); } else { c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(x - 3, y - 3, 4, 0, TAU); c.fill(); } });
+    } else {
       /* Em fundo claro, brilho branco e curto: o colorido encobriria os desenhos. */
-      c.shadowColor = claro ? (e.borda === 'metal' ? '#ffffff' : 'rgba(0,0,0,.3)') : e.borda === 'metal' ? cor.base : 'rgba(0,0,0,.6)'; c.shadowBlur = claro ? 20 : 56; c.fillStyle = cor.tela; contorno(c, e, b, borda); c.fill(); c.restore();
+      c.shadowColor = claro ? (e.borda === 'metal' ? '#ffffff' : 'rgba(0,0,0,.3)') : e.borda === 'metal' ? cor.base : 'rgba(0,0,0,.6)'; c.shadowBlur = claro ? 20 : 56; c.fillStyle = cor.tela; contorno(c, e, b, borda); c.fill(); c.shadowBlur = 0;
       if (e.borda === 'metal') {
         const giro = c.createConicGradient(t * TAU, b.x + b.l / 2, b.y + b.a / 2);
         [cor.medio, cor.base, cor.luz, cor.claro, cor.medio, cor.luz, cor.base, cor.medio].forEach((k, i, l) => giro.addColorStop(i / (l.length - 1), k)); c.fillStyle = giro;
       } else c.fillStyle = '#ffffff';
       contorno(c, e, b, borda); c.fill();
     }
-    c.save(); contorno(c, e, b, 0); c.clip();
-    if (borda) { c.fillStyle = cor.escuro; c.fillRect(b.x, b.y, b.l, b.a); }
-    if (f) { const k = corte(f, b); c.imageSmoothingQuality = 'high'; c.drawImage(f.img, k.sobraX * f.fx, k.sobraY * f.fy, k.l, k.a, b.x, b.y, b.l, b.a); }
     c.restore();
+  }
+  function quadro(c, e, f, b, t) {
+    const cor = e.cor, mx = b.x + b.l / 2, my = b.y + b.a / 2; c.save();
+    if (e.efeito === 'balanco' || e.efeito === 'batida') { c.translate(mx, my); if (e.efeito === 'balanco') c.rotate(.022 * Math.sin(TAU * t)); else { const p = Math.max(0, Math.sin(TAU * t * 2)) ** 6 + .6 * Math.max(0, Math.sin(TAU * t * 2 - 1.1)) ** 6; c.scale(1 + .025 * p, 1 + .025 * p); } c.translate(-mx, -my); }
+    /* No pisca-pisca e no neon, a luz fica por cima da beirada da foto. */
+    const porCima = e.borda === 'pisca' || e.borda === 'neon'; if (!porCima) moldura(c, e, b, t);
+    c.save(); contorno(c, e, b, 0); c.clip();
+    if (BORDAS[e.borda][1]) { c.fillStyle = cor.escuro; c.fillRect(b.x, b.y, b.l, b.a); }
+    if (f) {
+      const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * (1.06 - .06 * Math.cos(TAU * t)) } : f, b); c.imageSmoothingQuality = 'high'; c.drawImage(f.img, k.sobraX * f.fx, k.sobraY * f.fy, k.l, k.a, b.x, b.y, b.l, b.a);
+      if (e.efeito === 'brilho') { const p = b.x - b.l * .7 + (b.l * 2.4) * suave(t / .6), g = c.createLinearGradient(p, b.y, p + b.l * .32, b.y + b.l * .16); g.addColorStop(0, '#ffffff00'); g.addColorStop(.5, '#ffffffa0'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(b.x, b.y, b.l, b.a); }
+      if (e.efeito === 'holografica') { c.globalCompositeOperation = 'overlay'; c.globalAlpha *= .6; c.fillStyle = metal(c, b.x, b.y, b.x + b.l, b.y + b.a, t, ['#ff5fa8', '#ffe66b', '#6bffb8', '#5fb8ff', '#c77bff', '#ff5fa8']); c.fillRect(b.x, b.y, b.l, b.a); }
+    }
+    if (e.borda === 'tv') { c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < b.a; y += 8) c.fillRect(b.x, b.y + y, b.l, 3); const y = b.y - 160 + (b.a + 160) * t, g = c.createLinearGradient(0, y, 0, y + 160); g.addColorStop(0, '#ffffff00'); g.addColorStop(.8, '#ffffff38'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(b.x, y, b.l, 160); }
+    c.restore();
+    if (e.borda === 'celular') caixote(c, mx - Math.min(70, b.l * .13), b.y + 14, Math.min(140, b.l * .26), 26, 13, '#0b0a0c');
+    if (porCima) moldura(c, e, b, t); c.restore();
   }
 
   /* Na troca, a foto é pintada à parte e só depois fica translúcida, para a moldura não vazar por baixo. */
@@ -94,8 +154,9 @@
   }
 
   /* No modo uma por vez, diz qual foto aparece e quanto a próxima já entrou. */
-  function vez(n, t) { const p = volta(t) * n, i = Math.min(n - 1, Math.floor(p)); return { i, prox: (i + 1) % n, k: suave((p - i - 1 + TROCA) / TROCA) }; }
+  function vez(n, t, TROCA = 1 / 6) { const p = volta(t) * n, i = Math.min(n - 1, Math.floor(p)); return { i, prox: (i + 1) % n, k: suave((p - i - 1 + TROCA) / TROCA) }; }
 
+  const pedacos = (s) => (typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('pt').segment(s)].map((x) => x.segment) : [...s]);
   function frase(c, e, L, A, t) {
     const claro = P.cenas.claro(e.cena, e.mistura), cor = e.cor;
     if (e.cena !== 'mistura' && !claro) { const g = c.createLinearGradient(0, A - 330, 0, A); g.addColorStop(0, e.cor.tela + '00'); g.addColorStop(.55, e.cor.tela + 'd0'); g.addColorStop(1, e.cor.tela); c.fillStyle = g; c.fillRect(0, A - 330, L, 330); }
@@ -104,8 +165,17 @@
     c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = claro ? '#ffffff' : e.cena === 'mistura' ? cor.tela : cor.base; c.shadowBlur = 34;
     c.fillStyle = metal(c, 120, 0, L - 120, 0, t, claro ? [cor.medio, cor.medio, cor.escuro, cor.medio, cor.medio] : ['#ffffff', '#ffffff', cor.claro, '#ffffff', '#ffffff']);
     /* Contorno claro: a frase continua legível em cima dos desenhos. */
-    if (claro) { c.strokeStyle = '#ffffff'; c.lineWidth = 16; c.lineJoin = 'round'; c.strokeText(e.frase, L / 2, A - 104); }
-    c.fillText(e.frase, L / 2, A - 104); c.restore();
+    if (claro) { c.strokeStyle = '#ffffff'; c.lineWidth = 16; c.lineJoin = 'round'; }
+    const y = A - 104, anima = e.letra || 'brilho';
+    if (anima === 'brilho') { if (claro) c.strokeText(e.frase, L / 2, y); c.fillText(e.frase, L / 2, y); c.restore(); return; }
+    const l = pedacos(e.frase), x0 = (L - c.measureText(e.frase).width) / 2; c.textAlign = 'left'; let antes = '', fim = x0;
+    const n = e.inteiro || anima !== 'maquina' ? l.length : Math.min(l.length, Math.floor(t / .55 * (l.length + 1)));
+    if (anima === 'neon') { if (apagado(t)) { c.globalAlpha = .4; c.shadowBlur = 0; } else { c.shadowColor = claro ? '#ffffff' : cor.base; c.shadowBlur = 50; } }
+    const letras = l.slice(0, n).map((s, i) => { const x = x0 + c.measureText(antes).width; antes += s; fim = x0 + c.measureText(antes).width; return { s, x, i, y: y + (anima === 'pular' ? -30 * Math.max(0, Math.sin(TAU * (t * 2 - i / l.length))) : anima === 'onda' ? 13 * Math.sin(TAU * (t - i * .09)) : 0) }; });
+    if (claro) for (const k of letras) c.strokeText(k.s, k.x, k.y);
+    for (const k of letras) { if (anima === 'arcoiris') c.fillStyle = `hsl(${(k.i / l.length - t + 1) % 1 * 360} 95% ${claro ? 45 : 68}%)`; c.fillText(k.s, k.x, k.y); }
+    if (anima === 'maquina' && !e.inteiro && (n < l.length || t * 8 % 1 < .5)) c.fillRect(fim + 8, y - tam * .42, 7, tam * .8);
+    c.restore();
   }
 
   /* fixa mostra sempre a mesma foto, enquanto ela é ajustada. */
@@ -117,11 +187,14 @@
     c.save(); P.cenas.LISTA[e.cena][1](c, L, A, tf, e.cor, e.mistura); c.restore();
     if (e.frase) frase(c, e, L, A, tf);
     if (uma(e)) {
-      const { i, prox, k } = fixa >= 0 ? { i: fixa, prox: fixa, k: 0 } : vez(e.fotos.length, t), a = lugares[i], b = lugares[prox];
-      const iguais = Math.abs(a.l - b.l) < 1 && Math.abs(a.a - b.a) < 1 && e.borda !== 'nenhuma';
+      const { i, prox, k } = fixa >= 0 ? { i: fixa, prox: fixa, k: 0 } : vez(e.fotos.length, t, TROCA / porFoto(e)), a = lugares[i], b = lugares[prox];
+      const iguais = Math.abs(a.l - b.l) < 1 && Math.abs(a.a - b.a) < 1 && e.borda !== 'nenhuma' && e.borda !== 'neon';
       comForca(c, L, A, iguais ? 1 : 1 - k, (d) => quadro(d, e, e.fotos[i], a, tf));
       comForca(c, L, A, k, (d) => quadro(d, e, e.fotos[prox], b, tf));
     } else e.fotos.forEach((f, i) => quadro(c, e, f, lugares[i], tf));
+    if (e.chuva) P.enfeites.chuva(c, L, A, tf, e.chuva);
+    if (e.tracos) P.enfeites.tracos(c, e.tracos, L, A, tf, e.inteiro);
+    for (const i of e.itens || []) P.enfeites.item(c, i, L, A, tf, e.inteiro);
     c.restore();
   }
 
@@ -135,5 +208,5 @@
     return m;
   }
 
-  P.cartao = { pintar, medidas, caixas, contorno, corte, arrumar, vez, uma, quadros, mascara, FORMATOS, RECORTES, BORDAS, VAO, QUADROS, ATRASO };
+  P.cartao = { pintar, medidas, caixas, contorno, corte, porFoto, arrumar, vez, uma, quadros, mascara, FORMATOS, RECORTES, BORDAS, EFEITOS, LETRAS, TROCA, VAO, QUADROS, ATRASO };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

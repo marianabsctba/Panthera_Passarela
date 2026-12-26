@@ -1,0 +1,17 @@
+/* Temas prontos: cada um escolhe fundo, moldura, frase e enfeites que combinam. */
+(function (raiz) {
+  'use strict';
+  const P = raiz.Panthera = raiz.Panthera || {}, hoje = new Date(), ano = hoje.getFullYear() + (hoje.getMonth() > 5 ? 1 : 0);
+  const f = (texto, x, y, mov, tam = 1) => ({ tipo: 'figura', texto, x, y, mov, tam, giro: 0 });
+  const s = (texto, x, y, tam, giro = 0) => { const [, forma, cor, mov, emoji] = P.enfeites.SELOS.find((k) => k[0] === texto); return { tipo: 'selo', texto, forma, cor, mov, emoji, x, y, tam, giro }; };
+  P.temas = {
+    ano: { nome: '🎆 Ano Novo', cor: '#e8a51c', cena: 'fogos', borda: 'metal', frase: `Feliz ${ano}!`, letra: 'pular', chuva: 'confete', efeito: '', itens: [f('🥂', .1, .1, 'balancar'), f('🎉', .9, .1, 'pulsar')] },
+    natal: { nome: '🎄 Natal', cor: '#ff2d3f', cena: 'estrelinhas', borda: 'pisca', frase: 'Feliz Natal!', letra: 'onda', chuva: 'neve', efeito: '', itens: [f('🎅', .1, .9, 'pular'), f('🎄', .9, .9, 'balancar')] },
+    aniversario: { nome: '🎂 Aniversário', cor: '#ff1fa8', cena: 'mistura', enfeite: 'bolhas', borda: 'branca', frase: 'Parabéns!', letra: 'arcoiris', chuva: 'confete', efeito: '', itens: [f('🎂', .1, .9, 'pular'), f('🎈', .9, .12, 'flutuar', 1.2)] },
+    bebe: { nome: '🍼 Chá de bebê', cor: '#1f7bff', cena: 'nuvens', borda: 'branca', frase: 'Chá de bebê', letra: 'onda', chuva: '', efeito: '', itens: [f('🧸', .1, .9, 'balancar', 1.1), f('🍼', .9, .12, 'flutuar')] },
+    trabalho: { nome: '💼 Open to work', cor: '#12c98a', cena: 'fitas', borda: 'metal', frase: 'Bora trabalhar?', letra: 'brilho', chuva: '', efeito: 'brilho', itens: [s('OPEN TO WORK', .9, .1, .95)] },
+    contratando: { nome: '📣 Contratando', cor: '#8b3dff', cena: 'liquido', borda: 'neon', frase: 'Vem para o time!', letra: 'pular', chuva: '', efeito: '', itens: [s('ESTAMOS CONTRATANDO', .92, .08, .75), s('VAGA ABERTA', .08, .9, .8, -8)] },
+    certificado: { nome: '🏆 Certificação', cor: '#e8a51c', cena: 'velocidade', borda: 'metal', frase: 'Mais uma para a conta', letra: 'brilho', chuva: 'estrelas', efeito: 'brilho', itens: [s('PASSEI!', .9, .1, 1, 8), f('🏆', .1, .9, 'pular', 1.2)] },
+    sexta: { nome: '🔥 Deploy na sexta', cor: '#ff2d3f', cena: 'relevo', borda: 'tv', frase: 'Confia', letra: 'neon', chuva: 'bug', efeito: '', itens: [s('CUIDADO: DEPLOY NA SEXTA', .5, .22, .9, -7), f('🔥', .9, .9, 'tremer', 1.2)] }
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

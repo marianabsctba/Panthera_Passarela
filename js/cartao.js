@@ -4,10 +4,10 @@
   const P = raiz.Panthera = raiz.Panthera || {};
   const { metal, suave, volta, TAU } = P.cenas;
   const FONTE = 'Inter,"Segoe UI",Roboto,Arial,sans-serif';
-  const FORMATOS = { retrato: ['Retrato 4:5', 1080, 1350], quadrado: ['Quadrado', 1080, 1080], stories: ['Stories 9:16', 1080, 1920], paisagem: ['Paisagem 16:9', 1920, 1080] };
+  const FORMATOS = { imagem: ['Igual à imagem'], retrato: ['Retrato 4:5', 1080, 1350], quadrado: ['Quadrado', 1080, 1080], stories: ['Stories 9:16', 1080, 1920], paisagem: ['Paisagem 16:9', 1920, 1080] };
   const RECORTES = { original: ['Inteira, sem corte', 0], retrato: ['Retrato', 4 / 5], quadrada: ['Quadrada', 1], paisagem: ['Paisagem', 16 / 9], circulo: ['Círculo', 1] };
   const BORDAS = { metal: ['Metálica', 9], branca: ['Branca', 14], nenhuma: ['Sem moldura', 0] };
-  const VAO = 44, ATRASO = 8, QUADROS = 36, POR_FOTO = 24, TROCA = 1 / 6;
+  const VAO = 44, MARGEM = 72, TEXTO = 130, LADO = 1200, ATRASO = 8, QUADROS = 36, POR_FOTO = 24, TROCA = 1 / 6;
 
   const uma = (e) => e.modo === 'uma' && e.fotos.length > 1;
   const quadros = (e) => (uma(e) ? Math.max(QUADROS, e.fotos.length * POR_FOTO) : QUADROS);
@@ -35,13 +35,23 @@
     return caixas;
   }
 
+  /* Fotos arrumadas em uma área de l por a. */
+  function dispor(e, l, a) {
+    const fixa = RECORTES[e.recorte][1], razoes = e.fotos.map((f) => fixa || Math.min(3.5, Math.max(.3, f.img.width / f.img.height)));
+    return uma(e) ? razoes.map((r) => arrumar([r], l, a, true)[0]) : razoes.length ? arrumar(razoes, l, a, !!fixa) : [];
+  }
+  /* Largura e altura do cartão. Igual à imagem: ele abraça as fotos e o fundo fica só nas bordas. */
+  function medidas(e) {
+    if (e.formato !== 'imagem') return FORMATOS[e.formato].slice(1);
+    const l = e.fotos.length ? dispor(e, LADO, LADO) : [{ x: 0, y: 0, l: LADO * .8, a: LADO }];
+    const vao = (p, t) => Math.max(...l.map((b) => b[p] + b[t])) - Math.min(...l.map((b) => b[p]));
+    return [Math.round(vao('x', 'l')) + MARGEM * 2, Math.round(vao('y', 'a')) + MARGEM * 2 + (e.frase ? TEXTO : 0)];
+  }
   /* Onde cada foto fica no cartão. */
   function caixas(e) {
-    const [, L, A] = FORMATOS[e.formato], fixa = RECORTES[e.recorte][1], texto = e.frase ? 150 : 0;
-    const l = (L - 160) * e.tamanho, a = (A - 160 - texto) * e.tamanho, x0 = (L - l) / 2, y0 = (A - texto - a) / 2;
-    const razoes = e.fotos.map((f) => fixa || Math.min(3.5, Math.max(.3, f.img.width / f.img.height)));
-    const lista = uma(e) ? razoes.map((r) => arrumar([r], l, a, true)[0]) : razoes.length ? arrumar(razoes, l, a, !!fixa) : [];
-    return lista.map((c) => ({ ...c, x: c.x + x0, y: c.y + y0 }));
+    const [L, A] = medidas(e), texto = e.frase ? TEXTO : 0;
+    const l = (L - MARGEM * 2) * e.tamanho, a = (A - MARGEM * 2 - texto) * e.tamanho, x0 = (L - l) / 2, y0 = (A - texto - a) / 2;
+    return dispor(e, l, a).map((c) => ({ ...c, x: c.x + x0, y: c.y + y0 }));
   }
 
   /* Pedaço da imagem que aparece na caixa. */
@@ -89,12 +99,12 @@
     let tam = 84; const letra = () => { c.font = `800 ${tam}px ${FONTE}`; };
     for (letra(); c.measureText(e.frase).width > L - 160 && tam > 20; letra()) tam -= 2;
     c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = e.cor.base; c.shadowBlur = 34;
-    c.fillStyle = metal(c, 120, 0, L - 120, 0, t, ['#ffffff', '#ffffff', e.cor.claro, '#ffffff', '#ffffff']); c.fillText(e.frase, L / 2, A - 122); c.restore();
+    c.fillStyle = metal(c, 120, 0, L - 120, 0, t, ['#ffffff', '#ffffff', e.cor.claro, '#ffffff', '#ffffff']); c.fillText(e.frase, L / 2, A - 104); c.restore();
   }
 
   /* fixa mostra sempre a mesma foto, enquanto ela é ajustada. */
   function pintar(c, t, e, fixa = -1) {
-    const [, L, A] = FORMATOS[e.formato]; t = volta(t);
+    const [L, A] = medidas(e); t = volta(t);
     const giros = Math.max(1, Math.round(quadros(e) / QUADROS)), tf = volta(t * giros), lugares = caixas(e);
     c.save(); c.setTransform(c.canvas.width / L, 0, 0, c.canvas.height / A, 0, 0); c.globalAlpha = 1;
     c.fillStyle = e.cor.tela; c.fillRect(0, 0, L, A);
@@ -112,12 +122,12 @@
   /* 1 nos pontos cobertos por foto. */
   function mascara(e, l, a) {
     const tela = document.createElement('canvas'); tela.width = l; tela.height = a;
-    const c = tela.getContext('2d'), [, L, A] = FORMATOS[e.formato]; c.scale(l / L, a / A); c.fillStyle = '#fff';
+    const c = tela.getContext('2d'), [L, A] = medidas(e); c.scale(l / L, a / A); c.fillStyle = '#fff';
     for (const b of caixas(e)) { contorno(c, e, b, 0); c.fill(); }
     const d = c.getImageData(0, 0, l, a).data, m = new Uint8Array(l * a);
     for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0;
     return m;
   }
 
-  P.cartao = { pintar, caixas, corte, arrumar, vez, uma, quadros, mascara, FORMATOS, RECORTES, BORDAS, VAO, QUADROS, ATRASO };
+  P.cartao = { pintar, medidas, caixas, corte, arrumar, vez, uma, quadros, mascara, FORMATOS, RECORTES, BORDAS, VAO, QUADROS, ATRASO };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

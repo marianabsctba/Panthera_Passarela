@@ -3,18 +3,25 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
 require('../js/cartao.js');
-const { arrumar, caixas, corte, vez, quadros } = Panthera.cartao;
+const { arrumar, medidas, caixas, corte, vez, quadros } = Panthera.cartao;
 const foto = (width, height) => ({ img: { width, height }, zoom: 1, fx: .5, fy: .4 });
 
 test('de 1 a 9 fotos, nenhuma sai da área nem fica sobre outra', () => {
-  const medidas = [[800, 1000], [1600, 900], [500, 500], [3000, 400], [300, 1600], [900, 1200], [1200, 900], [640, 480], [1000, 1000]];
-  for (const formato of ['retrato', 'quadrado', 'stories', 'paisagem']) for (const recorte of ['original', 'retrato', 'quadrada', 'paisagem', 'circulo']) for (let n = 1; n <= 9; n++) {
-    const [, L, A] = Panthera.cartao.FORMATOS[formato], l = caixas({ formato, recorte, tamanho: 1, frase: 'oi', modo: 'juntas', fotos: medidas.slice(0, n).map((m) => foto(...m)) });
+  const tamanhos = [[800, 1000], [1600, 900], [500, 500], [3000, 400], [300, 1600], [900, 1200], [1200, 900], [640, 480], [1000, 1000]];
+  for (const formato of ['imagem', 'retrato', 'quadrado', 'stories', 'paisagem']) for (const recorte of ['original', 'retrato', 'quadrada', 'paisagem', 'circulo']) for (let n = 1; n <= 9; n++) {
+    const e = { formato, recorte, tamanho: 1, frase: 'oi', modo: 'juntas', fotos: tamanhos.slice(0, n).map((m) => foto(...m)) }, [L, A] = medidas(e), l = caixas(e);
     assert.equal(l.length, n);
     l.forEach((a, i) => {
-      assert.ok(a.l > 0 && a.a > 0 && a.x >= 79 && a.y >= 79 && a.x + a.l <= L - 79 && a.y + a.a <= A - 229, `${formato} ${recorte} ${n}`);
+      assert.ok(a.l > 0 && a.a > 0 && a.x >= 71 && a.y >= 71 && a.x + a.l <= L - 71 && a.y + a.a <= A - 201, `${formato} ${recorte} ${n}`);
       l.slice(i + 1).forEach((b) => assert.ok(a.x + a.l < b.x || b.x + b.l < a.x || a.y + a.a < b.y || b.y + b.a < a.y, `${formato} ${recorte} ${n} sobrepôs`));
     });
+  }
+});
+
+test('no formato da imagem, o fundo fica só nas bordas', () => {
+  for (const m of [[1600, 900], [900, 1600], [1000, 1000], [4000, 1500]]) {
+    const e = { formato: 'imagem', recorte: 'original', tamanho: 1, frase: '', modo: 'juntas', fotos: [foto(...m)] }, [L, A] = medidas(e), [b] = caixas(e);
+    for (const folga of [b.x, b.y, L - b.x - b.l, A - b.y - b.a]) assert.ok(Math.abs(folga - 72) < 2, m + ' folga ' + folga);
   }
 });
 

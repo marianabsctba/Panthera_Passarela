@@ -33,7 +33,7 @@
   function mudou() {
     if (pedido) { pedido.abort(new DOMException('cancelado', 'AbortError')); pedido = null; botaoLivre(); }
     $('aviso-gif').textContent = ''; atual = estado();
-    const [, L, A] = cartao.FORMATOS[atual.formato]; if (tela.width !== L || tela.height !== A) { tela.width = L; tela.height = A; }
+    const [L, A] = cartao.medidas(atual); if (tela.width !== L || tela.height !== A) { tela.width = L; tela.height = A; }
     $('modo').hidden = fotos.length < 2;
     for (const b of $('modo').children) b.setAttribute('aria-pressed', b.dataset.modo === modo);
     ajustes();
@@ -140,7 +140,7 @@
   function botaoLivre() { $('baixar-gif').disabled = false; $('baixar-gif').textContent = 'Baixar GIF'; $('andamento').hidden = true; }
   $('baixar-gif').onclick = async () => {
     if (!fotos.length) { $('aviso-gif').textContent = 'Coloque uma imagem primeiro.'; return; }
-    const meu = pedido = new AbortController(), k = +$('escala').value, e = estado(), [, L, A] = cartao.FORMATOS[e.formato], largura = Math.round(L * k), altura = Math.round(A * k);
+    const meu = pedido = new AbortController(), k = +$('escala').value, e = estado(), [L, A] = cartao.medidas(e), largura = Math.round(L * k), altura = Math.round(A * k);
     $('baixar-gif').disabled = true; $('baixar-gif').textContent = 'Criando o GIF…'; $('andamento').hidden = false; $('andamento').value = 0; $('aviso-gif').textContent = '';
     try {
       const blob = await gif.gerar({ largura, altura, quadros: cartao.quadros(e), atraso: cartao.ATRASO, mascara: cartao.mascara(e, largura, altura), sinal: meu.signal, desenhar: (c, t) => cartao.pintar(c, t, e), aviso: (v) => { $('andamento').value = v; } });

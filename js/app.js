@@ -189,16 +189,24 @@
   }
   function painelItem() {
     const i = marcado; $('item').hidden = !i; if (!i) return;
-    $('item-texto-caixa').hidden = $('item-cor-caixa').hidden = i.tipo !== 'selo'; if ($('item-texto').value !== i.texto && document.activeElement !== $('item-texto')) $('item-texto').value = i.texto;
+    $('item-texto-caixa').hidden = $('item-cor-caixa').hidden = i.tipo !== 'selo'; 
+    const terminal = i.forma === 'terminal', [comando, ...resto] = terminal ? i.texto.split('→') : [i.texto]; $('item-forma-caixa').hidden = i.tipo !== 'selo'; $('item-resposta-caixa').hidden = !terminal; $('item-texto-nome').textContent = terminal ? 'Comando' : 'Texto do selo'; if (i.forma) $('item-forma').value = i.forma;
+    for (const [k, v] of [['item-texto', comando.trim()], ['item-resposta', resto.join('→').trim()]]) if (document.activeElement !== $(k)) $(k).value = v;
     if (i.cor) $('item-cor').value = i.cor; $('item-mov').value = i.mov; $('item-tam').value = i.tam; $('item-giro').value = i.giro; $('item-x').value = i.x; $('item-y').value = i.y;
   }
   $('selos').append(...enfeites.SELOS.map(([texto, forma, cor, mov, emoji]) => { const b = novo('button', (emoji ? emoji + ' ' : '') + texto); b.type = 'button'; b.onclick = () => porItem({ tipo: 'selo', texto, forma, cor, mov, emoji, ...(forma === 'faixa' ? { x: .5, giro: -7 } : {}) }); return b; }));
   $('figuras').append(...enfeites.FIGURAS.map((texto) => { const b = novo('button', texto); b.type = 'button'; b.setAttribute('aria-label', 'Figurinha ' + texto); b.onclick = () => porItem({ tipo: 'figura', texto, mov: 'balancar' }); return b; }));
   $('emoji').onkeydown = (e) => { const texto = $('emoji').value.trim(); if (e.key !== 'Enter' || !texto) return; porItem({ tipo: 'figura', texto, mov: 'balancar' }); $('emoji').value = ''; };
   for (const [k, nome] of Object.entries(enfeites.MOVIMENTOS)) $('item-mov').add(new Option(nome, k));
-  $('item-texto').oninput = () => { marcado.texto = $('item-texto').value.trim() || ' '; mudou(); };
+  /* No terminal, o texto guarda o comando e a resposta, separados por uma seta. */
+  $('item-texto').oninput = $('item-resposta').oninput = () => { const r = marcado.forma === 'terminal' && $('item-resposta').value.trim(); marcado.texto = ($('item-texto').value.trim() || ' ') + (r ? ' → ' + r : ''); mudou(); };
+  for (const [k, nome] of Object.entries(enfeites.NOMES)) $('item-forma').add(new Option(nome, k));
+  $('item-forma').onchange = () => {
+    const forma = $('item-forma').value, padrao = enfeites.SELOS.find((s) => s[1] === forma); if (marcado.forma === 'terminal') marcado.texto = marcado.texto.replace(/\s*→\s*/g, ' ');
+    marcado.forma = forma; marcado.mov = padrao[3]; if (!marcado.corDela) marcado.cor = padrao[2]; if (forma === 'faixa') marcado.x = .5; mudou();
+  };
   $('item-mov').onchange = () => { marcado.mov = $('item-mov').value; mudou(); };
-  $('item-cor').oninput = () => { marcado.cor = $('item-cor').value; mudou(); };
+  $('item-cor').oninput = () => { marcado.cor = $('item-cor').value; marcado.corDela = true; mudou(); };
   for (const k of ['tam', 'giro', 'x', 'y']) $('item-' + k).oninput = () => { marcado[k] = +$('item-' + k).value; mudou(); };
   const tirarItem = () => { itens = itens.filter((i) => i !== marcado); marcado = null; mudou(); };
   $('item-remover').onclick = tirarItem;

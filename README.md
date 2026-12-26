@@ -40,7 +40,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Frase animada:** letra por letra, pulando, em onda, neon ou arco-íris.
 - **Temas prontos:** Ano Novo, Natal, aniversário, chá de bebê, open to work, contratando, certificação e deploy na sexta.
 - **Tempo de cada imagem** ajustável quando elas passam uma por vez.
-- **Download** em GIF ou imagem parada.
+- **Download** em GIF, vídeo ou imagem parada. O GIF não guarda som; o vídeo sai com o áudio original, em MP4 ou WebM, conforme o navegador.
 
 ## Misture o seu fundo
 

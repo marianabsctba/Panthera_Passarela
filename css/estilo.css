@@ -109,3 +109,5 @@ footer { border-top: 1px solid var(--linha); padding-block: 28px 40px; font-size
 #modo { display: grid; grid-template-columns: repeat(3, 1fr); }
 #modo button { padding-inline: 4px; min-width: 0; }
 .solte.menor { padding: 14px; margin-top: 12px; }
+.campos .marcar { display: flex; flex-direction: row; align-items: center; gap: 10px; cursor: pointer; }
+.campos .marcar input { width: 20px; height: 20px; margin: 0; accent-color: var(--rosa); }

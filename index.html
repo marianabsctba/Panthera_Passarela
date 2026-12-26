@@ -9,7 +9,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#070506">
 <link rel="icon" href="img/icone.png">
-<link rel="stylesheet" href="css/estilo.css?v=fa1bd101">
+<link rel="stylesheet" href="css/estilo.css?v=a22da4ca">
 </head>
 <body>
 <header class="topo"><img src="img/pantera.webp" alt="" width="44" height="42"><span>Panthera Passarela</span></header>
@@ -36,6 +36,7 @@
         <div class="campos" id="trecho" hidden>
           <label><span>Começar em <b id="inicio-texto"></b></span> <input type="range" id="inicio" min="0" step="0.1"></label>
           <label><span>Duração <b id="duracao-texto"></b></span> <input type="range" id="duracao" min="0.4" step="0.1"></label>
+          <label class="marcar" id="som-caixa"><input type="checkbox" id="som" checked> Usar o som deste vídeo</label>
         </div>
         <p class="aviso" id="aviso-trecho" role="status" aria-live="polite"></p>
         <p class="aviso" id="aviso-recorte" role="status" aria-live="polite"></p>
@@ -162,6 +163,7 @@
       <button class="principal" id="baixar-gif" type="button">Baixar GIF</button>
       <progress id="andamento" max="1" value="0" hidden aria-label="Andamento do GIF"></progress>
       <p class="aviso" id="aviso-gif" role="status" aria-live="polite"></p>
+      <button class="abrir" id="baixar-video" type="button">Baixar vídeo</button>
       <button class="discreto" id="baixar-png" type="button">Baixar imagem parada</button>
       <p class="fraco miudo">Tudo acontece no seu navegador. Suas imagens e seus vídeos não são enviados a ninguém.</p>
     </section>
@@ -176,7 +178,8 @@
 <script src="js/gif.js?v=1542ceda"></script>
 <script src="js/filme.js?v=fe018686"></script>
 <script src="js/destinos.js?v=734ddbed"></script>
+<script src="js/video.js?v=796ddfc4"></script>
 <script src="js/recorte.js?v=0ba93499"></script>
-<script src="js/app.js?v=71e524fb"></script>
+<script src="js/app.js?v=62f54c2d"></script>
 </body>
 </html>

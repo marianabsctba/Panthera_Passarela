@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { cartao, cenas, gif, enfeites, temas, recorte, filme, destinos } = Panthera, $ = (id) => document.getElementById(id);
+  const { cartao, cenas, gif, enfeites, temas, recorte, filme, destinos, video } = Panthera, $ = (id) => document.getElementById(id);
   const MAXIMO = 9, LADO = 2000, FILMES = 3;
   const novo = (tag, texto) => { const e = document.createElement(tag); if (texto) e.textContent = texto; return e; };
 
@@ -56,7 +56,7 @@
     const soltas = fotos.some((x) => { const k = sobras(x); return cartao.salta(x) || k.sobraX > 1 || k.sobraY > 1; });
     tela.classList.toggle('vazia', !fotos.length); tela.classList.toggle('solta', soltas || !!itens.length); tela.classList.toggle('pincel', desenhando);
     $('ajuda').textContent = modo === 'antes' && fotos.length === 1 ? 'Agora coloque a imagem do depois.' : modo === 'antes' && fotos.length > 2 ? 'O antes e depois usa as duas primeiras imagens.' : desenhando ? 'Desenhe aqui em cima com o mouse ou o dedo.' : itens.length ? 'Arraste as figurinhas, os selos e a imagem.' : soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
-    $('baixar-png').disabled = !fotos.length;
+    $('baixar-png').disabled = !fotos.length; $('baixar-video').textContent = nomeVideo();
     if (!f) return;
     $('antes').hidden = $('depois').hidden = fotos.length < 2;
     const k = sobras(f); $('zoom').value = f.zoom; $('fx').value = f.fx; $('fy').value = f.fy;
@@ -94,7 +94,7 @@
   const textoTrecho = () => { $('inicio-texto').textContent = seg(+$('inicio').value); $('duracao-texto').textContent = seg(+$('duracao').value); };
   function painelTrecho(f) {
     $('trecho').hidden = !f.quadros || f.total < .4; if ($('trecho').hidden || f.cortando) return;
-    $('duracao').max = Math.min(filme.LIMITE, f.total).toFixed(1); $('duracao').value = f.duracao; $('inicio').max = Math.max(0, f.total - f.duracao).toFixed(1); $('inicio').value = f.inicio; $('inicio').disabled = f.total - f.duracao < .1; textoTrecho();
+    $('duracao').max = Math.min(filme.LIMITE, f.total).toFixed(1); $('duracao').value = f.duracao; $('inicio').max = Math.max(0, f.total - f.duracao).toFixed(1); $('inicio').value = f.inicio; $('inicio').disabled = f.total - f.duracao < .1; $('som-caixa').hidden = !filme.ehVideo(f.arquivo); $('som').checked = !f.mudo; textoTrecho();
   }
   async function cortarTrecho(f) {
     const vez = f.cortando = {}, aviso = (s) => { if (f.cortando === vez) $('aviso-trecho').textContent = s; };
@@ -103,6 +103,7 @@
       const velhos = f.quadros; Object.assign(f, { img: m.quadros[0], quadros: m.quadros, inicio: m.inicio, duracao: m.duracao, mini: miniatura(m.quadros[0]), rostos: null }); aviso(''); f.cortando = null; miniaturas(); mudou(); filme.fechar(velhos);
     } catch { aviso('Não consegui cortar este trecho.'); if (f.cortando === vez) f.cortando = null; }
   }
+  $('som').onchange = () => { escolhida.mudo = !$('som').checked; mudou(); };
   $('inicio').oninput = $('duracao').oninput = textoTrecho; $('inicio').onchange = $('duracao').onchange = () => cortarTrecho(escolhida);
 
   async function receber(arquivos) {
@@ -357,15 +358,27 @@
     return blob;
   }
   const peso = (n) => (n < 1e6 ? Math.ceil(n / 1e3) + ' KB' : (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB');
-  function botaoLivre() { $('baixar-gif').disabled = false; $('baixar-gif').textContent = 'Baixar GIF'; $('andamento').hidden = true; }
+  const nomeVideo = () => (video.comSom(atual).length ? 'Baixar vídeo com som' : 'Baixar vídeo');
+  function botaoLivre() { $('baixar-gif').disabled = $('baixar-video').disabled = false; $('baixar-video').textContent = nomeVideo(); $('baixar-gif').textContent = 'Baixar GIF'; $('andamento').hidden = true; }
   $('baixar-gif').onclick = async () => {
     if (!fotos.length) { $('aviso-gif').textContent = 'Coloque uma imagem primeiro.'; return; }
     const meu = pedido = new AbortController(), e = estado(), d = destinos.LISTA[$('destino').value];
-    $('baixar-gif').disabled = true; $('baixar-gif').textContent = 'Criando o GIF…'; $('andamento').hidden = false; $('andamento').value = 0; $('aviso-gif').textContent = '';
+    $('baixar-gif').disabled = $('baixar-video').disabled = true; $('baixar-gif').textContent = 'Criando o GIF…'; $('andamento').hidden = false; $('andamento').value = 0; $('aviso-gif').textContent = '';
     try {
       const blob = d.max ? await caber(e, d, meu.signal) : await criar(e, +$('escala').value, 1, meu.signal);
       salvar(blob, 'gif'); $('aviso-gif').textContent = `GIF pronto, com ${peso(blob.size)}.` + (d.max && blob.size > d.max ? ` Não coube em ${peso(d.max)}. Tente um vídeo mais curto, menos imagens ou um fundo mais simples.` : !d.max && blob.size > 15e6 ? ' Ficou pesado para as redes. Escolha para onde ele vai, e eu ajusto.' : '');
     } catch (x) { if (x.name !== 'AbortError') $('aviso-gif').textContent = 'O GIF não terminou neste aparelho. Tente a qualidade leve.'; }
+    if (pedido === meu) { pedido = null; botaoLivre(); }
+  };
+  $('baixar-video').hidden = !video.tipo();
+  $('baixar-video').onclick = async () => {
+    if (!fotos.length) { $('aviso-gif').textContent = 'Coloque uma imagem ou um vídeo primeiro.'; return; }
+    const meu = pedido = new AbortController(), e = estado(), longo = video.comSom(e).some((f) => f.total > video.MAXIMO_SOM);
+    $('baixar-gif').disabled = $('baixar-video').disabled = true; $('baixar-video').textContent = 'Gravando… Deixe esta aba aberta.'; $('andamento').hidden = false; $('andamento').value = 0; $('aviso-gif').textContent = '';
+    try {
+      const r = await video.gravar(e, (v) => { $('andamento').value = v; }, meu.signal);
+      salvar(r.blob, r.ext); $('aviso-gif').textContent = `Vídeo pronto, com ${peso(r.blob.size)}${r.som ? ' e som' : ''}.` + (longo ? ' O som só entra em vídeos de até 10 minutos.' : r.mudos ? (r.som ? ' Um dos vídeos não tinha som.' : ' O seu vídeo não tem som, ou este navegador não conseguiu ler.') : '');
+    } catch (x) { if (x.name !== 'AbortError') $('aviso-gif').textContent = 'O vídeo não terminou neste navegador. Tente no Chrome ou no Edge.'; }
     if (pedido === meu) { pedido = null; botaoLivre(); }
   };
   $('baixar-png').onclick = () => {

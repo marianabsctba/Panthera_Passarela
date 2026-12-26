@@ -4,9 +4,13 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 
 **Powered by Mariana BS**
 
+![Três paisagens que se alternam em uma moldura metálica rosa, com fitas de luz em movimento nas bordas](img/exemplo.gif)
+
+**[Abrir a página](https://marianabsctba.github.io/Panthera_Passarela/)**
+
 ## Como usar
 
-1. Abra o `index.html` com dois cliques.
+1. Abra a [página](https://marianabsctba.github.io/Panthera_Passarela/), ou o `index.html` com dois cliques.
 2. Escolha, solte ou cole até 9 imagens.
 3. Escolha a cor, o desenho do fundo e a moldura, e baixe o GIF.
 
@@ -14,7 +18,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 
 - **Fundos em movimento:** fitas, metal líquido, ondas, espiral, aurora, relevo, velocidade e garras, em qualquer cor.
 - **Várias imagens:** todas juntas ou uma por vez, com troca suave.
-- **Enquadramento:** retrato 4:5, quadrado, stories 9:16 ou paisagem 16:9, com a imagem inteira, recortada ou em círculo.
+- **Enquadramento:** igual à imagem, com o fundo só nas bordas, ou em retrato 4:5, quadrado, stories 9:16 e paisagem 16:9. A imagem pode ficar inteira, recortada ou em círculo.
 - **Moldura:** metálica, branca ou nenhuma. Um PNG transparente sem moldura flutua sobre o fundo.
 - **Frase** opcional e download também em imagem parada.
 

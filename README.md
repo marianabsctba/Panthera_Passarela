@@ -50,6 +50,6 @@ As imagens são abertas no seu navegador, e o recorte da pessoa também é feito
 
 O recorte usa o [MediaPipe](https://github.com/google-ai-edge/mediapipe), do Google, sob a licença Apache 2.0, na pasta `lib/mediapipe`.
 
-`npm run servir` abre em `http://localhost:8138` e `npm run teste` roda os testes. Precisa do Node 22 ou mais novo. Não há dependências para instalar.
+`npm run servir` abre em `http://localhost:8138` e `npm run teste` roda os testes. Depois de mudar um script ou o CSS, rode `npm run versao`, para quem já visitou a página receber os arquivos novos. Precisa do Node 22 ou mais novo. Não há dependências para instalar.
 
 Os fundos e o gerador de GIF vieram do [Panthera LinkedIn](https://github.com/marianabsctba/Panthera_LinkedIn). Fontes Inter e Mr De Haviland sob a licença OFL, na pasta `fontes`.

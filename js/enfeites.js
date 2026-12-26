@@ -17,16 +17,19 @@
     ['whoami → a lenda do SOC', 'terminal', '#19e36b', 'parado'], ['sudo contratar --agora → permissão concedida', 'terminal', '#19e36b', 'parado'],
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
-  const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar' };
+  const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
   const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento' };
   const CHUVAS = { '': 'Nada', matrix: 'Matrix', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
   const PINCEIS = { neon: 'Neon', estrelas: 'Estrelinhas', coracoes: 'Corações', arcoiris: 'Arco-íris' };
 
+  /* Quando o que desce do alto pousa e quando vai embora. */
+  const POUSO = .38, SAIDA = .93;
   function mexer(nome, t, inteiro) {
-    const m = { dx: 0, dy: 0, esc: 1, giro: 0, alfa: 1 }, s = sin(TAU * t), d = sin(TAU * t * 2);
+    const m = { dx: 0, dy: 0, esc: 1, giro: 0, alfa: 1, alto: 0 }, s = sin(TAU * t), d = sin(TAU * t * 2);
     if (nome === 'pulsar') m.esc = 1 + .08 * d; else if (nome === 'balancar') m.giro = .16 * d; else if (nome === 'pular') m.dy = -34 * abs(d);
     else if (nome === 'flutuar') { m.dy = 14 * s; m.giro = .05 * cos(TAU * t); } else if (nome === 'girar') m.giro = TAU * t; else if (nome === 'tremer') { m.dx = 5 * sin(TAU * t * 9); m.giro = .035 * sin(TAU * t * 7); }
     else if (nome === 'carimbar' && !inteiro) { m.esc = 1 + 1.1 * (1 - suave(t / .1)); m.alfa = suave(t / .06) * (1 - suave((t - .92) / .08)); m.giro = t > .1 && t < .2 ? .03 * sin((t - .1) * 10 * TAU) : 0; }
+    else if (nome === 'cair' && !inteiro) m.alto = t < POUSO ? 1 - t / POUSO : suave((t - SAIDA) / (1 - SAIDA));
     return m;
   }
 
@@ -109,7 +112,15 @@
       if (volta(t * 5) < .6) { c.fillStyle = i.cor; c.fillRect(cx, cy - 15, 15, 30); }
     }
   };
-  const medir = (c, i) => (i.tipo === 'figura' ? { w: 170, h: 170 } : FORMAS[i.forma].medir(c, i));
+  /* ---------- óculos "deal with it": 28 por 5 quadradinhos ---------- */
+  const PONTO = 14, OCULOS = { w: 28 * PONTO, h: 5 * PONTO };
+  function oculos(c, i) {
+    const q = (x, y, l, a = 1) => c.fillRect(x * PONTO - OCULOS.w / 2, y * PONTO - OCULOS.h / 2, l * PONTO + .5, a * PONTO + .5);
+    sombra(c); c.fillStyle = i.cor; q(0, 0, 28); semSombra(c); q(0, 1, 1); q(27, 1, 1); q(13, 1, 2);
+    for (const x of [3, 15]) { q(x, 1, 10, 2); q(x + 1, 3, 8); q(x + 2, 4, 6); }
+    c.fillStyle = tinta(i.cor); for (const x of [3, 15]) for (let y = 1; y < 4; y++) { q(x + y, y, 1); q(x + y + 2, y, 1); }
+  }
+  const medir = (c, i) => (i.tipo === 'oculos' ? OCULOS : i.tipo === 'figura' ? { w: 170, h: 170 } : FORMAS[i.forma].medir(c, i));
   /* Lugar e tamanho de um item. O item inteiro fica dentro do cartão sempre que cabe. */
   function lugar(c, i, L, A) {
     const m = medir(c, i), s = min(L, A) / 1200 * i.tam, q = i.giro * PI / 180, w = (abs(cos(q)) * m.w + abs(sin(q)) * m.h) * s / 2 + 8, h = (abs(sin(q)) * m.w + abs(cos(q)) * m.h) * s / 2 + 8;
@@ -118,8 +129,8 @@
   }
   function item(c, i, L, A, t, inteiro) {
     const { m, s, q, x, y } = lugar(c, i, L, A), v = mexer(i.mov, t, inteiro); if (v.alfa <= 0) return;
-    c.save(); c.translate(x + v.dx * s, y + v.dy * s); c.rotate(q + v.giro); c.scale(s * v.esc, s * v.esc); c.globalAlpha = v.alfa;
-    if (i.tipo === 'figura') { c.font = `140px ${EMOJI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; sombra(c); c.fillText(i.texto, 0, 8); } else FORMAS[i.forma].pintar(c, i, m, t, inteiro);
+    c.save(); c.translate(x + v.dx * s, y + v.dy * s - v.alto * (y + m.h * s)); c.rotate(q + v.giro); c.scale(s * v.esc, s * v.esc); c.globalAlpha = v.alfa;
+    if (i.tipo === 'oculos') oculos(c, i); else if (i.tipo === 'figura') { c.font = `140px ${EMOJI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; sombra(c); c.fillText(i.texto, 0, 8); } else FORMAS[i.forma].pintar(c, i, m, t, inteiro);
     c.restore();
   }
   function tocou(c, i, L, A, x, y) { const p = lugar(c, i, L, A), dx = x - p.x, dy = y - p.y, u = (dx * cos(p.q) + dy * sin(p.q)) / p.s, v = (dy * cos(p.q) - dx * sin(p.q)) / p.s; return abs(u) <= p.m.w / 2 && abs(v) <= p.m.h / 2; }
@@ -174,5 +185,5 @@
     l.forEach((p, i) => { const yy = (embaixo ? i - l.length + .5 : i + .5) * tam * 1.06; c.strokeText(p, 0, yy); c.fillText(p, 0, yy); }); c.restore();
   }
 
-  P.enfeites = { NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
+  P.enfeites = { OCULOS, POUSO, SAIDA, NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -33,6 +33,24 @@
     return n < l * a * .01 ? null : { x: x0 / l, y: y0 / a, l: (x1 + 1 - x0) / l, a: (y1 + 1 - y0) / a };
   }
 
+  /* Desce da cabeça até o pescoço e estima os olhos: ficam a cerca de 70% da largura da cabeça abaixo do topo. x e y no centro, l é a largura da cabeça, de 0 a 1. */
+  function acharRosto(m, l, a, corte = .5) {
+    if (!caixa(m, l, a, corte)) return null;
+    let antes = null, topo = 0, maior = 0; const meios = [];
+    for (let y = 0; y < a; y++) {
+      let bom = null, nota = 0;
+      for (let x = 0; x < l; x++) if (m[y * l + x] > corte) { const x0 = x; while (x < l && m[y * l + x] > corte) x++; const n = antes ? min(x, antes[1]) - max(x0, antes[0]) : x - x0; if (n > nota) { nota = n; bom = [x0, x]; } }
+      if (!bom) { if (antes && y - topo > a * .03) break; antes = null; meios.length = maior = 0; continue; }
+      if (!antes) topo = y; antes = bom; const w = bom[1] - bom[0], h = y - topo;
+      if (h > a * .03 && w < maior * .8) break;
+      if (h > maior * 1.45 && h > a * .03) break;
+      maior = max(maior, w); meios.push((bom[0] + bom[1]) / 2);
+    }
+    if (!meios.length) return null; const queda = min(meios.length, maior * .7), meio = floor(queda);
+    return { x: meios[min(meio, meios.length - 1)] / l, y: (topo + queda) / a, l: maior / l };
+  }
+  async function rosto(img) { const modelo = await carregar(), k = min(1, 512 / max(img.width, img.height)), l = max(1, round(img.width * k)), a = max(1, round(img.height * k)); return acharRosto(segmentar(modelo, img, { x: 0, y: 0, l: 1, a: 1 }, l, a), l, a); }
+
   function segmentar(modelo, img, q, l, a) {
     const c = tela(l, a); c.getContext('2d').drawImage(img, q.x * img.width, q.y * img.height, q.l * img.width, q.a * img.height, 0, 0, l, a);
     const r = modelo.segment(c), m = r.confidenceMasks[r.confidenceMasks.length - 1], v = new Float32Array(m.getAsFloat32Array()), w = m.width, h = m.height; r.close();
@@ -57,5 +75,5 @@
     const contorno = tela(img.width, img.height), cc = contorno.getContext('2d'), g = max(img.width * onde.l, img.height * onde.a) * .012; for (let i = 0; i < 32; i++) cc.drawImage(branca, Math.cos(i * Math.PI / 16) * g, Math.sin(i * Math.PI / 16) * g); cc.drawImage(solta, 0, 0);
     return { solta: await createImageBitmap(solta), contorno: await createImageBitmap(contorno), onde };
   }
-  P.recorte = { recortar, afinar, caixa };
+  P.recorte = { recortar, rosto, acharRosto, afinar, caixa };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

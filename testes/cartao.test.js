@@ -64,3 +64,17 @@ test('todo selo tem uma forma conhecida e mede o próprio texto', () => {
   const { SELOS, lugar } = Panthera.enfeites, c = { measureText: (s) => ({ width: s.length * 20 }) };
   for (const [texto, forma, cor] of SELOS) for (const t of [texto, ' ', 'x'.repeat(60)]) { const p = lugar(c, { tipo: 'selo', texto: t, forma, cor, x: .9, y: .1, tam: 1, giro: 0 }, 1344, 1344); assert.ok(p.m.w > 0 && p.m.h > 0 && Number.isFinite(p.x + p.y), forma); }
 });
+
+test('o zoom dramático dá três trancos e volta ao começo', () => {
+  const { tranco } = Panthera.cartao; assert.equal(tranco(0), 1); assert.ok(Math.abs(tranco(1) - 1) < 1e-9); assert.ok(tranco(.4) === 1 && tranco(.55) > 1.3 && tranco(.67) > tranco(.55) + .3 && tranco(.85) > tranco(.67) + .5);
+});
+
+test('um ponto da foto vai para o lugar certo do cartão', () => {
+  const { noCartao } = Panthera.cartao, f = { img: { width: 400, height: 200 }, zoom: 1, fx: .5, fy: .5 }, p = noCartao({}, f, { x: 10, y: 20, l: 100, a: 100 }, .5, .5); assert.ok(Math.abs(p.x - 60) < .6 && Math.abs(p.y - 70) < .6 && Math.abs(p.s - .5) < .01);
+});
+
+test('o rosto é achado na cabeça, não nos ombros', () => {
+  require('../js/recorte.js'); const l = 200, a = 200, m = new Float32Array(l * a), { acharRosto } = Panthera.recorte;
+  for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) if (((x - 120) / 30) ** 2 + ((y - 70) / 40) ** 2 < 1 || (Math.abs(x - 120) < 12 && y > 100 && y < 130) || (y >= 125 && Math.abs(x - 120) < 70)) m[y * l + x] = 1;
+  const r = acharRosto(m, l, a); assert.ok(Math.abs(r.x - .6) < .02 && Math.abs(r.y - .35) < .04 && Math.abs(r.l - .3) < .03, JSON.stringify(r)); assert.equal(acharRosto(new Float32Array(l * a), l, a), null);
+});

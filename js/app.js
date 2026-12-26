@@ -1,0 +1,158 @@
+(function () {
+  'use strict';
+  const { cartao, cenas, gif } = Panthera, $ = (id) => document.getElementById(id);
+  const MAXIMO = 9, LADO = 2000;
+  const novo = (tag, texto) => { const e = document.createElement(tag); if (texto) e.textContent = texto; return e; };
+
+  let fotos = [], escolhida = null, cor = cenas.tons('#ff1fa8'), cena = 'fitas', modo = 'juntas', pedido = null, segurarAte = 0;
+  const VAGA = { img: { width: 4, height: 5 }, zoom: 1, fx: .5, fy: .5 };
+  const estado = () => ({ fotos: [...fotos], cor, cena, modo, formato: $('formato').value, recorte: $('recorte').value, borda: $('borda').value, tamanho: +$('tamanho').value, frase: $('frase').value.trim() });
+
+  /* ---------- prévia ---------- */
+  const tela = $('previa'), contexto = tela.getContext('2d'), parado = matchMedia('(prefers-reduced-motion: reduce)');
+  let visivel = true, ultimo = 0, atual;
+  new IntersectionObserver(([x]) => { visivel = x.isIntersecting; }).observe(tela);
+  /* Enquanto uma foto é ajustada, a prévia fica parada nela. */
+  const instante = (agora) => (parado.matches ? 0 : agora / (cartao.quadros(atual) * cartao.ATRASO * 10) % 1);
+  const fixa = (agora) => (cartao.uma(atual) && agora < segurarAte ? fotos.indexOf(escolhida) : -1);
+  function animar(agora) {
+    requestAnimationFrame(animar);
+    if (!atual || !visivel || pedido || agora - ultimo < 32) return;
+    ultimo = agora;
+    if (fotos.length) return cartao.pintar(contexto, instante(agora), atual, fixa(agora));
+    vazio(instante(agora));
+  }
+  /* Sem imagem, a moldura aparece com o convite dentro. */
+  function vazio(t) {
+    if (!VAGA.pronta) { VAGA.img = document.createElement('canvas'); VAGA.img.width = 4; VAGA.img.height = 5; VAGA.pronta = true; }
+    const e = { ...atual, fotos: [VAGA] }; cartao.pintar(contexto, t, e);
+    const [b] = cartao.caixas(e); contexto.fillStyle = '#fff'; contexto.textAlign = 'center'; contexto.textBaseline = 'middle'; contexto.font = '700 52px Inter, "Segoe UI", sans-serif';
+    contexto.fillText('Coloque sua imagem', b.x + b.l / 2, b.y + b.a / 2, b.l * .85);
+  }
+
+  function mudou() {
+    if (pedido) { pedido.abort(new DOMException('cancelado', 'AbortError')); pedido = null; botaoLivre(); }
+    $('aviso-gif').textContent = ''; atual = estado();
+    const [, L, A] = cartao.FORMATOS[atual.formato]; if (tela.width !== L || tela.height !== A) { tela.width = L; tela.height = A; }
+    $('modo').hidden = fotos.length < 2;
+    for (const b of $('modo').children) b.setAttribute('aria-pressed', b.dataset.modo === modo);
+    ajustes();
+  }
+  function sobras(f) { const i = fotos.indexOf(f); return i < 0 ? null : cartao.corte(f, cartao.caixas(atual)[i]); }
+  function ajustes() {
+    const f = escolhida, i = fotos.indexOf(f); $('ajuste').hidden = !f;
+    const soltas = fotos.some((x) => { const k = sobras(x); return k.sobraX > 1 || k.sobraY > 1; });
+    tela.classList.toggle('vazia', !fotos.length); tela.classList.toggle('solta', soltas);
+    $('ajuda').textContent = soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
+    $('baixar-png').disabled = !fotos.length;
+    if (!f) return;
+    $('antes').hidden = $('depois').hidden = fotos.length < 2;
+    const k = sobras(f); $('zoom').value = f.zoom; $('fx').value = f.fx; $('fy').value = f.fy;
+    $('fx').disabled = k.sobraX <= 1; $('fy').disabled = k.sobraY <= 1; $('antes').disabled = i === 0; $('depois').disabled = i === fotos.length - 1;
+  }
+
+  /* ---------- imagens ---------- */
+  function escolher(f) { escolhida = f; segurarAte = performance.now() + 2500; miniaturas(); mudou(); }
+  function miniaturas() {
+    $('fotos').replaceChildren(...fotos.map((f, i) => {
+      const li = novo('li'), b = novo('button'); b.type = 'button'; b.setAttribute('aria-pressed', f === escolhida); b.setAttribute('aria-label', `Ajustar imagem ${i + 1}, ${f.nome}`);
+      b.append(f.mini); b.onclick = () => escolher(f); li.append(b); return li;
+    }));
+  }
+  async function abrir(arquivo) {
+    let img = await createImageBitmap(arquivo); const k = LADO / Math.max(img.width, img.height);
+    if (k < 1) { const menor = await createImageBitmap(img, { resizeWidth: Math.max(1, Math.round(img.width * k)), resizeHeight: Math.max(1, Math.round(img.height * k)), resizeQuality: 'high' }); img.close(); img = menor; }
+    const mini = novo('canvas'), lado = Math.min(img.width, img.height); mini.width = mini.height = 128;
+    mini.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) * .4, lado, lado, 0, 0, 128, 128);
+    return { img, mini, nome: arquivo.name || 'imagem', zoom: 1, fx: .5, fy: .4 };
+  }
+  async function receber(arquivos) {
+    if (!arquivos.length) return;
+    $('aviso').textContent = 'Abrindo…'; const erros = []; let sobrou = false;
+    for (const a of arquivos) {
+      if (fotos.length >= MAXIMO) { sobrou = true; break; }
+      try { const f = await abrir(a); if (fotos.length < MAXIMO) fotos.push(f); else { f.img.close(); sobrou = true; } escolhida ||= f; } catch { erros.push(a.name); }
+    }
+    $('aviso').textContent = [erros.length ? `Não consegui abrir ${erros.join(', ')}. Tente em JPG, PNG ou WebP.` : '', sobrou ? `Cabem até ${MAXIMO} imagens.` : ''].filter(Boolean).join(' ');
+    miniaturas(); mudou();
+  }
+  $('arquivo').onchange = (e) => { receber([...e.target.files]); e.target.value = ''; };
+  addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('sobre'); });
+  addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('sobre'); });
+  addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('sobre'); receber([...e.dataTransfer.files]); });
+  addEventListener('paste', (e) => { const l = [...e.clipboardData.files]; if (l.length) { e.preventDefault(); receber(l); } });
+
+  for (const id of ['zoom', 'fx', 'fy']) $(id).oninput = () => { escolhida[id] = +$(id).value; segurarAte = performance.now() + 2500; mudou(); };
+  function mover(passo) { const i = fotos.indexOf(escolhida); fotos.splice(i, 1); fotos.splice(i + passo, 0, escolhida); miniaturas(); mudou(); }
+  $('antes').onclick = () => mover(-1);
+  $('depois').onclick = () => mover(1);
+  $('remover').onclick = () => { const i = fotos.indexOf(escolhida); fotos.splice(i, 1); escolhida = fotos[Math.min(i, fotos.length - 1)] || null; miniaturas(); mudou(); };
+
+  /* ---------- arrastar na prévia ---------- */
+  let arrasto = null;
+  tela.onclick = () => { if (!fotos.length) $('arquivo').click(); };
+  tela.onpointerdown = (e) => {
+    if (!fotos.length || e.button) return;
+    const r = tela.getBoundingClientRect(), k = tela.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, agora = performance.now(), l = cartao.caixas(atual), presa = fixa(agora);
+    const i = cartao.uma(atual) ? (presa >= 0 ? presa : cartao.vez(fotos.length, instante(agora)).i) : l.findIndex((b) => x >= b.x && x <= b.x + b.l && y >= b.y && y <= b.y + b.a);
+    if (i < 0) return;
+    escolher(fotos[i]); arrasto = { f: fotos[i], x: e.clientX, y: e.clientY, k }; tela.setPointerCapture(e.pointerId);
+  };
+  tela.onpointermove = (e) => {
+    if (!arrasto) return;
+    const { f, k } = arrasto, s = sobras(f), lim = (v) => Math.min(1, Math.max(0, v)); if (!s) return;
+    if (s.sobraX > 1) f.fx = lim(f.fx - (e.clientX - arrasto.x) * k / s.escala / s.sobraX);
+    if (s.sobraY > 1) f.fy = lim(f.fy - (e.clientY - arrasto.y) * k / s.escala / s.sobraY);
+    arrasto.x = e.clientX; arrasto.y = e.clientY; segurarAte = performance.now() + 2500; mudou();
+  };
+  tela.onpointerup = tela.onpointercancel = () => { arrasto = null; };
+
+  /* ---------- controles ---------- */
+  for (const [id, lista] of [['formato', cartao.FORMATOS], ['recorte', cartao.RECORTES], ['borda', cartao.BORDAS]]) { for (const [k, [nome]] of Object.entries(lista)) $(id).add(new Option(nome, k)); $(id).onchange = mudou; }
+  $('tamanho').oninput = $('frase').oninput = $('escala').onchange = mudou;
+  $('modo').append(...[['juntas', 'Todas juntas'], ['uma', 'Uma por vez']].map(([k, nome]) => { const b = novo('button', nome); b.type = 'button'; b.dataset.modo = k; b.onclick = () => { modo = k; segurarAte = 0; mudou(); }; return b; }));
+
+  $('cenas').append(...Object.entries(cenas.LISTA).map(([k, [nome]]) => {
+    const b = novo('button'), c = novo('canvas'); c.width = 240; c.height = 150; b.type = 'button'; b.dataset.cena = k; b.append(c, nome); b.onclick = () => { cena = k; marcarCena(); mudou(); }; return b;
+  }));
+  const marcarCena = () => { for (const b of $('cenas').children) b.setAttribute('aria-pressed', b.dataset.cena === cena); };
+  function pintarCenas() {
+    for (const b of $('cenas').children) { const c = b.firstChild.getContext('2d'); c.setTransform(1 / 6, 0, 0, 1 / 6, 0, 0); c.fillStyle = cor.tela; c.fillRect(0, 0, 1440, 900); c.save(); cenas.LISTA[b.dataset.cena][1](c, 1440, 900, .3, cor); c.restore(); }
+  }
+  let espera;
+  function trocarCor(hex, livre) {
+    cor = cenas.tons(hex);
+    for (const b of $('cores').querySelectorAll('button')) b.setAttribute('aria-pressed', !livre && b.dataset.cor === hex);
+    $('cor-livre').parentElement.classList.toggle('marcada', !!livre);
+    clearTimeout(espera); espera = setTimeout(pintarCenas, livre ? 120 : 0); mudou();
+  }
+  $('cores').prepend(...Object.entries(cenas.PALETAS).map(([nome, hex]) => {
+    const b = novo('button'), k = cenas.tons(hex); b.type = 'button'; b.dataset.cor = hex; b.title = nome; b.setAttribute('aria-label', nome);
+    b.style.background = `linear-gradient(135deg, ${k.medio}, ${k.base} 40%, ${k.luz} 55%, ${k.base} 75%)`; b.onclick = () => trocarCor(hex); return b;
+  }));
+  $('cor-livre').oninput = () => trocarCor($('cor-livre').value, true);
+
+  /* ---------- downloads ---------- */
+  function salvar(blob, ext) {
+    const a = novo('a'), url = URL.createObjectURL(blob); a.href = url; a.download = 'panthera-passarela.' + ext; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  function botaoLivre() { $('baixar-gif').disabled = false; $('baixar-gif').textContent = 'Baixar GIF'; $('andamento').hidden = true; }
+  $('baixar-gif').onclick = async () => {
+    if (!fotos.length) { $('aviso-gif').textContent = 'Coloque uma imagem primeiro.'; return; }
+    const meu = pedido = new AbortController(), k = +$('escala').value, e = estado(), [, L, A] = cartao.FORMATOS[e.formato], largura = Math.round(L * k), altura = Math.round(A * k);
+    $('baixar-gif').disabled = true; $('baixar-gif').textContent = 'Criando o GIF…'; $('andamento').hidden = false; $('andamento').value = 0; $('aviso-gif').textContent = '';
+    try {
+      const blob = await gif.gerar({ largura, altura, quadros: cartao.quadros(e), atraso: cartao.ATRASO, mascara: cartao.mascara(e, largura, altura), sinal: meu.signal, desenhar: (c, t) => cartao.pintar(c, t, e), aviso: (v) => { $('andamento').value = v; } });
+      salvar(blob, 'gif'); $('aviso-gif').textContent = `GIF pronto, com ${(blob.size / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB.`;
+    } catch (x) { if (x.name !== 'AbortError') $('aviso-gif').textContent = 'O GIF não terminou neste aparelho. Tente a qualidade leve.'; }
+    if (pedido === meu) { pedido = null; botaoLivre(); }
+  };
+  $('baixar-png').onclick = () => {
+    const c = novo('canvas'), agora = performance.now(); c.width = tela.width; c.height = tela.height; cartao.pintar(c.getContext('2d'), instante(agora), estado(), fixa(agora)); c.toBlob((b) => salvar(b, 'png'), 'image/png');
+  };
+
+  /* ---------- início ---------- */
+  marcarCena(); trocarCor('#ff1fa8');
+  Promise.all([700, 800].map((p) => document.fonts.load(p + ' 20px Inter').catch(() => {}))).then(() => requestAnimationFrame(animar));
+})();

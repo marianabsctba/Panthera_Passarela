@@ -1,0 +1,83 @@
+@font-face { font-family: Inter; src: url(../fontes/Inter-latin.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Mr De Haviland"; src: url(../fontes/MrDeHaviland-Regular.woff2) format("woff2"); font-display: swap; }
+:root { color-scheme: dark; --fundo: #070506; --caixa: #110d10; --linha: #2a2127; --texto: #fff; --fraco: #b3abb0; --rosa: #ff1fa8; --claro: #ff8fd2; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 400 17px/1.55 Inter, "Segoe UI", Roboto, Arial, sans-serif; }
+.topo, main, footer { max-width: 1120px; margin: 0 auto; padding-inline: 24px; }
+.topo { display: flex; align-items: center; gap: 12px; padding-block: 24px; font-weight: 600; }
+h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -.03em; font-weight: 700; margin: 0 0 28px; text-wrap: balance; }
+h2 { font-size: 20px; letter-spacing: -.01em; margin: 0 0 14px; }
+p { margin: 0; }
+.fraco { color: var(--fraco); }
+.miudo { font-size: 14px; }
+:focus-visible { outline: 2px solid var(--claro); outline-offset: 3px; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 64px; align-items: start; padding-block: 16px 80px; }
+.palco { position: sticky; top: 24px; text-align: center; }
+#previa { display: block; margin: 0 auto 12px; max-width: 100%; max-height: calc(100vh - 110px); border-radius: 18px; }
+#previa.vazia { cursor: pointer; }
+#previa.solta { cursor: grab; touch-action: none; }
+#previa.solta:active { cursor: grabbing; }
+.mesa section { margin-bottom: 40px; }
+
+.solte { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 26px 20px; border: 1px solid var(--linha); border-radius: 16px; cursor: pointer; position: relative; transition: border-color .2s, background .2s; }
+.solte:hover, .sobre .solte, .solte:focus-within { border-color: var(--rosa); background: var(--caixa); }
+.solte input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.solte strong { font-size: 19px; }
+.solte span { color: var(--fraco); font-size: 15px; }
+.aviso { font-size: 15px; color: var(--claro); }
+.aviso:not(:empty) { margin-top: 10px; }
+
+button { font: inherit; cursor: pointer; border: 0; border-radius: 12px; color: var(--texto); background: none; }
+.fotos { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; padding: 0; }
+.fotos:empty { display: none; }
+.fotos button { display: block; padding: 0; width: 64px; height: 64px; overflow: hidden; border: 2px solid transparent; }
+.fotos button[aria-pressed=true] { border-color: var(--rosa); }
+.fotos canvas { display: block; width: 100%; height: 100%; }
+.acoes { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; }
+.discreto { color: var(--claro); padding: 6px 0; }
+.discreto:hover { text-decoration: underline; }
+.discreto:disabled { color: var(--fraco); opacity: .6; cursor: default; text-decoration: none; }
+
+.escolhas { display: grid; grid-template-columns: 1fr 1fr; background: var(--caixa); border-radius: 12px; padding: 4px; margin-top: 14px; }
+.escolhas button { padding: 9px 4px; font-size: 15px; color: var(--fraco); border-radius: 9px; }
+.escolhas button[aria-pressed=true] { background: var(--linha); color: var(--texto); font-weight: 600; }
+
+.campos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+h2 + .campos { margin-top: 0; }
+.campos.tres { grid-template-columns: repeat(3, 1fr); }
+.campos.um { grid-template-columns: 1fr; }
+.campos label { display: grid; gap: 4px; align-content: start; font-size: 14px; color: var(--fraco); min-width: 0; }
+select, input:not([type]) { width: 100%; font: inherit; font-size: 16px; color: var(--texto); background: var(--caixa); border: 1px solid var(--linha); border-radius: 10px; padding: 9px 12px; }
+input[type=range] { width: 100%; min-height: 28px; margin: 0; accent-color: var(--rosa); }
+
+.cores { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.cores button, .livre { width: 40px; height: 40px; border-radius: 50%; padding: 0; }
+.cores button[aria-pressed=true], .livre.marcada { outline: 2px solid #fff; outline-offset: 3px; }
+.livre { position: relative; overflow: hidden; cursor: pointer; background: conic-gradient(#ff2d3f, #e8a51c, #12c98a, #1f7bff, #8b3dff, #ff1fa8, #ff2d3f); }
+.livre:focus-within { outline: 2px solid var(--claro); outline-offset: 3px; }
+.livre input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.cenas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.cenas button { padding: 0; font-size: 14px; color: var(--fraco); border-radius: 10px; }
+.cenas canvas { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; margin-bottom: 4px; border: 1px solid var(--linha); }
+.cenas button[aria-pressed=true] { color: var(--texto); font-weight: 600; }
+.cenas button[aria-pressed=true] canvas { outline: 2px solid #fff; outline-offset: 2px; }
+
+.baixar { display: grid; gap: 14px; }
+.principal { padding: 15px; font-weight: 700; font-size: 18px; color: #14030c; background: linear-gradient(100deg, #ff6cc6, #ffe3f4 30%, #ff8fd2 50%, #ff4fb9 75%, #ff6cc6) 0 0 / 220% 100%; animation: metal 5s linear infinite; }
+.principal:disabled { opacity: .55; cursor: wait; }
+@keyframes metal { to { background-position: -220% 0; } }
+.baixar .aviso { margin: 0; }
+.baixar .aviso:empty { display: none; }
+.baixar .discreto { justify-self: center; }
+progress { width: 100%; accent-color: var(--rosa); }
+footer { border-top: 1px solid var(--linha); padding-block: 28px 40px; font-size: 15px; }
+.assinatura { font: 34px/1 "Mr De Haviland", cursive; color: var(--claro); margin-left: 6px; }
+
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .palco { position: static; }
+  #previa { max-height: 62vh; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

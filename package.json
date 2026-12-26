@@ -1,0 +1,12 @@
+{
+  "name": "panthera-passarela",
+  "version": "1.0.0",
+  "description": "Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "teste": "node --test \"testes/*.test.js\"",
+    "servir": "node servidor.js"
+  }
+}

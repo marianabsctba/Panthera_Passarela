@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panthera Passarela</title>
+<meta name="description" content="Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF. Nada sai do seu navegador.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; worker-src blob:; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#070506">
+<link rel="icon" href="img/icone.png">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<header class="topo"><img src="img/pantera.webp" alt="" width="44" height="42"><span>Panthera Passarela</span></header>
+
+<main>
+  <div class="palco">
+    <canvas id="previa" width="1080" height="1350" role="img" aria-label="Prévia do GIF"></canvas>
+    <p class="fraco miudo" id="ajuda"></p>
+  </div>
+
+  <div class="mesa">
+    <h1>Suas imagens com fundo em movimento</h1>
+
+    <section>
+      <label class="solte" id="solte">
+        <input type="file" id="arquivo" accept="image/*" multiple>
+        <strong>Escolher imagens</strong>
+        <span>ou solte aqui, ou cole com Ctrl+V. Até 9.</span>
+      </label>
+      <p class="aviso" id="aviso" role="status" aria-live="polite"></p>
+      <ul class="fotos" id="fotos"></ul>
+      <div id="ajuste" hidden>
+        <div class="campos tres">
+          <label>Zoom <input type="range" id="zoom" min="1" max="4" step="0.01"></label>
+          <label>Lado a lado <input type="range" id="fx" min="0" max="1" step="0.01"></label>
+          <label>Altura <input type="range" id="fy" min="0" max="1" step="0.01"></label>
+        </div>
+        <div class="acoes">
+          <button type="button" class="discreto" id="antes">Mover para antes</button>
+          <button type="button" class="discreto" id="depois">Mover para depois</button>
+          <button type="button" class="discreto" id="remover">Remover</button>
+        </div>
+      </div>
+      <div class="escolhas" id="modo" role="group" aria-label="Como mostrar as imagens" hidden></div>
+    </section>
+
+    <section>
+      <h2>Fundo</h2>
+      <div class="cores" id="cores"><label class="livre" title="Escolher outra cor"><input type="color" id="cor-livre" value="#ff1fa8" aria-label="Escolher outra cor"></label></div>
+      <div class="cenas" id="cenas" role="group" aria-label="Desenho em movimento"></div>
+    </section>
+
+    <section>
+      <h2>Enquadramento</h2>
+      <div class="campos">
+        <label>Formato do GIF <select id="formato"></select></label>
+        <label>Recorte da imagem <select id="recorte"></select></label>
+        <label>Moldura <select id="borda"></select></label>
+        <label>Tamanho da imagem <input type="range" id="tamanho" min="0.5" max="1" step="0.01" value="0.9"></label>
+      </div>
+      <div class="campos um"><label>Frase, se quiser <input id="frase" maxlength="48" autocomplete="off"></label></div>
+    </section>
+
+    <section class="baixar">
+      <div class="campos um"><label>Qualidade <select id="escala"><option value=".5">Leve, para mensagem</option><option value=".66667" selected>Média, para postar</option><option value="1">Alta, arquivo grande</option></select></label></div>
+      <button class="principal" id="baixar-gif" type="button">Baixar GIF</button>
+      <progress id="andamento" max="1" value="0" hidden aria-label="Andamento do GIF"></progress>
+      <p class="aviso" id="aviso-gif" role="status" aria-live="polite"></p>
+      <button class="discreto" id="baixar-png" type="button">Baixar imagem parada</button>
+      <p class="fraco miudo">Tudo acontece no seu navegador. Suas imagens não são enviadas a ninguém.</p>
+    </section>
+  </div>
+</main>
+
+<footer><span>Powered by</span> <span class="assinatura">Mariana BS</span></footer>
+<script src="js/cenas.js"></script>
+<script src="js/cartao.js"></script>
+<script src="js/gif.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

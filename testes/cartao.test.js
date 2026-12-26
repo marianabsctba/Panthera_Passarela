@@ -78,3 +78,7 @@ test('o rosto é achado na cabeça, não nos ombros', () => {
   for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) if (((x - 120) / 30) ** 2 + ((y - 70) / 40) ** 2 < 1 || (Math.abs(x - 120) < 12 && y > 100 && y < 130) || (y >= 125 && Math.abs(x - 120) < 70)) m[y * l + x] = 1;
   const r = acharRosto(m, l, a); assert.ok(Math.abs(r.x - .6) < .02 && Math.abs(r.y - .35) < .04 && Math.abs(r.l - .3) < .03, JSON.stringify(r)); assert.equal(acharRosto(new Float32Array(l * a), l, a), null);
 });
+
+test('cada rosto conta uma vez, com o maior em primeiro', () => {
+  const l = Panthera.recorte.juntar([{ px: 100, py: 100, olhos: 20, nota: .7 }, { px: 104, py: 101, olhos: 22, nota: .9 }, { px: 400, py: 90, olhos: 50, nota: .8 }]); assert.deepEqual(l.map((r) => r.px), [400, 104]);
+});

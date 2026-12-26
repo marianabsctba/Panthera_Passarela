@@ -3,14 +3,12 @@
   'use strict';
   const P = raiz.Panthera = raiz.Panthera || {}, { min, max, round, floor, ceil } = Math;
   const PASTA = typeof document !== 'undefined' && document.currentScript ? new URL('../lib/mediapipe/', document.currentScript.src).href : '';
-  let pronto = null;
-  function carregar() {
-    return pronto ||= (async () => {
-      const { ImageSegmenter } = await import(PASTA + 'vision_bundle.mjs');
-      return ImageSegmenter.createFromOptions({ wasmLoaderPath: PASTA + 'vision_wasm_internal.js', wasmBinaryPath: PASTA + 'vision_wasm_internal.wasm' },
-        { baseOptions: { modelAssetPath: PASTA + 'selfie_segmenter.tflite', delegate: 'CPU' }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false });
-    })().catch((e) => { pronto = null; throw e; });
+  const prontos = {};
+  function abrir(classe, arquivo, opcoes) {
+    return prontos[classe] ||= import(PASTA + 'vision_bundle.mjs').then((m) => m[classe].createFromOptions({ wasmLoaderPath: PASTA + 'vision_wasm_internal.js', wasmBinaryPath: PASTA + 'vision_wasm_internal.wasm' },
+      { baseOptions: { modelAssetPath: PASTA + arquivo, delegate: 'CPU' }, runningMode: 'IMAGE', ...opcoes })).catch((e) => { delete prontos[classe]; throw e; });
   }
+  const carregar = () => abrir('ImageSegmenter', 'selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false });
   const tela = (l, a) => { const c = document.createElement('canvas'); c.width = l; c.height = a; return c; };
 
   /* Média em janelas quadradas, em tempo fixo por ponto. */
@@ -49,7 +47,31 @@
     if (!meios.length) return null; const queda = min(meios.length, maior * .7), meio = floor(queda);
     return { x: meios[min(meio, meios.length - 1)] / l, y: (topo + queda) / a, l: maior / l };
   }
-  async function rosto(img) { const modelo = await carregar(), k = min(1, 512 / max(img.width, img.height)), l = max(1, round(img.width * k)), a = max(1, round(img.height * k)); return acharRosto(segmentar(modelo, img, { x: 0, y: 0, l: 1, a: 1 }, l, a), l, a); }
+  /* Quadrados que cobrem a imagem, do maior ao menor: o detector não enxerga rosto pequeno na foto inteira. */
+  function recortes(l, a) {
+    const r = [[0, 0, l, a, .5]], m = min(l, a);
+    for (const [k, nota] of [[1, .55], [1.7, .65], [2.8, .75]]) { const s = m / k, nx = ceil((l - s) / (s * .6)) + 1, ny = ceil((a - s) / (s * .6)) + 1; if (nx * ny > 60 || (nx * ny === 1 && l === a)) continue; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) r.push([nx > 1 ? (l - s) * x / (nx - 1) : (l - s) / 2, ny > 1 ? (a - s) * y / (ny - 1) : (a - s) / 2, s, s, nota]); }
+    return r;
+  }
+  /* Tira os repetidos e deixa o maior rosto em primeiro. x e y ficam entre os olhos. */
+  function juntar(achados) {
+    const bons = []; for (const r of [...achados].sort((p, q) => q.nota - p.nota)) if (!bons.some((b) => Math.hypot(b.px - r.px, b.py - r.py) < max(b.olhos, r.olhos))) bons.push(r);
+    return bons.sort((p, q) => q.olhos - p.olhos);
+  }
+  /* Os óculos têm 2,4 vezes a distância entre os olhos e seguem a inclinação da cabeça. */
+  async function rostos(img) {
+    const d = await abrir('FaceDetector', 'blaze_face_short_range.tflite', { minDetectionConfidence: .5 }), c = tela(1, 1), g = c.getContext('2d'), achados = [];
+    for (const [x, y, l, a, minimo] of recortes(img.width, img.height)) {
+      const k = min(1, 384 / max(l, a)); c.width = max(1, round(l * k)); c.height = max(1, round(a * k)); g.drawImage(img, x, y, l, a, 0, 0, c.width, c.height);
+      for (const { keypoints: [p, q], categories: [{ score }] } of d.detect(c).detections) {
+        if (score < minimo) continue; const dx = (q.x - p.x) * l, dy = (q.y - p.y) * a, px = x + (p.x + q.x) / 2 * l, py = y + (p.y + q.y) / 2 * a, olhos = Math.hypot(dx, dy); if (olhos > 4) achados.push({ px, py, olhos, nota: score, giro: Math.atan2(dy, dx) * 180 / Math.PI });
+      }
+    }
+    const l = juntar(achados).slice(0, 9).map((r) => ({ x: r.px / img.width, y: r.py / img.height, l: r.olhos * 2.4 / img.width, giro: r.giro })); if (l.length) return l;
+    /* Sem rosto visível, como de costas ou em desenho, estima pela silhueta. */
+    const modelo = await carregar(), k = min(1, 512 / max(img.width, img.height)), w = max(1, round(img.width * k)), h = max(1, round(img.height * k)), r = acharRosto(segmentar(modelo, img, { x: 0, y: 0, l: 1, a: 1 }, w, h), w, h);
+    return r ? [{ ...r, l: r.l * .9, giro: 0, chute: true }] : [];
+  }
 
   function segmentar(modelo, img, q, l, a) {
     const c = tela(l, a); c.getContext('2d').drawImage(img, q.x * img.width, q.y * img.height, q.l * img.width, q.a * img.height, 0, 0, l, a);
@@ -75,5 +97,5 @@
     const contorno = tela(img.width, img.height), cc = contorno.getContext('2d'), g = max(img.width * onde.l, img.height * onde.a) * .012; for (let i = 0; i < 32; i++) cc.drawImage(branca, Math.cos(i * Math.PI / 16) * g, Math.sin(i * Math.PI / 16) * g); cc.drawImage(solta, 0, 0);
     return { solta: await createImageBitmap(solta), contorno: await createImageBitmap(contorno), onde };
   }
-  P.recorte = { recortar, rosto, acharRosto, afinar, caixa };
+  P.recorte = { recortar, rostos, juntar, acharRosto, afinar, caixa };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -18,7 +18,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 
 - **Fundos em movimento:** fitas, metal líquido, ondas, espiral, aurora, relevo, velocidade e garras, em qualquer cor.
 - **Pacote ciber:** chuva Matrix atrás da pessoa ou na frente da foto, glitch, varredura, alerta de SOC, terminal que digita, frase que se decifra e crachá balançando com nome e cargo.
-- **Óculos "deal with it":** descem do alto e param nos olhos. A página encontra o rosto sozinha, e dá para arrastar.
+- **Óculos "deal with it":** descem do alto e param nos olhos, um par para cada rosto, na inclinação da cabeça. A página encontra os rostos sozinha, e dá para arrastar.
 - **Zoom dramático:** três trancos em direção ao rosto, com ou sem "TAN TAN TAAAN".
 - **Texto de meme** em cima e embaixo da imagem.
 - **Fundos fofos:** estrelinhas, corações, patinhas, florzinhas, bolhas e nuvens, em tom pastel da cor que você escolher.

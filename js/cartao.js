@@ -168,7 +168,10 @@
   const tranco = (t) => 1 + TRANCOS.reduce((s, [q, d]) => s + (t > q ? d * (suave((t - q) / .04) + .2 * Math.sin(Math.PI * Math.min(1, (t - q) / .1))) : 0), 0) * (1 - suave((t - FIM) / (1 - FIM)));
   /* O zoom vai nos óculos, quando a foto tem; senão, no meio, um pouco acima do centro. */
   function lente(c, e, f, b, t) {
-    if (!ehDrama(e)) return; const z = tranco(t), [L, A] = medidas(e), o = (e.itens || []).find((i) => i.tipo === 'oculos' && donos(e, i, f, b)), x = o ? o.x * L : b.x + b.l / 2, y = o ? o.y * A : b.y + b.a * .4;
+    if (!ehDrama(e)) return; const [L, A] = medidas(e), l = (e.itens || []).filter((i) => i.tipo === 'oculos' && donos(e, i, f, b)); let z = tranco(t), x = b.x + b.l / 2, y = b.y + b.a * .4;
+    if (l.length) { const xs = l.map((i) => i.x * L), ys = l.map((i) => i.y * A); x = (Math.min(...xs) + Math.max(...xs)) / 2; y = (Math.min(...ys) + Math.max(...ys)) / 2; }
+    /* Em grupo, o zoom para antes de cortar alguém. */
+    if (l.length > 1) { const meia = Math.max(...l.map((i) => Math.abs(i.x * L - x) + P.enfeites.OCULOS.w * i.tam * Math.min(L, A) / 2400)), cabe = Math.max(1.12, Math.min(x - b.x, b.x + b.l - x) / meia); z = 1 + (z - 1) * Math.min(1, (cabe - 1) / 1.35); }
     c.translate(x, y); c.scale(z, z); c.translate(-x, -y);
   }
   /* Óculos têm uma foto. Sem ela, valem para a foto que está embaixo deles. */

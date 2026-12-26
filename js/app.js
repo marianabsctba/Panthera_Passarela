@@ -200,22 +200,28 @@
   }
   $('selos').append(...enfeites.SELOS.map(([texto, forma, cor, mov, emoji]) => { const b = novo('button', (emoji ? emoji + ' ' : '') + texto); b.type = 'button'; b.onclick = () => porItem({ tipo: 'selo', texto, forma, cor, mov, emoji, ...(forma === 'faixa' ? { x: .5, giro: -7 } : {}) }); return b; }));
   /* ---------- óculos: vão sozinhos para o rosto, até a pessoa mexer neles ---------- */
-  function soltarOculos(i, mexeu = true) {
-    if (i.tipo !== 'oculos') return; if (mexeu) i.auto = false; firmeAte = performance.now() + 2500; if (i.foto) { escolhida = i.foto; segurarAte = firmeAte; }
+  function soltarOculos(i) {
+    if (i.tipo !== 'oculos') return; i.auto = false; firmeAte = performance.now() + 2500; if (i.foto) { escolhida = i.foto; segurarAte = firmeAte; }
   }
   function acertarOculos() {
     const l = itens.filter((i) => i.tipo === 'oculos' && i.auto && i.foto); if (!l.length) return false;
     const [L, A] = cartao.medidas(atual), b = cartao.caixas(atual);
-    for (const i of l) { const f = i.foto, r = f.rosto || { x: .5, y: .42, l: .4 }, p = cartao.noCartao(atual, f, b[fotos.indexOf(f)], r.x, r.y); i.x = p.x / L; i.y = p.y / A; i.tam = Math.min(3, Math.max(.3, r.l * f.img.width * p.s * .9 / (enfeites.OCULOS.w * Math.min(L, A) / 1200))); }
+    for (const i of l) { const f = i.foto, r = i.rosto || { x: .5, y: .42, l: .36, giro: 0 }, p = cartao.noCartao(atual, f, b[fotos.indexOf(f)], r.x, r.y); i.x = p.x / L; i.y = p.y / A; i.tam = Math.min(3, Math.max(.08, r.l * f.img.width * p.s / (enfeites.OCULOS.w * Math.min(L, A) / 1200))); i.giro = r.giro; }
     return true;
   }
+  const deOculos = (f, r) => itens.some((x) => x.tipo === 'oculos' && x.foto === f && (!r || x.rosto === r));
   async function vestirOculos() {
+    const aviso = (s) => { $('aviso-oculos').textContent = s; };
     for (const i of itens.filter((x) => x.tipo === 'oculos' && !x.foto)) {
-      const livre = (f) => f && !itens.some((x) => x.tipo === 'oculos' && x.foto === f), f = livre(escolhida) ? escolhida : fotos.find(livre) || escolhida || fotos[0], aviso = (s) => { $('aviso-oculos').textContent = s; }; if (!f) return;
-      i.foto = f; mudou(); if (!i.auto || f.rosto) continue;
+      const f = escolhida && !deOculos(escolhida) ? escolhida : fotos.find((x) => !deOculos(x)) || escolhida || fotos[0]; if (!f) return;
+      const primeiro = !deOculos(f); i.foto = f; mudou(); if (!i.auto) continue;
       aviso('Procurando o rosto…'); await new Promise((r) => setTimeout(r, 60));
-      try { f.rosto = await recorte.rosto(f.img); } catch { f.rosto = null; }
-      aviso(f.rosto ? 'Se precisar, arraste os óculos até os olhos.' : 'Não achei o rosto. Arraste os óculos até os olhos.'); mudou();
+      try { f.rostos ||= await recorte.rostos(f.img); } catch { /* sem o modelo, a pessoa arrasta */ }
+      if (!itens.includes(i)) continue;
+      const l = (f.rostos || []).filter((r) => !deOculos(f, r)); i.rosto = l[0];
+      /* Na primeira vez, um par para cada rosto. */
+      if (primeiro) for (const r of l.slice(1)) if (itens.length < 20) itens.push({ ...i, rosto: r, auto: true });
+      aviso(l[0] && !l[0].chute ? 'Se precisar, arraste os óculos até os olhos.' : 'Não vi o rosto direito. Arraste os óculos até os olhos.'); mudou();
     }
   }
   { const b = novo('button', '😎 Óculos deal with it'); b.type = 'button'; b.onclick = () => { porItem({ tipo: 'oculos', texto: '', cor: '#0b0a0c', mov: 'cair', auto: true, x: .5, y: .42 }); vestirOculos(); }; $('selos').prepend(b); }
@@ -231,7 +237,7 @@
   };
   $('item-mov').onchange = () => { marcado.mov = $('item-mov').value; mudou(); };
   $('item-cor').oninput = () => { marcado.cor = $('item-cor').value; marcado.corDela = true; mudou(); };
-  for (const k of ['tam', 'giro', 'x', 'y']) $('item-' + k).oninput = () => { soltarOculos(marcado, k !== 'giro'); marcado[k] = +$('item-' + k).value; mudou(); };
+  for (const k of ['tam', 'giro', 'x', 'y']) $('item-' + k).oninput = () => { soltarOculos(marcado); marcado[k] = +$('item-' + k).value; mudou(); };
   const tirarItem = () => { itens = itens.filter((i) => i !== marcado); marcado = null; mudou(); };
   $('item-remover').onclick = tirarItem;
   $('item-pronto').onclick = () => { marcado = null; mudou(); };

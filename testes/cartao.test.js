@@ -79,6 +79,23 @@ test('o rosto é achado na cabeça, não nos ombros', () => {
   const r = acharRosto(m, l, a); assert.ok(Math.abs(r.x - .6) < .02 && Math.abs(r.y - .35) < .04 && Math.abs(r.l - .3) < .03, JSON.stringify(r)); assert.equal(acharRosto(new Float32Array(l * a), l, a), null);
 });
 
+test('antes e depois: mesma moldura para as duas, e a divisória fecha o laço', () => {
+  const { divisor, duas } = Panthera.cartao, e = { formato: 'imagem', recorte: 'original', borda: 'metal', tamanho: 1, frase: '', modo: 'antes', segundos: 2, fotos: [foto(1600, 900), foto(900, 1600)] }, [a, b] = caixas(e);
+  assert.ok(duas(e) && !duas({ ...e, fotos: [foto(1, 1)] })); assert.deepEqual(a, b); assert.ok(Math.abs(a.l / a.a - 16 / 9) < .01); assert.equal(quadros(e), 50);
+  assert.equal(divisor(0), .5); assert.equal(divisor(1), .5); assert.ok(divisor(.25) > .95 && divisor(.75) < .05);
+  for (let i = 0; i < 100; i++) assert.ok(Math.abs(divisor(i / 100) - divisor((i + 1) / 100)) < .06);
+});
+
+test('no 3D das barras, a pessoa começa e termina atrás', () => {
+  const { saida, eh3d } = Panthera.cartao; for (const t of [0, .1, .99, 1]) assert.ok(saida({}, t) < .02); assert.equal(saida({}, .7), 1); assert.ok(!eh3d({ efeito: 'tres' }, foto(1, 1)));
+});
+
+test('o lugar da pessoa recebe as cores em volta', () => {
+  require('../js/recorte.js'); const l = 40, a = 30, v = new Float32Array(l * a * 3), p = new Float32Array(l * a).fill(1);
+  for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) { const i = y * l + x, dentro = x > 12 && x < 28 && y > 8; v.set(dentro ? [255, 0, 0] : [0, 100, 200], i * 3); if (dentro) p[i] = 0; }
+  const r = Panthera.recorte.tapar(v, p, l, a); for (let i = 0; i < l * a; i++) assert.ok(r[i * 3] < 1 && Math.abs(r[i * 3 + 1] - 100) < 1 && Math.abs(r[i * 3 + 2] - 200) < 1);
+});
+
 test('cada rosto conta uma vez, com o maior em primeiro', () => {
   const l = Panthera.recorte.juntar([{ px: 100, py: 100, olhos: 20, nota: .7 }, { px: 104, py: 101, olhos: 22, nota: .9 }, { px: 400, py: 90, olhos: 50, nota: .8 }]); assert.deepEqual(l.map((r) => r.px), [400, 104]);
 });

@@ -11,14 +11,16 @@
     metal: ['Metálica', 9], branca: ['Branca', 14], neon: ['Neon piscando', 9], pisca: ['Pisca-pisca', 8], polaroid: ['Polaroid', 24, 16, 16, 86], filme: ['Filme de cinema', 14, 6, 44, 44],
     tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], celular: ['Celular', 20, 12, 12, 12], nenhuma: ['Sem moldura', 0]
   };
-  const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', glitch: 'Glitch hacker', varredura: 'Varredura de segurança', verde: 'Visão Matrix', dramatico: 'Zoom dramático', tantan: 'Zoom dramático com TAN TAN TAAAN', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
+  const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', glitch: 'Glitch hacker', varredura: 'Varredura de segurança', verde: 'Visão Matrix', tres: '3D com profundidade', barras: '3D saindo das barras', dramatico: 'Zoom dramático', tantan: 'Zoom dramático com TAN TAN TAAAN', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
   const LETRAS = { brilho: 'Brilho', maquina: 'Letra por letra', pular: 'Pulando', onda: 'Em onda', neon: 'Neon piscando', arcoiris: 'Arco-íris', glitch: 'Glitch hacker', decifrar: 'Decifrando' };
   const VAO = 48, MARGEM = 72, TEXTO = 130, LADO = 1200, ATRASO = 8, QUADROS = 36, SEGUNDOS = 2, TROCA = 4;
 
   const uma = (e) => e.modo === 'uma' && e.fotos.length > 1;
+  /* Antes e depois: as duas primeiras fotos dividem a mesma moldura. */
+  const duas = (e) => e.modo === 'antes' && e.fotos.length > 1;
   /* A pessoa escolhe quantos segundos cada foto fica; a troca dura sempre 4 quadros. */
   const porFoto = (e) => Math.max(TROCA + 2, Math.round((e.segundos || SEGUNDOS) * 100 / ATRASO));
-  const quadros = (e) => (uma(e) ? Math.max(QUADROS, e.fotos.length * porFoto(e)) : QUADROS);
+  const quadros = (e) => (uma(e) || duas(e) ? Math.max(QUADROS, (duas(e) ? 2 : e.fotos.length) * porFoto(e)) : QUADROS);
   const sobra = (e) => { const [, , x = 0, c = 0, b = 0] = BORDAS[e.borda] || []; return { x, c, b }; };
   const redonda = (e) => e.recorte === 'circulo' && !sobra(e).x;
 
@@ -49,6 +51,7 @@
   function dispor(e, l, a) {
     const fixa = RECORTES[e.recorte][1], razoes = e.fotos.map((f) => fixa || Math.min(3.5, Math.max(.3, f.img.width / f.img.height)));
     const { x, c, b } = sobra(e);
+    if (duas(e)) { const [b] = arrumar([razoes[0]], l, a, true); return razoes.map(() => ({ ...b })); }
     return uma(e) ? razoes.map((r) => arrumar([r], l, a, true)[0]) : razoes.length ? arrumar(razoes, l, a, !!fixa, VAO + x * 2, VAO + c + b) : [];
   }
   /* Largura e altura do cartão. Igual à imagem: ele abraça as fotos e o fundo fica só nas bordas. */
@@ -174,6 +177,45 @@
     if (l.length > 1) { const meia = Math.max(...l.map((i) => Math.abs(i.x * L - x) + P.enfeites.OCULOS.w * i.tam * Math.min(L, A) / 2400)), cabe = Math.max(1.12, Math.min(x - b.x, b.x + b.l - x) / meia); z = 1 + (z - 1) * Math.min(1, (cabe - 1) / 1.35); }
     c.translate(x, y); c.scale(z, z); c.translate(-x, -y);
   }
+  /* ---------- 3D: a pessoa e o fundo dela se movem separados ---------- */
+  const eh3d = (e, f) => (e.efeito === 'tres' || e.efeito === 'barras') && !!f?.corte;
+  /* Quanto a pessoa já saiu das barras: 0 atrás, 1 na frente. */
+  const saida = (e, t) => (e.inteiro ? 1 : suave((t - .2) / .3) * (1 - suave((t - .84) / .14)));
+  const naFrente = (e, t) => (e.inteiro ? 1 : suave((t - .22) / .1) * (1 - suave((t - .88) / .1)));
+  /* Lados em que a pessoa já vem cortada pela foto: ali ela não pode passar da moldura. */
+  function cortada(f, b) {
+    const { onde: o } = f.corte; if (salta(f)) return { esq: o.x < .004, dir: o.x + o.l > .996, topo: o.y < .004 };
+    const k = corte(f, b), w = f.img.width, h = f.img.height, x = k.sobraX * f.fx, y = k.sobraY * f.fy, d = w * .004; return { esq: o.x * w <= x + d, dir: (o.x + o.l) * w >= x + k.l - d, topo: o.y * h <= y + d };
+  }
+  function corpoEm(e, f, b) { const { onde: o } = f.corte, p = noCartao(e, f, b, o.x, o.y), q = noCartao(e, f, b, o.x + o.l, o.y + o.a), x0 = Math.max(b.x, p.x), x1 = Math.min(b.x + b.l, q.x); return { x0, x1, meio: (x0 + x1) / 2, topo: salta(f) ? p.y : Math.max(b.y, p.y), base: b.y + b.a }; }
+  /* Movimento da pessoa. No das barras, a cabeça para um pouco acima da moldura e não sai do cartão. */
+  function passo(c, e, f, b, t, tz) {
+    const base = b.y + b.a;
+    if (e.efeito === 'tres') { const s = e.inteiro ? 0 : Math.sin(TAU * t), q = e.inteiro ? 0 : Math.cos(TAU * t), z = 1.085 + .02 * q, x = b.x + b.l / 2; c.translate(x + b.l * .03 * s, base); c.scale(z, z); c.translate(-x, -base); return; }
+    const p = corpoEm(e, f, b), k = cortada(f, b), v = saida(e, tz), alto = b.y - (k.topo ? 0 : 56), livre = Math.min(k.esq ? 9 : (p.meio - b.x + 56) / (p.meio - p.x0), k.dir ? 9 : (b.x + b.l + 56 - p.meio) / (p.x1 - p.meio));
+    const cheio = Math.max(1.08, Math.min(1.5, livre, Math.max(1.16, (base - alto) / Math.max(1, base - p.topo)))), z = 1 + (cheio - 1) * v, desce = k.topo ? 0 : Math.max(0, alto - (base - (base - p.topo) * cheio)) * v;
+    c.translate(p.meio, base + desce); c.scale(z, z); c.translate(-p.meio, -base);
+  }
+  function corpo(c, e, f, b, t, tz) {
+    c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 30; c.imageSmoothingQuality = 'high'; passo(c, e, f, b, t, tz);
+    if (salta(f)) { const { img, s, x, y } = solto(e, f, b); c.drawImage(img, x, y, img.width * s, img.height * s); } else { const k = corte(f, b); c.drawImage(f.corte.solta, k.sobraX * f.fx, k.sobraY * f.fy, k.l, k.a, b.x, b.y, b.l, b.a); }
+    c.restore();
+  }
+  /* O que fica dentro da moldura no 3D. */
+  function dentro(c, e, f, b, t, tz) {
+    if (f.fundo === 'original') {
+      const s = e.efeito === 'tres' && !e.inteiro ? Math.sin(TAU * t) : 0, z = e.efeito === 'tres' ? 1.07 - .01 * (e.inteiro ? 0 : Math.cos(TAU * t)) : 1, k = corte(f, b), r = f.corte.fundo.width / f.img.width, x = b.x + b.l / 2, y = b.y + b.a / 2;
+      c.save(); c.imageSmoothingQuality = 'high'; c.translate(x - b.l * .025 * s, y); c.scale(z, z); c.translate(-x, -y); c.drawImage(f.corte.fundo, k.sobraX * f.fx * r, k.sobraY * f.fy * r, k.l * r, k.a * r, b.x, b.y, b.l, b.a); c.restore();
+    }
+    if (e.efeito === 'tres') { if (!salta(f)) corpo(c, e, f, b, t, tz); return; }
+    corpo(c, e, f, b, t, tz); const p = corpoEm(e, f, b), g = Math.max(10, b.l * .024), d = Math.max(b.l * .1, (p.x1 - p.x0) * .27); c.fillStyle = '#ffffff';
+    for (const lado of [-1, 1]) c.fillRect(Math.min(b.x + b.l * .92, Math.max(b.x + b.l * .08, p.meio + lado * d)) - g / 2, b.y, g, b.a);
+  }
+  /* A pessoa por cima das barras e da moldura; embaixo ela continua presa na foto. */
+  function sair(c, e, f, b, t, tz) {
+    const forca = naFrente(e, tz); if (forca <= 0) return; const k = cortada(f, b), x0 = k.esq ? b.x : b.x - 400, x1 = k.dir ? b.x + b.l : b.x + b.l + 400, y0 = k.topo ? b.y : b.y - 2000, baixo = redonda(e) ? b.a / 2 : 40;
+    c.save(); contorno(c, e, b, 0); if (!(k.topo && redonda(e))) { const y = k.topo ? b.y + 40 : y0; c.rect(x0, y, x1 - x0, b.y + b.a - baixo - y); } c.clip(); c.globalAlpha *= forca; corpo(c, e, f, b, t, tz); c.restore();
+  }
   /* Óculos têm uma foto. Sem ela, valem para a foto que está embaixo deles. */
   function donos(e, i, f, b) { if (i.foto) return i.foto === f; const [L, A] = medidas(e), x = i.x * L, y = i.y * A; return x >= b.x && x <= b.x + b.l && y >= b.y && y <= b.y + b.a; }
   /* Movimento da moldura inteira. */
@@ -186,7 +228,7 @@
   /* Os óculos acompanham tudo o que mexe na foto. */
   function vestir(c, e, i, f, b, tf, t, L, A) {
     c.save();
-    if (f) { mover(c, e, b, tf); lente(c, e, f, b, t); if (e.efeito === 'zoom' && !salta(f)) { const z = lento(tf), x = b.x + b.l * f.fx, y = b.y + b.a * f.fy; c.translate(x, y); c.scale(z, z); c.translate(-x, -y); } }
+    if (f) { mover(c, e, b, tf); lente(c, e, f, b, t); if (eh3d(e, f)) passo(c, e, f, b, tf, t); if (e.efeito === 'zoom' && !salta(f)) { const z = lento(tf), x = b.x + b.l * f.fx, y = b.y + b.a * f.fy; c.translate(x, y); c.scale(z, z); c.translate(-x, -y); } }
     P.enfeites.item(c, i, L, A, t, e.inteiro || i.firme); c.restore();
   }
   function solto(e, f, b) {
@@ -201,7 +243,7 @@
   /* A pessoa pisa na base da moldura e a cabeça passa da borda de cima. */
   function pular(c, e, f, b, t, tz) {
     const { img, s, x, y } = solto(e, f, b);
-    c.save(); c.beginPath(); c.rect(b.x - 400, b.y - 2000, b.l + 800, 2000 + b.a); c.clip(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 22; c.imageSmoothingQuality = 'high'; lente(c, e, f, b, tz); foto(c, e, t, img, 0, 0, img.width, img.height, x, y, img.width * s, img.height * s); c.restore();
+    c.save(); c.beginPath(); c.rect(b.x - 400, b.y - 2000, b.l + 800, 2000 + b.a); c.clip(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 22; c.imageSmoothingQuality = 'high'; lente(c, e, f, b, tz); if (eh3d(e, f)) passo(c, e, f, b, t, tz); foto(c, e, t, img, 0, 0, img.width, img.height, x, y, img.width * s, img.height * s); c.restore();
   }
   let cenario;
   function quadro(c, e, f, b, t, tz = t) {
@@ -213,7 +255,7 @@
     if (BORDAS[e.borda][1]) { c.fillStyle = cor.escuro; c.fillRect(b.x, b.y, b.l, b.a); }
     const semFundo = f?.corte && f.fundo !== 'original'; if (semFundo) c.drawImage(cenario, 0, 0);
     if (f) {
-      const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * lento(t) } : f, b); c.imageSmoothingQuality = 'high'; c.save(); lente(c, e, f, b, tz); if (!salta(f)) foto(c, e, t, semFundo ? f.corte.solta : f.img, k.sobraX * f.fx, k.sobraY * f.fy, k.l, k.a, b.x, b.y, b.l, b.a); c.restore();
+      const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * lento(t) } : f, b); c.imageSmoothingQuality = 'high'; c.save(); lente(c, e, f, b, tz); if (eh3d(e, f)) dentro(c, e, f, b, t, tz); else if (!salta(f)) foto(c, e, t, semFundo ? f.corte.solta : f.img, k.sobraX * f.fx, k.sobraY * f.fy, k.l, k.a, b.x, b.y, b.l, b.a); c.restore();
       if (ehDrama(e)) { const g = c.createRadialGradient(mx, my, Math.min(b.l, b.a) * .3, mx, my, Math.hypot(b.l, b.a) / 2); g.addColorStop(0, '#00000000'); g.addColorStop(1, '#000000'); c.save(); c.globalAlpha *= Math.min(.7, (tranco(tz) - 1) * .55); c.fillStyle = g; c.fillRect(b.x, b.y, b.l, b.a); c.restore(); }
       if (e.efeito === 'verde') { c.save(); c.globalCompositeOperation = 'color'; c.fillStyle = cor.base; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'multiply'; c.fillStyle = cor.claro; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < b.a; y += 7) c.fillRect(b.x, b.y + y, b.l, 3); c.restore(); }
       if (e.efeito === 'varredura') { c.save(); linhaDeVarredura(c, e, b, t); c.restore(); }
@@ -223,7 +265,7 @@
     if (e.borda === 'tv') { c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < b.a; y += 8) c.fillRect(b.x, b.y + y, b.l, 3); const y = b.y - 160 + (b.a + 160) * t, g = c.createLinearGradient(0, y, 0, y + 160); g.addColorStop(0, '#ffffff00'); g.addColorStop(.8, '#ffffff38'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(b.x, y, b.l, 160); }
     c.restore();
     if (e.borda === 'celular') caixote(c, mx - Math.min(70, b.l * .13), b.y + 14, Math.min(140, b.l * .26), 26, 13, '#0b0a0c');
-    if (porCima) moldura(c, e, b, t); if (salta(f)) pular(c, e, f, b, t, tz); c.restore();
+    if (porCima) moldura(c, e, b, t); if (eh3d(e, f) && e.efeito === 'barras') sair(c, e, f, b, t, tz); else if (salta(f)) pular(c, e, f, b, t, tz); c.restore();
   }
 
   /* Na troca, a foto é pintada à parte e só depois fica translúcida, para a moldura não vazar por baixo. */
@@ -238,6 +280,32 @@
 
   /* No modo uma por vez, diz qual foto aparece e quanto a próxima já entrou. */
   function vez(n, t, TROCA = 1 / 6) { const p = volta(t) * n, i = Math.min(n - 1, Math.floor(p)); return { i, prox: (i + 1) % n, k: suave((p - i - 1 + TROCA) / TROCA) }; }
+
+  /* ---------- antes e depois ---------- */
+  /* Onde está a divisória, de 0 a 1. Começa no meio, mostra o antes, varre para o depois e volta. */
+  const PARADAS = [[0, .5], [.16, .96], [.36, .96], [.62, .04], [.84, .04], [1, .5]];
+  function divisor(t) { const i = Math.max(1, PARADAS.findIndex(([q]) => q >= t)), [q0, v0] = PARADAS[i - 1], [q1, v1] = PARADAS[i]; return v0 + (v1 - v0) * suave((t - q0) / (q1 - q0)); }
+  const divisa = (e, b, t) => b.x + b.l * (e.inteiro ? .5 : divisor(volta(t)));
+  /* Deixa pintar só no lado da foto i, acompanhando o movimento da moldura. */
+  function noLado(c, e, b, t, tf, i, alem) {
+    const x = divisa(e, b, t), m = c.getTransform(), x0 = i ? x : b.x - (alem ? 400 : 0), x1 = i ? b.x + b.l + (alem ? 400 : 0) : x, y0 = b.y - (alem ? 2000 : 0); mover(c, e, b, tf); c.beginPath(); c.rect(x0, y0, x1 - x0, b.y + b.a - y0); c.clip(); c.setTransform(m);
+  }
+  function antesDepois(c, e, b, t, tf) {
+    const [f, g] = e.fotos, alem = (k) => salta(k) || (eh3d(e, k) && e.efeito === 'barras');
+    quadro(c, e, alem(f) ? null : f, b, tf); if (alem(f)) { c.save(); noLado(c, e, b, t, tf, 0, true); quadro(c, e, f, b, tf); c.restore(); }
+    c.save(); noLado(c, e, b, t, tf, 1, alem(g)); quadro(c, e, g, b, tf); c.restore();
+  }
+  function divisoria(c, e, b, t, tf) {
+    const x = divisa(e, b, t), y = b.y + b.a / 2, r = Math.min(40, b.l * .06), tam = Math.max(24, Math.min(46, b.l * .046)), bola = redonda(e), dx = bola ? b.l * .15 : 26, cy = bola ? b.y + b.a * .25 : e.memeCima ? b.y + b.a - 26 - tam * .85 : b.y + 26 + tam * .85;
+    c.save(); mover(c, e, b, tf); contorno(c, e, b, 0); c.clip(); c.textAlign = 'center'; c.textBaseline = 'middle';
+    (e.rotulos || []).forEach((s, i) => {
+      if (!s) return; c.save(); c.beginPath(); c.rect(i ? x : b.x, b.y, i ? b.x + b.l - x : x - b.x, b.a); c.clip();
+      caberEm(c, s, Math.round(tam), b.l * .36, 800); const w = c.measureText(s).width + tam * 1.3, x0 = i ? b.x + b.l - dx - w : b.x + dx; caixote(c, x0, cy - tam * .85, w, tam * 1.7, tam * .85, i ? e.cor.base : 'rgba(10,6,9,.82)'); c.fillStyle = i ? e.cor.sobreBase : '#ffffff'; c.fillText(s, x0 + w / 2, cy + tam * .06); c.restore();
+    });
+    c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 18; caixote(c, x - 4, b.y, 8, b.a, 0, '#ffffff'); caixote(c, x - r, y - r, r * 2, r * 2, r, '#ffffff'); c.shadowBlur = 0;
+    c.strokeStyle = e.cor.medio; c.lineWidth = r * .17; c.lineCap = c.lineJoin = 'round'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + s * r * .28, y - r * .3); c.lineTo(x + s * r * .6, y); c.lineTo(x + s * r * .28, y + r * .3); c.stroke(); }
+    c.restore();
+  }
 
   const pedacos = (s) => (typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('pt').segment(s)].map((x) => x.segment) : [...s]);
   function frase(c, e, L, A, t) {
@@ -278,8 +346,9 @@
     if (e.fotos.some((f) => f.corte && f.fundo !== 'original')) { cenario ||= document.createElement('canvas'); cenario.width = L; cenario.height = A; cenario.getContext('2d').drawImage(c.canvas, 0, 0, L, A); }
     if (e.frase) frase(c, e, L, A, tf);
     /* Uma por vez, os trancos e os óculos seguem o tempo de cada foto. */
-    const naVez = !uma(e) ? -1 : fixa >= 0 ? fixa : vez(e.fotos.length, t).i, tz = naVez < 0 || fixa >= 0 ? tf : volta(t) * e.fotos.length - naVez;
-    if (uma(e)) {
+    const par = duas(e) && fixa < 0, naVez = duas(e) ? fixa : !uma(e) ? -1 : fixa >= 0 ? fixa : vez(e.fotos.length, t).i, tz = naVez < 0 || fixa >= 0 ? tf : volta(t) * e.fotos.length - naVez;
+    if (par) antesDepois(c, e, lugares[0], t, tf);
+    else if (uma(e) || duas(e)) {
       const { i, prox, k } = fixa >= 0 ? { i: fixa, prox: fixa, k: 0 } : vez(e.fotos.length, t, TROCA / porFoto(e)), a = lugares[i], b = lugares[prox];
       const iguais = Math.abs(a.l - b.l) < 1 && Math.abs(a.a - b.a) < 1 && e.borda !== 'nenhuma' && e.borda !== 'neon' && !e.fotos[i].corte && !e.fotos[prox].corte;
       comForca(c, L, A, iguais ? 1 : 1 - k, (d) => quadro(d, e, e.fotos[i], a, tf, tz));
@@ -291,11 +360,13 @@
       const q = lugares.length ? lugares : [{ x: 80, y: 80, l: L - 160, a: A - 160 }], x0 = Math.min(...q.map((b) => b.x)), x1 = Math.max(...q.map((b) => b.x + b.l)), y0 = Math.min(...q.map((b) => b.y)), y1 = Math.max(...q.map((b) => b.y + b.a));
       for (const [s, y, fim] of [[e.memeCima || (e.memeBaixo && tan), y0 + 18, false], [e.memeBaixo ? pousou && e.memeBaixo : tan, y1 - 18, true]]) P.enfeites.meme(c, s, (x0 + x1) / 2, y, x1 - x0 - 50, y1 - y0, fim, tf, e.inteiro);
     }
+    if (par) divisoria(c, e, lugares[0], t, tf);
     if (e.tracos) P.enfeites.tracos(c, e.tracos, L, A, tf, e.inteiro);
     for (const i of e.itens || []) {
       if (i.tipo !== 'oculos') { P.enfeites.item(c, i, L, A, tf, e.inteiro); continue; }
       const n = naVez >= 0 ? naVez : e.fotos.findIndex((f, k) => donos(e, i, f, lugares[k])); if (naVez >= 0 && i.foto && i.foto !== e.fotos[n]) continue;
-      vestir(c, e, i, e.fotos[n], lugares[n], tf, tz, L, A);
+      if (par && n > 1) continue;
+      c.save(); if (par && n >= 0) noLado(c, e, lugares[n], t, tf, n, true); vestir(c, e, i, e.fotos[n], lugares[n], tf, tz, L, A); c.restore();
     }
     c.restore();
   }
@@ -310,5 +381,5 @@
     return m;
   }
 
-  P.cartao = { pintar, medidas, caixas, contorno, corte, porFoto, arrumar, vez, uma, quadros, mascara, FORMATOS, RECORTES, BORDAS, EFEITOS, LETRAS, FUNDOS, salta, noCartao, tranco, TROCA, VAO, QUADROS, ATRASO };
+  P.cartao = { pintar, medidas, caixas, contorno, corte, porFoto, arrumar, vez, uma, duas, divisor, eh3d, saida, quadros, mascara, FORMATOS, RECORTES, BORDAS, EFEITOS, LETRAS, FUNDOS, salta, noCartao, tranco, TROCA, VAO, QUADROS, ATRASO };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

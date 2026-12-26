@@ -24,6 +24,26 @@
     const k = cov.map((x, i) => (x - mi[i] * mm[i]) / (vari[i] - mi[i] ** 2 + eps)), b = mm.map((x, i) => x - k[i] * mi[i]), mk = media(k, l, a, r), mb = media(b, l, a, r);
     return cinza.map((x, i) => min(1, max(0, mk[i] * x + mb[i])));
   }
+  /* Preenche os pontos de peso 0 com as cores em volta, da escala menor para a maior. v tem 3 números por ponto. */
+  function tapar(v, peso, l, a) {
+    if (l < 2 && a < 2) return v; const w = ceil(l / 2), h = ceil(a / 2), s = new Float32Array(w * h * 3), p = new Float32Array(w * h);
+    for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) { const i = y * l + x, j = (y >> 1) * w + (x >> 1); p[j] += peso[i]; for (let q = 0; q < 3; q++) s[j * 3 + q] += v[i * 3 + q] * peso[i]; }
+    for (let j = 0; j < p.length; j++) if (p[j]) { for (let q = 0; q < 3; q++) s[j * 3 + q] /= p[j]; p[j] = min(1, p[j]); }
+    const m = tapar(s, p, w, h), r = new Float32Array(v.length);
+    for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) {
+      const i = y * l + x, k = peso[i], fx = min(w - 1, max(0, x / 2 - .25)), fy = min(h - 1, max(0, y / 2 - .25)), x0 = floor(fx), y0 = floor(fy), x1 = min(w - 1, x0 + 1), y1 = min(h - 1, y0 + 1), dx = fx - x0, dy = fy - y0;
+      for (let q = 0; q < 3; q++) r[i * 3 + q] = k * v[i * 3 + q] + (1 - k) * ((m[(y0 * w + x0) * 3 + q] * (1 - dx) + m[(y0 * w + x1) * 3 + q] * dx) * (1 - dy) + (m[(y1 * w + x0) * 3 + q] * (1 - dx) + m[(y1 * w + x1) * 3 + q] * dx) * dy);
+    }
+    return r;
+  }
+  /* A foto sem a pessoa, para o efeito 3D: o lugar dela recebe as cores em volta. */
+  function esvaziar(img, m, l, a) {
+    const larga = media(m, l, a, max(2, round(max(l, a) * .014))), q = min(1, 360 / max(l, a)), w = max(1, round(l * q)), h = max(1, round(a * q)), t = tela(w, h), c = t.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0, w, h);
+    const d = c.getImageData(0, 0, w, h), v = new Float32Array(w * h * 3), peso = new Float32Array(w * h), forca = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; forca[i] = min(1, larga[min(a - 1, floor((y + .5) / q)) * l + min(l - 1, floor((x + .5) / q))] * 12); peso[i] = forca[i] < .05 ? 1 : 0; for (let k = 0; k < 3; k++) v[i * 3 + k] = d.data[i * 4 + k]; }
+    const r = tapar(v, peso, w, h); for (let i = 0; i < w * h; i++) { for (let k = 0; k < 3; k++) d.data[i * 4 + k] = r[i * 3 + k]; d.data[i * 4 + 3] = forca[i] * 255; } c.putImageData(d, 0, 0);
+    const k = min(1, 1200 / max(img.width, img.height)), f = tela(max(1, round(img.width * k)), max(1, round(img.height * k))), g = f.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, f.width, f.height); g.drawImage(t, 0, 0, f.width, f.height); return f;
+  }
   /* Menor retângulo com a pessoa, de 0 a 1. */
   function caixa(m, l, a, corte = .5) {
     let x0 = l, y0 = a, x1 = -1, y1 = -1, n = 0;
@@ -95,7 +115,7 @@
     const solta = tela(img.width, img.height), sc = solta.getContext('2d'); sc.imageSmoothingQuality = 'high'; sc.drawImage(img, 0, 0); sc.globalCompositeOperation = 'destination-in'; sc.drawImage(pequena, 0, 0, img.width, img.height);
     const branca = tela(img.width, img.height), bc = branca.getContext('2d'); bc.drawImage(solta, 0, 0); bc.globalCompositeOperation = 'source-in'; bc.fillStyle = '#ffffff'; bc.fillRect(0, 0, img.width, img.height);
     const contorno = tela(img.width, img.height), cc = contorno.getContext('2d'), g = max(img.width * onde.l, img.height * onde.a) * .012; for (let i = 0; i < 32; i++) cc.drawImage(branca, Math.cos(i * Math.PI / 16) * g, Math.sin(i * Math.PI / 16) * g); cc.drawImage(solta, 0, 0);
-    return { solta: await createImageBitmap(solta), contorno: await createImageBitmap(contorno), onde };
+    return { solta: await createImageBitmap(solta), contorno: await createImageBitmap(contorno), fundo: await createImageBitmap(esvaziar(img, fina, l, a)), onde };
   }
-  P.recorte = { recortar, rostos, juntar, acharRosto, afinar, caixa };
+  P.recorte = { recortar, rostos, juntar, acharRosto, afinar, caixa, tapar };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

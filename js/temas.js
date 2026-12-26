@@ -11,6 +11,8 @@
     meme: { nome: '😂 Meme', cor: '#8b3dff', cena: 'velocidade', borda: 'branca', frase: '', letra: 'brilho', chuva: '', efeito: '', memeCima: 'Mandei o treinamento de phishing', memeBaixo: 'Clicaram no link do treinamento', itens: [] },
     deal: { nome: '😎 Deal with it', cor: '#ff1fa8', cena: 'fitas', borda: 'branca', frase: '', letra: 'brilho', chuva: '', efeito: 'dramatico', memeBaixo: 'Deal with it', itens: [{ tipo: 'oculos', texto: '', cor: '#0b0a0c', mov: 'cair', auto: true, x: .5, y: .42, tam: 1, giro: 0 }] },
     novela: { nome: '😱 Novela', cor: '#ff2d3f', cena: 'velocidade', borda: 'tv', frase: 'Continua no próximo capítulo', letra: 'maquina', chuva: '', efeito: 'tantan', itens: [] },
+    tres: { nome: '🕶️ 3D', cor: '#1f7bff', cena: 'velocidade', borda: 'branca', frase: '', letra: 'brilho', chuva: '', efeito: 'barras', itens: [] },
+    antes: { nome: '🔀 Antes e depois', cor: '#ff1fa8', cena: 'fitas', borda: 'metal', frase: '', letra: 'brilho', chuva: '', efeito: '', modo: 'antes', itens: [] },
     ano: { nome: '🎆 Ano Novo', cor: '#e8a51c', cena: 'fogos', borda: 'metal', frase: `Feliz ${ano}!`, letra: 'pular', chuva: 'confete', efeito: '', itens: [f('🥂', .1, .1, 'balancar'), f('🎉', .9, .1, 'pulsar')] },
     natal: { nome: '🎄 Natal', cor: '#ff2d3f', cena: 'estrelinhas', borda: 'pisca', frase: 'Feliz Natal!', letra: 'onda', chuva: 'neve', efeito: '', itens: [f('🎅', .1, .9, 'pular'), f('🎄', .9, .9, 'balancar')] },
     aniversario: { nome: '🎂 Aniversário', cor: '#ff1fa8', cena: 'mistura', enfeite: 'bolhas', borda: 'branca', frase: 'Parabéns!', letra: 'arcoiris', chuva: 'confete', efeito: '', itens: [f('🎂', .1, .9, 'pular'), f('🎈', .9, .12, 'flutuar', 1.2)] },

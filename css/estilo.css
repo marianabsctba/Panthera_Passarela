@@ -106,3 +106,5 @@ footer { border-top: 1px solid var(--linha); padding-block: 28px 40px; font-size
   section, #item { scroll-margin-top: 46vh; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+#modo { display: grid; grid-template-columns: repeat(3, 1fr); }
+#modo button { padding-inline: 4px; min-width: 0; }

@@ -247,7 +247,7 @@
   /* Formas com mais de um texto, guardados com uma seta entre eles. */
   const DUPLAS = { terminal: ['Comando', 'Resposta do terminal'], contador: ['Número ou data', 'Legenda'], tarja: ['Linha de cima', 'Linha de baixo'],
     jornal: ['Manchete', 'Linha de baixo', 'Cidade', 'Temperatura'], plantao: ['Chamada', 'Manchete', 'Linha de baixo', 'Letreiro que corre'], placar: ['Time da casa', 'Gols da casa', 'Visitante', 'Gols do visitante'],
-    tempo: ['Lugar', 'Dia 1', 'Dia 2', 'Dia 3'], quiz: ['Pergunta', 'Opção A', 'Opção B', 'Opção C, a certa'], votacao: ['Pergunta', 'Opção 1', 'Opção 2', 'Votos da opção 1, em %'], vendas: ['Produto', 'De', 'Por', 'Chamada que corre'], camera: ['Câmera', 'Lugar'], legenda: ['Som ou clima', 'Fala'] };
+    tempo: ['Lugar', 'Dia 1', 'Dia 2', 'Dia 3'], quiz: ['Pergunta', 'Opção A', 'Opção B', 'Opção C, a certa'], votacao: ['Pergunta', 'Opção 1', 'Opção 2', 'Votos da opção 1, em %'], vendas: ['Produto', 'De', 'Por', 'Chamada que corre'], camera: ['Câmera', 'Lugar'], legenda: ['Som ou clima', 'Fala'], letreiro: ['Letreiro', 'Segunda linha'] };
   const separar = (texto) => texto.split('→').map((x) => x.trim()), unir = (l) => { l = l.map((x) => x.replaceAll('→', ' ').trim()); while (l.length > 1 && !l.at(-1)) l.pop(); return (l[0] || ' ') + l.slice(1).map((x) => ' → ' + x).join(''); };
   const CAIXAS = ['item-texto', 'item-resposta', 'item-texto-3', 'item-texto-4'];
   function painelItem() {
@@ -358,8 +358,8 @@
   }
   let ultimaPiada = '';
   $('sortear').onclick = () => {
-    const i = doTema(), agora = i && separar(i.texto), l = i && Panthera.piadas[i.forma].filter((p) => p !== ultimaPiada && separar(p)[1] !== agora[1]); if (!l?.length) return;
-    ultimaPiada = l[Math.floor(Math.random() * l.length)]; const nova = separar(ultimaPiada); i.texto = unir([...nova, ...agora.slice(nova.length)]); mudou();
+    const i = doTema(), agora = i && separar(i.texto), l = i && Panthera.piadas[i.forma].filter((p) => p !== ultimaPiada && (separar(p)[1] || separar(p)[0]) !== (agora[1] || agora[0])); if (!l?.length) return;
+    ultimaPiada = l[Math.floor(Math.random() * l.length)]; const nova = separar(ultimaPiada); i.texto = unir([...nova, ...(i.forma === 'letreiro' ? [] : agora.slice(nova.length))]); mudou();
   };
   for (const n of [1, 2, 3, 4]) $('tema-texto-' + n).oninput = () => { const i = doTema(); if (!i) return; i.texto = unir(DUPLAS[i.forma].map((_, k) => $('tema-texto-' + (k + 1)).value)); mudou(); };
   for (const grupo of ['Corporativos', 'TV', 'Divertidos']) { const d = novo('div'); d.className = 'fichas'; $('temas').append(novo('h3', grupo), d); d.append(...Object.entries(temas).filter(([, x]) => (x.grupo || 'Divertidos') === grupo).map(([k, x]) => { const b = novo('button', x.nome); b.type = 'button'; b.dataset.tema = k; b.setAttribute('aria-pressed', false); b.onclick = () => usarTema(k); return b; })); if (grupo === 'Corporativos') $('temas').append($('tema-campos')); }

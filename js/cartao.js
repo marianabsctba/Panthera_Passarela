@@ -12,7 +12,7 @@
     tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], evento: ['Cartão de evento', 20, 16, 20, 300], celular: ['Celular', 20, 12, 12, 12], nenhuma: ['Sem moldura', 0]
   };
   const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', glitch: 'Glitch hacker', varredura: 'Varredura de segurança', verde: 'Visão Matrix', tres: '3D com profundidade', barras: '3D saindo das barras', dramatico: 'Zoom dramático', tantan: 'Zoom dramático com TAN TAN TAAAN', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
-  const LETRAS = { brilho: 'Brilho', maquina: 'Letra por letra', pular: 'Pulando', onda: 'Em onda', neon: 'Neon piscando', arcoiris: 'Arco-íris', glitch: 'Glitch hacker', decifrar: 'Decifrando' };
+  const LETRAS = { brilho: 'Brilho', maquina: 'Letra por letra', pular: 'Pulando', onda: 'Em onda', neon: 'Neon piscando', arcoiris: 'Arco-íris', glitch: 'Glitch hacker', decifrar: 'Decifrando', placa: 'Letras gigantes no morro' };
   const VAO = 48, MARGEM = 72, TEXTO = 130, LADO = 1200, ATRASO = 8, QUADROS = 36, SEGUNDOS = 2, TROCA = 4;
 
   const uma = (e) => e.modo === 'uma' && e.fotos.length > 1;
@@ -373,6 +373,7 @@
   function frase(c, e, L, A, t) {
     const claro = P.cenas.claro(e.cena, e.mistura), cor = e.cor;
     if (e.cena !== 'mistura' && !claro) { const g = c.createLinearGradient(0, A - 330, 0, A); g.addColorStop(0, e.cor.tela + '00'); g.addColorStop(.55, e.cor.tela + 'd0'); g.addColorStop(1, e.cor.tela); c.fillStyle = g; c.fillRect(0, A - 330, L, 330); }
+    if (e.letra === 'placa') { c.save(); P.letreirao.frase(c, e.frase, L / 2, A - 58, L - 190, 118, t, e.inteiro, claro ? cor.medio : undefined); c.restore(); return; }
     let tam = 84; const letra = () => { c.font = `800 ${tam}px ${FONTE}`; };
     for (letra(); c.measureText(e.frase).width > L - 160 && tam > 20; letra()) tam -= 2;
     c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = claro ? '#ffffff' : e.cena === 'mistura' ? cor.tela : cor.base; c.shadowBlur = 34;

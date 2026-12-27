@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const s of ['cenas', 'enfeites', 'cartao', 'filme', 'video']) require(`../js/${s}.js`);
+for (const s of ['cenas', 'letreirao', 'enfeites', 'cartao', 'filme', 'video']) require(`../js/${s}.js`);
 const { programa, comSom } = Panthera.video;
 const filme = (n, x = {}) => ({ img: { width: 4, height: 3 }, quadros: Array(n).fill(0), arquivo: { type: 'video/mp4' }, inicio: 1, zoom: 1, fx: .5, fy: .5, ...x });
 const perto = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`);

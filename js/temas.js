@@ -35,6 +35,7 @@
     cracha: { grupo: 'Corporativos', nome: '🪪 Crachá', cor: '#ff1fa8', cena: 'fitas', borda: 'cracha', frase: '', letra: 'brilho', chuva: '', efeito: '', itens: [] },
     meme: { nome: '😂 Meme', cor: '#8b3dff', cena: 'velocidade', borda: 'branca', frase: '', letra: 'brilho', chuva: '', efeito: '', memeCima: 'Mandei o treinamento de phishing', memeBaixo: 'Clicaram no link do treinamento', itens: [] },
     deal: { nome: '😎 Deal with it', cor: '#ff1fa8', cena: 'fitas', borda: 'branca', frase: '', letra: 'brilho', chuva: '', efeito: 'dramatico', memeBaixo: 'Deal with it', itens: [{ tipo: 'oculos', texto: '', cor: '#0b0a0c', mov: 'cair', auto: true, x: .5, y: .42, tam: 1, giro: 0 }] },
+    letreiro: { nome: '🎬 Letreiro no morro', cor: '#e8a51c', cena: 'degrade', borda: 'fina', frase: '', letra: 'brilho', chuva: '', efeito: '', itens: [selo('BUGLYWOOD', 'letreiro', '#f7f6f1', .5, .84)] },
     novela: { nome: '😱 Novela', cor: '#ff2d3f', cena: 'velocidade', borda: 'tv', frase: 'Continua no próximo capítulo', letra: 'maquina', chuva: '', efeito: 'tantan', itens: [] },
     tres: { nome: '🕶️ 3D', cor: '#1f7bff', cena: 'velocidade', borda: 'branca', frase: '', letra: 'brilho', chuva: '', efeito: 'barras', itens: [] },
     antes: { nome: '🔀 Antes e depois', cor: '#ff1fa8', cena: 'fitas', borda: 'metal', frase: '', letra: 'brilho', chuva: '', efeito: '', modo: 'antes', itens: [] },
@@ -58,6 +59,7 @@
     votacao: ['Quem deve sair hoje? → Reunião das 18h → Café da firma → 97', 'Deploy na sexta: sim ou não? → Não, pelo amor → Confia → 99', 'Câmera ligada na reunião? → Caiu a internet → Ligo sim → 88', 'Tabs ou espaços? → Prefiro não brigar → Quero brigar → 12'],
     vendas: ['Reunião que podia ser e-mail → 2 horas → 5 minutos → Ligue já e ganhe uma ata que ninguém vai ler', 'Pacote de noites sem dormir → 8 horas → 3 horas → Leve o plantão e ganhe olheiras grátis', 'Certificado de quem leu os termos → 48 páginas → 1 clique → Ninguém leu, nem quem escreveu', 'Vaga júnior, só hoje → 1 ano → 10 anos → Experiência não inclusa. Consulte o RH'],
     camera: ['CAM 03 → Copa do escritório', 'CAM 07 → Suspeito levou o último pão de queijo', 'CAM 01 → Indivíduo finge que trabalha', 'CAM 12 → Sala do servidor, 3 da manhã'],
+    letreiro: ['BUGLYWOOD', 'SEGUNDOU', 'SEXTOU', 'FERIADÃO', 'PLANTÃO', 'BACKLOG', 'DEPLOYWOOD', 'CAFEZINHO', 'SEM REUNIÃO', 'BOLETOS', 'CONFIA', 'HOME OFFICE → DE PIJAMA', 'SÓ MAIS UM → AJUSTEZINHO', 'EU AVISEI → ASS.: TI', 'FUNCIONA NA → MINHA MÁQUINA'],
     legenda: ['[suspira em corporativês] → Vamos alinhar isso offline', '[música de suspense] → Alguém mexeu na produção?', '[barulho de teclado furioso] → Conforme meu último e-mail', '[silêncio constrangedor] → Dá para ouvir vocês?', '[chora em JavaScript] → Na minha máquina funciona', '[risada nervosa] → O backup está em dia, sim']
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

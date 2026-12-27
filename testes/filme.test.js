@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const s of ['cenas', 'enfeites', 'cartao', 'filme', 'destinos']) require(`../js/${s}.js`);
+for (const s of ['cenas', 'letreirao', 'enfeites', 'cartao', 'filme', 'destinos']) require(`../js/${s}.js`);
 const { trecho, escolher, escala, ehVideo } = Panthera.filme, { quadros, tocando } = Panthera.cartao, { LISTA, comecar, apertar } = Panthera.destinos;
 const filme = (n) => ({ img: { width: 4, height: 3 }, quadros: Array.from({ length: n }, (_, i) => i), zoom: 1, fx: .5, fy: .5 });
 

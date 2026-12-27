@@ -26,12 +26,13 @@
     ['Reunião que podia ser e-mail → 2 horas → 5 minutos → Ligue já e ganhe uma ata que ninguém vai ler', 'vendas', '#d3203a', 'parado', '', '📞 Televendas'],
     ['CAM 03 → Copa do escritório', 'camera', '#ff2d3f', 'parado', '', '📹 Câmera de segurança'],
     ['[suspira em corporativês] → Vamos alinhar isso offline', 'legenda', '#ffd23f', 'parado', '', '💬 Legenda dramática'],
+    ['BUGLYWOOD', 'letreiro', '#f7f6f1', 'parado', '', '🎬 Letreiro no morro'],
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
-  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática' };
+  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro' };
   /* Formas que ocupam a imagem de ponta a ponta. */
-  const LARGOS = ['jornal', 'plantao', 'tempo', 'quiz', 'votacao', 'vendas', 'camera'];
+  const LARGOS = ['jornal', 'plantao', 'tempo', 'quiz', 'votacao', 'vendas', 'camera', 'letreiro'];
   const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
   const PINCEIS = { neon: 'Neon', estrelas: 'Estrelinhas', coracoes: 'Corações', arcoiris: 'Arco-íris' };
 
@@ -275,6 +276,7 @@
       let y = -m.h / 2; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const x of m.l) { const a = x.tam * 1.34; if (inteiro || x.so || t < .05 || t > .28) { c.fillStyle = 'rgba(0,0,0,.82)'; c.fillRect(-x.w / 2 - 22, y, x.w + 44, a + 1); letra(c, x.tam, 700); c.fillStyle = x.so ? i.cor : '#ffffff'; c.fillText(x.s, 0, y + a * .53); } y += a; }
     }
   };
+  FORMAS.letreiro = { medir: (c, i) => P.letreirao.medirMorro(i.texto, i.larg || TV), pintar: (c, i, m, t, inteiro) => P.letreirao.pintarMorro(c, i, m, t, inteiro) };
   /* ---------- óculos "deal with it": 28 por 5 quadradinhos ---------- */
   const PONTO = 14, OCULOS = { w: 28 * PONTO, h: 5 * PONTO };
   function oculos(c, i) {
@@ -294,7 +296,7 @@
   }
   /* Encosta o item na borda de cima ou de baixo da imagem b; os letreiros de TV ocupam a largura toda. */
   function encaixar(c, i, b, L, A) {
-    const s = min(L, A) / 1200 * i.tam; const largo = LARGOS.includes(i.forma); if (largo) i.larg = max(520, b.l / s); const m = medir(c, i), folga = 26 * s;
+    const s = min(L, A) / 1200 * i.tam; const largo = LARGOS.includes(i.forma); if (largo) i.larg = max(520, b.l / s); const m = medir(c, i), folga = i.forma === 'letreiro' ? 0 : 26 * s;
     i.x = (i.encaixa === 'topo' && !largo ? b.x + folga + m.w * s / 2 : b.x + b.l / 2) / L; i.y = (i.encaixa === 'topo' ? b.y + folga + m.h * s / 2 : b.y + b.a - folga - m.h * s / 2) / A;
   }
   function item(c, i, L, A, t, inteiro) {

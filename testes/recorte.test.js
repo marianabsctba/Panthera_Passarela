@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const s of ['cenas', 'enfeites', 'cartao', 'recorte']) require(`../js/${s}.js`);
+for (const s of ['cenas', 'letreirao', 'enfeites', 'cartao', 'recorte']) require(`../js/${s}.js`);
 const { firmar, juntarCaixas } = Panthera.recorte, { noCartao } = Panthera.cartao;
 
 test('o contorno para de piscar e o movimento não deixa rastro', () => {

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const s of ['cenas', 'enfeites', 'cartao', 'recorte']) require(`../js/${s}.js`);
+for (const s of ['cenas', 'letreirao', 'enfeites', 'cartao', 'recorte']) require(`../js/${s}.js`);
 const { acompanhar, alisar } = Panthera.recorte, { vestidoEm, queda } = Panthera.cartao;
 /* cena(k) diz onde estão os rostos no quadro k. */
 const rodar = (n, cena) => { let buscas = 0; const todos = (k) => { buscas++; return cena(k); }, perto = (k, r) => cena(k).filter((q) => Math.hypot(q.px - r.px, q.py - r.py) < r.olhos * 3).sort((p, q) => Math.hypot(p.px - r.px, p.py - r.py) - Math.hypot(q.px - r.px, q.py - r.py))[0]; return acompanhar(n, todos, perto).then((l) => ({ l, buscas })); };

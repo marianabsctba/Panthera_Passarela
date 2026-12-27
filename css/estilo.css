@@ -133,3 +133,6 @@ footer { border-top: 1px solid var(--linha); padding-block: 28px 40px; font-size
 #tema-largura { align-self: end; text-align: left; }
 #dados-certificado > p { margin: 16px 0 12px; }
 #dados-certificado > .campos + .campos { margin-top: 14px; }
+.tamanho { display: flex; align-items: end; gap: 14px; margin-top: 14px; }
+.tamanho label { display: grid; gap: 4px; flex: 1; min-width: 0; font-size: 14px; color: var(--fraco); }
+.tamanho button { flex: none; padding: 8px 14px; font-size: 14px; border: 1px solid var(--rosa); border-radius: 10px; }

@@ -73,6 +73,7 @@
     $('baixar-png').disabled = !fotos.length; $('baixar-video').textContent = nomeVideo(); $('baixar-gif').textContent = nomeGif(); $('mandar').hidden = true; $('baixar-video').hidden = !video.tipo() || noZap();
     if (!f) return;
     const folhas = Math.min(f.pdf?.paginas || 0, 60); $('pagina-caixa').hidden = folhas < 2; if (folhas > 1) { if ($('pagina').length !== folhas) $('pagina').replaceChildren(...Array.from({ length: folhas }, (_, n) => new Option(`Página ${n + 1} de ${f.pdf.paginas}`, n + 1))); $('pagina').value = f.pdf.numero; $('paginas').hidden = fotos.length >= MAXIMO || !faltam(f).length; }
+    $('tamanho-texto').textContent = `${Math.round($('tamanho').value * 100)}%`; $('cheia').hidden = +$('tamanho').value >= 1;
     $('antes').hidden = $('depois').hidden = fotos.length < 2; for (const b of $('arrastar').children) b.setAttribute('aria-pressed', b.dataset.arrasta === arrasta);
     const d = desvioDe(f), casa = Math.abs(d.px) < .005 && Math.abs(d.py) < .005 ? 4 : (d.py < -.005 ? 0 : d.py > .005 ? 6 : 3) + (d.px < -.005 ? 0 : d.px > .005 ? 2 : 1); [...$('lugar').children].forEach((b, n) => b.setAttribute('aria-pressed', n === casa));
     const k = sobras(f); $('zoom').value = f.zoom; $('fx').value = f.fx; $('fy').value = f.fy;
@@ -211,7 +212,7 @@
   }
 
   /* ---------- arrastar na prévia ---------- */
-  let arrasto = null, arrasta = 'lugar', abriu = false;
+  let arrasto = null, arrasta = 'lugar', abriu = 0;
   /* Dividindo a moldura, as fotos mudam de lugar juntas. */
   const juntas = (f) => (modo === 'juntas' || fotos.length < 2 ? [f] : fotos);
   const caixaDe = (f) => cartao.caixas(atual)[fotos.indexOf(f)];
@@ -230,12 +231,15 @@
     $('tamanho').value = tamanhoDe = v; for (const [f, leva] of grupos) recolocar(f, leva);
   }
   /* A imagem que ocupa o cartão todo não tem para onde ir: na primeira vez, ela encolhe. */
-  function abrirEspaco(f) {
-    const [L, A] = cartao.medidas(atual), b = caixaDe(f); if (abriu || +$('tamanho').value <= .7 || Math.min(L - b.l, A - b.a) > .25 * Math.min(L, A)) return;
-    abriu = true; mudarTamanho(.7); $('aviso-lugar').textContent = 'Diminuí a imagem para ela ter espaço. Mude em "Tamanho da imagem".'; mudou();
+  function abrirEspaco(f, arrastando) {
+    const [L, A] = cartao.medidas(atual), b = caixaDe(f); if ((arrastando && abriu) || +$('tamanho').value <= .8 || Math.min(L - b.l, A - b.a) > .25 * Math.min(L, A)) return;
+    abriu = +$('tamanho').value; mudarTamanho(.8); $('aviso-lugar').textContent = 'Diminuí um pouco, para ela poder sair do meio. Mude o tamanho no controle aqui de cima.'; mudou();
   }
+  /* No tamanho cheio a imagem ocupa o cartão, então ela volta para o meio. */
+  function encher(v = 1) { mudarTamanho(v); abriu = 0; $('aviso-lugar').textContent = ''; for (const f of fotos) f.px = f.py = 0; mudou(); }
+  $('cheia').onclick = () => encher();
   $('lugar').append(...['No alto, à esquerda', 'No alto', 'No alto, à direita', 'À esquerda', 'No meio', 'À direita', 'Embaixo, à esquerda', 'Embaixo', 'Embaixo, à direita'].map((nome, n) => {
-    const b = novo('button'); b.type = 'button'; b.title = nome; b.setAttribute('aria-label', nome); b.onclick = () => { const f = escolhida, x = n % 3 - 1, y = Math.floor(n / 3) - 1; if (x || y) abrirEspaco(f); porLugar(f, x, y, emCima(f)); }; return b;
+    const b = novo('button'); b.type = 'button'; b.title = nome; b.setAttribute('aria-label', nome); b.onclick = () => { const f = escolhida, x = n % 3 - 1, y = Math.floor(n / 3) - 1; if (x || y) abrirEspaco(f); else if (abriu && fotos.length < 2 && +$('tamanho').value === .8) { encher(abriu); return; } porLugar(f, x, y, emCima(f)); }; return b;
   }));
   for (const b of $('arrastar').children) b.onclick = () => { arrasta = b.dataset.arrasta; mudou(); };
   let tocouItem = false;
@@ -271,7 +275,7 @@
     if (arrasto.muda) {
       const { f, k } = arrasto, dx = e.clientX - arrasto.x, dy = e.clientY - arrasto.y;
       /* Um toque tremido não tira a foto do lugar. */
-      if (!arrasto.andou) { if (Math.hypot(dx, dy) < 7) return; abrirEspaco(f); arrasto.andou = true; arrasto.leva = emCima(f); Object.assign(arrasto, desvioDe(f)); }
+      if (!arrasto.andou) { if (Math.hypot(dx, dy) < 7) return; abrirEspaco(f, true); arrasto.andou = true; arrasto.leva = emCima(f); Object.assign(arrasto, desvioDe(f)); }
       const [L, A] = cartao.medidas(atual); porLugar(f, arrasto.px + dx * k / L, arrasto.py + dy * k / A, arrasto.leva); return;
     }
     const { f, k } = arrasto, s = sobras(f), lim = (v) => Math.min(1, Math.max(0, v)); if (!s) return;

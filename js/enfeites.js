@@ -17,10 +17,13 @@
     ['HOJE NÃO TEM REUNIÃO', 'faixa', '#ff6cc6', 'parado'], ['SOBREVIVI A ' + new Date().getFullYear(), 'giratorio', '#ff2d6f', 'parado', '🫠'], ['Muita competência em um só lugar', 'alerta', '#ff2d3f', 'parado'], ['Usuário clicou no link', 'alerta', '#ff2d3f', 'tremer'], ['Analista sem café há 3 horas', 'alerta', '#ff9f1a', 'parado'], ['Sexta, 17h58: novo incidente', 'alerta', '#ff2d3f', 'tremer'],
     ['whoami → a lenda do SOC', 'terminal', '#19e36b', 'parado'], ['sudo contratar --agora → permissão concedida', 'terminal', '#19e36b', 'parado'],
     ['Seu nome → Seu cargo', 'tarja', '#1f5fbf', 'parado', '', '🪪 Nome e cargo'],
+    ['Funcionário toma café → Especialistas afirmam: era o quinto do dia → Home office → 24°', 'jornal', '#14284f', 'parado', '', '📺 Telejornal'],
+    ['Urgente → Analista chega no horário → Colegas ainda não acreditam no que viram → Café acabou no 3º andar', 'plantao', '#c8102e', 'parado', '', '🚨 Plantão urgente'],
+    ['DEV → 2 → BUG → 7', 'placar', '#14284f', 'parado', '', '⚽ Placar'],
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
-  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo' };
+  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar' };
   const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
   const PINCEIS = { neon: 'Neon', estrelas: 'Estrelinhas', coracoes: 'Corações', arcoiris: 'Arco-íris' };
 
@@ -154,6 +157,51 @@
       if (m.b) { letra(c, m.b.tam, m.b.peso); c.fillStyle = luz(i.cor) > .62 ? '#4a4f5a' : i.cor; c.fillText(m.b.s, x + barra + 34, y + 22 + m.a.tam * 1.2 + m.b.tam * .66); } c.restore();
     }
   };
+  /* ---------- letreiros de TV: os textos vêm separados por setas ---------- */
+  const TV = 1040, partes = (i) => i.texto.split('→').map((x) => x.trim()), abre = (t, inteiro, atraso = 0) => (inteiro ? 1 : t < .05 ? 1 - suave(t / .05) : suave((t - .06 - atraso) / .12));
+  /* Uma linha grande quando cabe; senão, duas. */
+  function manchete(c, texto, largura) {
+    const s = texto.toUpperCase(); for (let tam = 60; ; tam -= 2) { letra(c, tam); const l = linhas(c, s, largura); if (tam <= 24 || (l.every((x) => c.measureText(x).width <= largura) && l.length <= (tam > 46 ? 1 : 2))) return { l, tam, h: l.length * tam * 1.12 + 28 }; }
+  }
+  function caber(c, s, tam, peso, largura) { for (letra(c, tam, peso); c.measureText(s).width > largura && tam > 16; letra(c, tam, peso)) tam -= 1; return tam; }
+  /* Caixa que se abre da esquerda para a direita, com o texto preso dentro dela. */
+  function caixa(c, x, y, l, a, cor, k, dentro) { if (k <= 0) return; c.save(); c.beginPath(); c.rect(x, y, l * k, a); c.fillStyle = cor; c.fill(); c.clip(); c.textBaseline = 'middle'; c.textAlign = 'left'; dentro(); c.restore(); }
+  const escreverManchete = (c, m, x, y) => { letra(c, m.tam); m.l.forEach((s, n) => c.fillText(s, x, y + 14 + (n + .54) * m.tam * 1.12)); };
+  function solENuvem(c, x, y, t) {
+    c.save(); c.translate(x, y); c.fillStyle = c.strokeStyle = '#ffc62b'; c.lineWidth = 5; c.lineCap = 'round'; for (let k = 0; k < 8; k++) { const q = (k + t) * TAU / 8; c.beginPath(); c.moveTo(12 + cos(q) * 27, -9 + sin(q) * 27); c.lineTo(12 + cos(q) * 35, -9 + sin(q) * 35); c.stroke(); }
+    c.beginPath(); c.arc(12, -9, 20, 0, TAU); c.fill(); c.translate(3 * sin(TAU * t), 0); c.fillStyle = '#ffffff'; for (const [a, b, r] of [[-26, 14, 13], [-9, 5, 18], [11, 13, 14]]) { c.beginPath(); c.arc(a, b, r, 0, TAU); c.fill(); } c.beginPath(); c.roundRect(-39, 11, 64, 16, 8); c.fill(); c.restore();
+  }
+  FORMAS.jornal = {
+    medir: (c, i) => { const [titulo, linha, lugar_, grau] = partes(i), clima = lugar_ || grau ? 232 : 0, w = i.larg || TV, m = manchete(c, titulo || ' ', w - clima - 56), h2 = linha ? 58 : 0; return { titulo, linha, lugar_, grau, clima, m, h1: max(m.h, clima ? 88 : 0), h2, w, h: max(m.h, clima ? 88 : 0) + h2 }; },
+    pintar(c, i, m, t, inteiro) {
+      const x = -m.w / 2, y = -m.h / 2, k = abre(t, inteiro), k2 = abre(t, inteiro, .07), x1 = x + m.clima + (m.clima ? 8 : 0), l1 = m.w - (x1 - x), fundo = i.cor, tom = tinta(fundo);
+      if (m.clima) caixa(c, x, y, m.clima, m.h, fundo, k, () => {
+        const meio = m.lugar_ ? y + (m.h - 40) / 2 : y; if (m.grau) { const cy = m.lugar_ ? meio + 4 : 0; solENuvem(c, x + 62, cy, t); c.fillStyle = tom; c.fillRect(x + 114, cy - 28, 2, 56); caber(c, m.grau, 54, 600, 96); c.fillText(m.grau, x + 126, cy + 3); }
+        if (m.lugar_) { const topo = m.grau ? y + m.h - 46 : y; c.fillStyle = tom; if (m.grau) c.fillRect(x + 12, topo, m.clima - 24, 2); c.textAlign = 'center'; caber(c, m.lugar_, 29, 600, m.clima - 28); c.fillText(m.lugar_, x + m.clima / 2, m.grau ? topo + 25 : 0); }
+      });
+      caixa(c, x1, y, l1, m.h1, fundo, k, () => { c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x1, y, l1, 3); c.fillStyle = tom; escreverManchete(c, m.m, x1 + 22, y + (m.h1 - m.m.h) / 2); });
+      if (m.linha) caixa(c, x1, y + m.h1, l1, m.h2, '#ffffff', k2, () => { c.fillStyle = '#15171c'; caber(c, m.linha, 38, 600, l1 - 44); c.fillText(m.linha, x1 + 22, y + m.h1 + m.h2 / 2 + 2); });
+    }
+  };
+  FORMAS.plantao = {
+    medir: (c, i) => { const [chamada, titulo, linha, corre] = partes(i), w = i.larg || TV, m = manchete(c, titulo || ' ', w - 52), a = chamada ? 66 : 0, b = linha ? 58 : 0, d = corre ? 54 : 0; return { chamada, linha, corre, m, a, b, d, w, h: a + m.h + b + d }; },
+    pintar(c, i, m, t, inteiro) {
+      const x = -m.w / 2, k = abre(t, inteiro), k2 = abre(t, inteiro, .07), tom = tinta(i.cor); let y = -m.h / 2;
+      if (m.chamada) { const s = m.chamada.toUpperCase(), tam = caber(c, s, 44, 900, 700), l = c.measureText(s).width + 92, pisca = !inteiro && volta(t * 3) > .62; caixa(c, x, y, l, m.a, pisca ? '#ffffff' : '#ffd23f', k, () => { c.fillStyle = i.cor; c.beginPath(); c.arc(x + 36, y + m.a / 2, pisca ? 8 : 13, 0, TAU); c.fill(); c.fillStyle = '#15171c'; letra(c, tam, 900); c.fillText(s, x + 66, y + m.a / 2 + 3); }); y += m.a; }
+      caixa(c, x, y, m.w, m.m.h, i.cor, k, () => { const p = x + (volta(t) * 1.6 - .3) * m.w, g = c.createLinearGradient(p - 160, 0, p + 160, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.28)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x, y, m.w, m.m.h); c.fillStyle = tom; escreverManchete(c, m.m, x + 26, y); }); y += m.m.h;
+      if (m.linha) { caixa(c, x, y, m.w, m.b, '#ffffff', k2, () => { c.fillStyle = '#15171c'; caber(c, m.linha, 38, 600, m.w - 52); c.fillText(m.linha, x + 26, y + m.b / 2 + 2); }); y += m.b; }
+      /* O letreiro anda uma repetição inteira por volta. */
+      if (m.corre) caixa(c, x, y, m.w, m.d, '#0d0f14', k2, () => { letra(c, 32, 600); const s = m.corre + '     ', w = c.measureText(s).width + 26; for (let p = x - volta(t) * w; p < x + m.w; p += w) { c.fillStyle = '#ffd23f'; c.fillRect(p + 6, y + m.d / 2 - 6, 12, 12); c.fillStyle = '#ffffff'; c.fillText(s, p + 32, y + m.d / 2 + 2); } });
+    }
+  };
+  FORMAS.placar = {
+    medir: (c, i) => { const [a, ga, b, gb] = partes(i).map((s) => s.toUpperCase()); letra(c, 50); const l = (s, m) => max(m, c.measureText(s || '').width + 44), w = [l(a, 130), l(ga, 84), l(gb, 84), l(b, 130)]; return { s: [a, ga, gb, b], l: w, w: w.reduce((p, q) => p + q, 0) + 16, h: 88 }; },
+    pintar(c, i, m, t, inteiro) {
+      let x = -m.w / 2; const y = -m.h / 2; sombra(c); c.fillStyle = '#ffffff'; c.fillRect(x, y, m.w, m.h); semSombra(c); c.textAlign = 'center'; c.textBaseline = 'middle'; x += 5;
+      m.s.forEach((s, n) => { const l = m.l[n], gol = n === 1 || n === 2; if (n === 2) x += 6; c.fillStyle = gol ? '#ffffff' : i.cor; c.fillRect(x, y + 5, l, m.h - 10); const z = gol && n === 2 && !inteiro && t > .4 && t < .6 ? 1 + .3 * sin((t - .4) / .2 * PI) : 1; c.save(); c.translate(x + l / 2, 3); c.scale(z, z); letra(c, 50); c.fillStyle = gol ? '#15171c' : tinta(i.cor); c.fillText(s || '', 0, 0); c.restore(); x += l; });
+      c.fillStyle = '#9aa0ab'; c.fillRect(-m.w / 2 + 5 + m.l[0] + m.l[1] + 1, -16, 4, 32);
+    }
+  };
   /* ---------- óculos "deal with it": 28 por 5 quadradinhos ---------- */
   const PONTO = 14, OCULOS = { w: 28 * PONTO, h: 5 * PONTO };
   function oculos(c, i) {
@@ -170,6 +218,11 @@
     const m = medir(c, i), s = min(L, A) / 1200 * i.tam, q = i.giro * PI / 180, w = (abs(cos(q)) * m.w + abs(sin(q)) * m.h) * s / 2 + 8, h = (abs(sin(q)) * m.w + abs(cos(q)) * m.h) * s / 2 + 8;
     const dentro = (p, folga, total) => (i.livre || folga * 2 > total ? p * total : min(total - folga, max(folga, p * total)));
     return { m, s, q, x: dentro(i.x, w, L), y: dentro(i.y, h, A) };
+  }
+  /* Encosta o item na borda de cima ou de baixo da imagem b; os letreiros de TV ocupam a largura toda. */
+  function encaixar(c, i, b, L, A) {
+    const s = min(L, A) / 1200 * i.tam; if (i.forma === 'jornal' || i.forma === 'plantao') i.larg = max(520, b.l / s); const m = medir(c, i), folga = 26 * s;
+    i.x = (i.encaixa === 'topo' ? b.x + folga + m.w * s / 2 : b.x + b.l / 2) / L; i.y = (i.encaixa === 'topo' ? b.y + folga + m.h * s / 2 : b.y + b.a - folga - m.h * s / 2) / A;
   }
   function item(c, i, L, A, t, inteiro) {
     const { m, s, q, x, y } = lugar(c, i, L, A), v = mexer(i.mov, t, inteiro); if (v.alfa <= 0) return;
@@ -229,5 +282,5 @@
     l.forEach((p, i) => { const yy = (embaixo ? i - l.length + .5 : i + .5) * tam * 1.06; c.strokeText(p, 0, yy); c.fillText(p, 0, yy); }); c.restore();
   }
 
-  P.enfeites = { contar, diasAte, subida, OCULOS, POUSO, SAIDA, NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
+  P.enfeites = { encaixar, contar, diasAte, subida, OCULOS, POUSO, SAIDA, NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

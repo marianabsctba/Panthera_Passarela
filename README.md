@@ -18,6 +18,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 
 - **Fundos em movimento:** fitas, metal líquido, ondas, espiral, aurora, relevo, velocidade e garras, em qualquer cor.
 - **Corporativos:** fundos sóbrios (rede, linhas finas, degradê, painéis e branco com ondas), moldura de linha fina e tarja com nome e cargo.
+- **Letreiros de TV:** telejornal com a previsão do tempo, plantão urgente com letreiro que corre, entrevista ao vivo e placar, com todos os textos editáveis.
 - **Realistas:** fogo, névoa, gelo, fundo do mar, lava, tempestade, fumaça e galáxia no fundo; névoa, fogo, gelo nas bordas, chuva, nevasca e brasas na frente da imagem.
 - **Pacote ciber:** chuva Matrix atrás da pessoa ou na frente da foto, glitch, varredura, alerta de SOC, terminal que digita, frase que se decifra e crachá balançando com nome e cargo.
 - **Óculos "deal with it":** descem do alto e param nos olhos, um par para cada rosto, na inclinação da cabeça. A página encontra os rostos sozinha, e dá para arrastar. Em vídeo e GIF, eles seguem o rosto quadro a quadro e somem quando a pessoa sai de cena.

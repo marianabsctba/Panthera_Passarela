@@ -4,7 +4,7 @@
   const P = raiz.Panthera = raiz.Panthera || {}, hoje = new Date(), ano = hoje.getFullYear() + (hoje.getMonth() > 5 ? 1 : 0);
   const f = (texto, x, y, mov, tam = 1) => ({ tipo: 'figura', texto, x, y, mov, tam, giro: 0 });
   const s = (texto, x, y, tam, giro = 0) => { const [, forma, cor, mov, emoji] = P.enfeites.SELOS.find((k) => k[0] === texto); return { tipo: 'selo', texto, forma, cor, mov, emoji, x, y, tam, giro }; };
-  const selo = (texto, forma, cor, x, y, mov = 'parado', tam = 1) => ({ tipo: 'selo', texto, forma, cor, mov, x, y, tam, giro: 0 }), tarja = (texto, cor) => selo(texto, 'tarja', cor, .5, .74);
+  const selo = (texto, forma, cor, x, y, mov = 'parado', tam = 1) => ({ tipo: 'selo', texto, forma, cor, mov, x, y, tam, giro: 0, encaixa: y > .5 ? 'baixo' : 'topo' }), tarja = (texto, cor) => selo(texto, 'tarja', cor, .5, .74);
   /* Nos temas com "Seu nome" e afins, os campos logo abaixo deles trocam o texto. */
   P.temas = {
     novocargo: { grupo: 'Corporativos', nome: '📈 Novo cargo', cor: '#1f5fbf', cena: 'linhas', borda: 'fina', frase: 'Novo cargo, novos desafios', letra: 'brilho', chuva: '', efeito: '', itens: [tarja('Seu nome → Seu novo cargo', '#1f5fbf')] },
@@ -19,6 +19,10 @@
     cliente: { grupo: 'Corporativos', nome: '⭐ Depoimento', cor: '#1f5fbf', cena: 'claras', borda: 'fina', frase: 'Obrigado pela confiança', letra: 'brilho', chuva: '', efeito: '', itens: [tarja('Nome do cliente → Cargo, empresa', '#1f5fbf')] },
     comunicado: { grupo: 'Corporativos', nome: '📢 Comunicado', cor: '#4a5568', cena: 'paineis', borda: 'fina', frase: 'Comunicado importante', letra: 'brilho', chuva: '', efeito: '', itens: [tarja('Assunto → Vale a partir de 01/02', '#4a5568')] },
     dica: { grupo: 'Corporativos', nome: '🔒 Dica de segurança', cor: '#0f7a5a', cena: 'rede', borda: 'fina', frase: 'Pense antes de clicar', letra: 'brilho', chuva: '', efeito: '', itens: [tarja('Recebeu um link estranho? → Avise o time de segurança', '#0f7a5a')] },
+    jornal: { grupo: 'TV', nome: '📺 Telejornal', cor: '#1f5fbf', cena: 'paineis', borda: 'fina', frase: '', letra: 'brilho', chuva: '', efeito: '', itens: [selo('Funcionário toma café → Especialistas afirmam: era o quinto do dia → Home office → 24°', 'jornal', '#14284f', .5, .84)] },
+    plantao: { grupo: 'TV', nome: '🚨 Plantão urgente', cor: '#d3203a', cena: 'paineis', borda: 'fina', frase: '', letra: 'brilho', chuva: '', efeito: '', itens: [selo('Urgente → Analista chega no horário → Colegas ainda não acreditam no que viram → Café acabou no 3º andar', 'plantao', '#c8102e', .5, .8)] },
+    entrevista: { grupo: 'TV', nome: '🎙️ Entrevista', cor: '#0f9d8a', cena: 'degrade', borda: 'fina', frase: '', letra: 'brilho', chuva: '', efeito: '', itens: [selo('Testemunha do deploy → Viu tudo, mas prefere não se envolver', 'jornal', '#0b5b52', .5, .86), selo('AO VIVO', 'pilula', '#d3203a', .16, .11, 'pulsar')] },
+    placar: { grupo: 'TV', nome: '⚽ Placar', cor: '#12c98a', cena: 'paineis', borda: 'fina', frase: '', letra: 'brilho', chuva: '', efeito: '', itens: [selo('DEV → 2 → BUG → 7', 'placar', '#14284f', .3, .12)] },
     matrix: { nome: '🟢 Matrix', cor: '#00e65c', cena: 'matrix', borda: 'neon', frase: 'Acorde, Neo...', letra: 'decifrar', chuva: '', efeito: 'glitch', recorta: true, itens: [] },
     soc: { nome: '🚨 Alerta do SOC', cor: '#ff2d3f', cena: 'matrix', borda: 'neon', frase: '', letra: 'glitch', chuva: '', efeito: 'varredura', itens: [s('Muita competência em um só lugar', .5, .86, 1.15)] },
     cracha: { grupo: 'Corporativos', nome: '🪪 Crachá', cor: '#ff1fa8', cena: 'fitas', borda: 'cracha', frase: '', letra: 'brilho', chuva: '', efeito: '', itens: [] },

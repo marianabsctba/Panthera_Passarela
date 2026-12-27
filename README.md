@@ -18,7 +18,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 
 - **Fundos em movimento:** fitas, metal líquido, ondas, espiral, aurora, relevo, velocidade e garras, em qualquer cor.
 - **Pacote ciber:** chuva Matrix atrás da pessoa ou na frente da foto, glitch, varredura, alerta de SOC, terminal que digita, frase que se decifra e crachá balançando com nome e cargo.
-- **Óculos "deal with it":** descem do alto e param nos olhos, um par para cada rosto, na inclinação da cabeça. A página encontra os rostos sozinha, e dá para arrastar.
+- **Óculos "deal with it":** descem do alto e param nos olhos, um par para cada rosto, na inclinação da cabeça. A página encontra os rostos sozinha, e dá para arrastar. Em vídeo e GIF, eles seguem o rosto quadro a quadro e somem quando a pessoa sai de cena.
 - **Contador:** um número que sobe até o valor final, ou os dias que faltam para uma data.
 - **Cartão de evento:** a foto vira um ingresso com nome, data, horário, local e uma chamada, como "EU VOU!".
 - **Zoom dramático:** três trancos em direção ao rosto, com ou sem "TAN TAN TAAAN".
@@ -54,7 +54,7 @@ As imagens são abertas no seu navegador, e o recorte da pessoa também é feito
 
 - O desenho dos emojis muda conforme o aparelho em que o GIF é criado.
 - O recorte da pessoa baixa cerca de 4 MB no primeiro uso e só funciona na página publicada ou com `npm run servir`, não com dois cliques no arquivo.
-- Cabem até 3 vídeos ou GIFs animados, com até 8 segundos cada. Eles não aceitam recorte de pessoa nem 3D, e os óculos ficam parados onde o rosto está no começo.
+- Cabem até 3 vídeos ou GIFs animados, com até 8 segundos cada. Eles não aceitam recorte de pessoa nem 3D.
 - O GIF animado precisa de um navegador com `ImageDecoder`. Nos outros, entra só o primeiro quadro.
 - O peso máximo de cada destino foi conferido em dezembro de 2026. As redes mudam esses limites sem avisar.
 - O GIF aceita 256 cores por quadro, então fotos com muitos tons perdem um pouco de qualidade.

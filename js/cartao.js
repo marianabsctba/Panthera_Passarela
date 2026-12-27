@@ -24,8 +24,10 @@
   const filmes = (e) => [...(uma(e) ? [] : duas(e) ? e.fotos.slice(0, 2) : e.fotos), ...(e.itens || []).map((i) => i.midia)].filter((f) => f?.quadros).map((f) => f.quadros.length);
   const quadros = (e) => Math.max(QUADROS, uma(e) || duas(e) ? (duas(e) ? 2 : e.fotos.length) * porFoto(e) : 0, ...filmes(e).map((n) => n * Math.ceil(QUADROS / n)));
   /* O quadro do vídeo neste instante. O mais curto se repete um número inteiro de vezes. */
-  const tocando = (e, m) => { if (!m.quadros) return m.img; const n = m.quadros.length; return m.quadros[Math.floor((e.agora || 0) * n * Math.max(1, Math.round(quadros(e) / n)) + 1e-6) % n]; };
-  const imagem = (e, f, tz) => (f.quadros && uma(e) ? f.quadros[Math.floor(tz * porFoto(e) + 1e-6) % f.quadros.length] : tocando(e, f));
+  const posicao = (e, m) => { const n = m.quadros.length; return Math.floor((e.agora || 0) * n * Math.max(1, Math.round(quadros(e) / n)) + 1e-6) % n; };
+  const indice = (e, f, tz) => (uma(e) ? Math.floor(tz * porFoto(e) + 1e-6) % f.quadros.length : posicao(e, f));
+  const tocando = (e, m) => (m.quadros ? m.quadros[posicao(e, m)] : m.img);
+  const imagem = (e, f, tz) => (f.quadros ? f.quadros[indice(e, f, tz)] : f.img);
   const sobra = (e) => { const [, , x = 0, c = 0, b = 0] = BORDAS[e.borda] || []; return { x, c, b }; };
   const redonda = (e) => e.recorte === 'circulo' && !sobra(e).x;
 
@@ -202,7 +204,7 @@
   const tranco = (t) => 1 + TRANCOS.reduce((s, [q, d]) => s + (t > q ? d * (suave((t - q) / .04) + .2 * Math.sin(Math.PI * Math.min(1, (t - q) / .1))) : 0), 0) * (1 - suave((t - FIM) / (1 - FIM)));
   /* O zoom vai nos óculos, quando a foto tem; senão, no meio, um pouco acima do centro. */
   function lente(c, e, f, b, t) {
-    if (!ehDrama(e)) return; const [L, A] = medidas(e), l = (e.itens || []).filter((i) => i.tipo === 'oculos' && donos(e, i, f, b)); let z = tranco(t), x = b.x + b.l / 2, y = b.y + b.a * .4;
+    if (!ehDrama(e)) return; const [L, A] = medidas(e), l = (e.itens || []).filter((i) => i.tipo === 'oculos' && donos(e, i, f, b)).map((i) => vestido(e, i, f, b, t)).filter(Boolean); let z = tranco(t), x = b.x + b.l / 2, y = b.y + b.a * .4;
     if (l.length) { const xs = l.map((i) => i.x * L), ys = l.map((i) => i.y * A); x = (Math.min(...xs) + Math.max(...xs)) / 2; y = (Math.min(...ys) + Math.max(...ys)) / 2; }
     /* Em grupo, o zoom para antes de cortar alguém. */
     if (l.length > 1) { const meia = Math.max(...l.map((i) => Math.abs(i.x * L - x) + P.enfeites.OCULOS.w * i.tam * Math.min(L, A) / 2400)), cabe = Math.max(1.12, Math.min(x - b.x, b.x + b.l - x) / meia); z = 1 + (z - 1) * Math.min(1, (cabe - 1) / 1.35); }
@@ -249,6 +251,25 @@
   }
   /* Óculos têm uma foto. Sem ela, valem para a foto que está embaixo deles. */
   function donos(e, i, f, b) { if (i.foto) return i.foto === f; const [L, A] = medidas(e), x = i.x * L, y = i.y * A; return x >= b.x && x <= b.x + b.l && y >= b.y && y <= b.y + b.a; }
+  /* Leva os óculos para um rosto r da foto. O desvio é o ajuste feito à mão, medido em larguras dos óculos. */
+  function noRosto(e, f, b, r, desvio) {
+    const [L, A] = medidas(e), p = noCartao(e, f, b, r.x, r.y), largura = r.l * f.img.width * p.s, { dx = 0, dy = 0, tam = 1, giro = 0 } = desvio || {};
+    return { x: (p.x + dx * largura) / L, y: (p.y + dy * largura) / A, tam: Math.min(3, Math.max(.08, largura * tam / (P.enfeites.OCULOS.w * Math.min(L, A) / 1200))), giro: r.giro + giro, base: { x: p.x, y: p.y, largura } };
+  }
+  /* Os óculos no quadro do vídeo que está na tela; null quando o rosto não aparece. */
+  function vestido(e, i, f, b, tz) {
+    if (!i.trilha || !i.auto || !f?.quadros) return i; const r = i.trilha[indice(e, f, tz)]; return r ? { ...i, ...noRosto(e, f, b, r, i.desvio), livre: true } : null;
+  }
+  /* O mesmo, para quem está fora do desenho e só sabe a hora. */
+  function vestidoEm(e, i, t, fixa = -1) {
+    const n = e.fotos.indexOf(i.foto); if (n < 0) return i; t = volta(t); const sozinha = uma(e) && fixa < 0; if ((fixa >= 0 && fixa !== n) || (sozinha && vez(e.fotos.length, t).i !== n)) return null;
+    return vestido({ ...e, agora: t }, i, e.fotos[n], caixas(e)[n], sozinha ? t * e.fotos.length - n : volta(t * Math.max(1, Math.round(quadros(e) / QUADROS))));
+  }
+  /* Em vídeo longo, os óculos descem uma vez só, em pouco mais de um segundo. */
+  function queda(e, f, t) {
+    if (!f?.quadros || uma(e)) return t; const { POUSO, SAIDA } = P.enfeites, dura = quadros(e) * ATRASO / 100, a = Math.min(POUSO, 1.2 / dura), b = Math.max(SAIDA, 1 - .3 / dura), q = e.agora;
+    return q < a ? q / a * POUSO : q < b ? POUSO + (q - a) / (b - a) * (SAIDA - POUSO) : SAIDA + (q - b) / (1 - b) * (1 - SAIDA);
+  }
   /* Movimento da moldura inteira. */
   function mover(c, e, b, t) {
     const mx = b.x + b.l / 2, my = b.y + b.a / 2;
@@ -258,9 +279,11 @@
   const lento = (t) => 1.06 - .06 * Math.cos(TAU * t);
   /* Os óculos acompanham tudo o que mexe na foto. */
   function vestir(c, e, i, f, b, tf, t, L, A) {
-    c.save();
+    if (f) i = vestido(e, i, f, b, t); if (!i) return; c.save();
     if (f) { mover(c, e, b, tf); lente(c, e, f, b, t); if (eh3d(e, f)) passo(c, e, f, b, tf, t); if (e.efeito === 'zoom' && !salta(f)) { const z = lento(tf), x = b.x + b.l * f.fx, y = b.y + b.a * f.fy; c.translate(x, y); c.scale(z, z); c.translate(-x, -y); } }
-    P.enfeites.item(c, i, L, A, t, e.inteiro || i.firme); c.restore();
+    /* Rosto cortado pela moldura corta os óculos também; por cima eles podem chegar. */
+    if (i.livre) { c.beginPath(); c.rect(b.x, -A, b.l, A + b.y + b.a); c.clip(); }
+    P.enfeites.item(c, i, L, A, queda(e, f, t), e.inteiro || i.firme); c.restore();
   }
   function solto(e, f, b) {
     const { onde } = f.corte, img = f.fundo === 'sai' ? f.corte.solta : f.corte.contorno, px = onde.l * img.width, py = onde.a * img.height, alto = b.a + (e.borda === 'cracha' ? 0 : sobra(e).c + 56), s = Math.min(alto / py, (b.l + 70) / px) * f.zoom;
@@ -386,7 +409,7 @@
       comForca(c, L, A, k, (d) => quadro(d, e, e.fotos[prox], b, tf, fixa >= 0 ? tz : 0));
     } else e.fotos.forEach((f, i) => quadro(c, e, f, lugares[i], tf));
     if (e.chuva) P.enfeites.chuva(c, L, A, tf, e.chuva, e.cor);
-    const tan = e.efeito === 'tantan' && ehDrama(e) && tz < FIM && ['', 'TAN', 'TAN TAN', 'TAN TAN TAAAN!'][TRANCOS.filter(([q]) => tz > q).length], pousou = e.inteiro || tf > P.enfeites.POUSO && tf < P.enfeites.SAIDA || !(e.itens || []).some((i) => i.tipo === 'oculos' && i.mov === 'cair' && !i.firme);
+    const tan = e.efeito === 'tantan' && ehDrama(e) && tz < FIM && ['', 'TAN', 'TAN TAN', 'TAN TAN TAAAN!'][TRANCOS.filter(([q]) => tz > q).length], caindo = (e.itens || []).find((i) => i.tipo === 'oculos' && i.mov === 'cair' && !i.firme), tq = caindo ? queda(e, caindo.foto, tf) : 0, pousou = e.inteiro || !caindo || (tq > P.enfeites.POUSO && tq < P.enfeites.SAIDA);
     if (e.memeCima || e.memeBaixo || tan) {
       const q = lugares.length ? lugares : [{ x: 80, y: 80, l: L - 160, a: A - 160 }], x0 = Math.min(...q.map((b) => b.x)), x1 = Math.max(...q.map((b) => b.x + b.l)), y0 = Math.min(...q.map((b) => b.y)), y1 = Math.max(...q.map((b) => b.y + b.a));
       for (const [s, y, fim] of [[e.memeCima || (e.memeBaixo && tan), y0 + 18, false], [e.memeBaixo ? pousou && e.memeBaixo : tan, y1 - 18, true]]) P.enfeites.meme(c, s, (x0 + x1) / 2, y, x1 - x0 - 50, y1 - y0, fim, tf, e.inteiro);
@@ -412,5 +435,5 @@
     return m;
   }
 
-  P.cartao = { pintar, tocando, medidas, caixas, contorno, corte, porFoto, arrumar, vez, uma, duas, divisor, eh3d, saida, quadros, mascara, FORMATOS, RECORTES, BORDAS, EFEITOS, LETRAS, FUNDOS, salta, noCartao, dataDoEvento, tranco, TROCA, VAO, QUADROS, ATRASO };
+  P.cartao = { pintar, noRosto, vestidoEm, queda, tocando, medidas, caixas, contorno, corte, porFoto, arrumar, vez, uma, duas, divisor, eh3d, saida, quadros, mascara, FORMATOS, RECORTES, BORDAS, EFEITOS, LETRAS, FUNDOS, salta, noCartao, dataDoEvento, tranco, TROCA, VAO, QUADROS, ATRASO };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

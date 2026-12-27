@@ -155,7 +155,7 @@
   /* Lugar e tamanho de um item. O item inteiro fica dentro do cartão sempre que cabe. */
   function lugar(c, i, L, A) {
     const m = medir(c, i), s = min(L, A) / 1200 * i.tam, q = i.giro * PI / 180, w = (abs(cos(q)) * m.w + abs(sin(q)) * m.h) * s / 2 + 8, h = (abs(sin(q)) * m.w + abs(cos(q)) * m.h) * s / 2 + 8;
-    const dentro = (p, folga, total) => (folga * 2 > total ? p * total : min(total - folga, max(folga, p * total)));
+    const dentro = (p, folga, total) => (i.livre || folga * 2 > total ? p * total : min(total - folga, max(folga, p * total)));
     return { m, s, q, x: dentro(i.x, w, L), y: dentro(i.y, h, A) };
   }
   function item(c, i, L, A, t, inteiro) {

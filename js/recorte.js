@@ -79,15 +79,58 @@
     return bons.sort((p, q) => q.olhos - p.olhos);
   }
   /* Os óculos têm 2,4 vezes a distância entre os olhos e seguem a inclinação da cabeça. */
-  async function rostos(img) {
-    const d = await abrir('FaceDetector', 'blaze_face_short_range.tflite', { minDetectionConfidence: .5 }), c = tela(1, 1), g = c.getContext('2d'), achados = [];
-    for (const [x, y, l, a, minimo] of recortes(img.width, img.height)) {
+  const detector = () => abrir('FaceDetector', 'blaze_face_short_range.tflite', { minDetectionConfidence: .5 });
+  function procurar(d, img, quadrados) {
+    const c = tela(1, 1), g = c.getContext('2d'), achados = [];
+    for (const [x, y, l, a, minimo] of quadrados) {
       const k = min(1, 384 / max(l, a)); c.width = max(1, round(l * k)); c.height = max(1, round(a * k)); g.drawImage(img, x, y, l, a, 0, 0, c.width, c.height);
       for (const { keypoints: [p, q], categories: [{ score }] } of d.detect(c).detections) {
         if (score < minimo) continue; const dx = (q.x - p.x) * l, dy = (q.y - p.y) * a, px = x + (p.x + q.x) / 2 * l, py = y + (p.y + q.y) / 2 * a, olhos = Math.hypot(dx, dy); if (olhos > 4) achados.push({ px, py, olhos, nota: score, giro: Math.atan2(dy, dx) * 180 / Math.PI });
       }
     }
-    const l = juntar(achados).slice(0, 9).map((r) => ({ x: r.px / img.width, y: r.py / img.height, l: r.olhos * 2.4 / img.width, giro: r.giro })); if (l.length) return l;
+    return juntar(achados);
+  }
+  const medida = (r, img) => ({ x: r.px / img.width, y: r.py / img.height, l: r.olhos * 2.4 / img.width, giro: r.giro });
+  /* ---------- seguir os rostos em um vídeo ---------- */
+  const PROCURA = 12, FALTA = 6;
+  const mesmo = (r, p, folga) => Math.hypot(r.px - p.px, r.py - p.py) < p.olhos * folga && r.olhos > p.olhos * .55 && r.olhos < p.olhos * 1.8;
+  /* todos(k) procura no quadro inteiro, o que é lento; perto(k, r) olha só em volta de r. Devolve uma lista por rosto, com null onde ele não aparece. */
+  async function acompanhar(n, todos, perto, aviso) {
+    const pistas = []; let ultima = -PROCURA;
+    for (let k = 0; k < n; k++) {
+      let perdeu = false; for (const p of pistas) {
+        if (p.fim !== k - 1) continue; const a = p.l[k - 1], b = p.l[k - 2] || a, r = perto(k, { ...a, px: 2 * a.px - b.px, py: 2 * a.py - b.py }) || perto(k, a);
+        if (r && mesmo(r, a, 1.8) && !pistas.some((o) => o !== p && o.l[k] && mesmo(r, o.l[k], 1))) { p.l[k] = r; p.fim = k; } else perdeu = true;
+      }
+      if (k - ultima >= PROCURA || (k - ultima >= 3 && (perdeu || pistas.some((p) => p.fim < k && k - p.fim <= PROCURA)))) {
+        ultima = k; for (const r of todos(k)) {
+          if (pistas.some((p) => p.l[k] && Math.hypot(r.px - p.l[k].px, r.py - p.l[k].py) < max(r.olhos, p.l[k].olhos) * 1.2)) continue;
+          /* Quem sumiu há pouco e reaparece por perto é a mesma pessoa. */
+          const volta = pistas.filter((p) => p.fim < k && k - p.fim <= PROCURA * 2 && mesmo(r, p.l[p.fim], 2 + (k - p.fim) * .4)).sort((p, q) => Math.hypot(p.l[p.fim].px - r.px, p.l[p.fim].py - r.py) - Math.hypot(q.l[q.fim].px - r.px, q.l[q.fim].py - r.py))[0];
+          const p = volta || { l: Array(n).fill(null) }, desde = volta ? volta.fim : -1; if (!volta) pistas.push(p); p.l[k] = r; p.fim = k;
+          /* O rosto pode ter entrado antes desta busca: volta no tempo até perdê-lo. */
+          for (let j = k - 1; j > desde; j--) { const a = p.l[j + 1], q = perto(j, a); if (!q || !mesmo(q, a, 1.8) || pistas.some((o) => o !== p && o.l[j] && mesmo(q, o.l[j], 1))) break; p.l[j] = q; }
+        }
+      }
+      if (k % 4 === 0) { aviso?.(k / n); await new Promise((r) => setTimeout(r, 0)); }
+    }
+    return pistas.map((p) => p.l);
+  }
+  /* Preenche falhas curtas e tira a tremedeira. */
+  function alisar(l) {
+    const c = l.slice(), campos = ['px', 'py', 'olhos', 'giro']; let antes = -1;
+    c.forEach((r, i) => { if (!r) return; if (antes >= 0 && i - antes > 1 && i - antes - 1 <= FALTA) for (let j = antes + 1; j < i; j++) { const k = (j - antes) / (i - antes); c[j] = Object.fromEntries(campos.map((q) => [q, l[antes][q] + (r[q] - l[antes][q]) * k])); } antes = i; });
+    const media5 = (i, q, pesos) => { let s = 0, t = 0; const m = (pesos.length - 1) / 2; pesos.forEach((w, j) => { const r = c[i + j - m], par = c[i - j + m]; if (r && par) { s += r[q] * w; t += w; } }); return s / t; };
+    return c.map((r, i) => r && { px: media5(i, 'px', [1, 2, 1]), py: media5(i, 'py', [1, 2, 1]), olhos: media5(i, 'olhos', [1, 2, 3, 2, 1]), giro: media5(i, 'giro', [1, 2, 3, 2, 1]) });
+  }
+  async function seguir(quadros, aviso) {
+    const d = await detector(), img = quadros[0], todos = (k) => procurar(d, quadros[k], recortes(img.width, img.height)).slice(0, 9);
+    const perto = (k, r) => { const s = min(max(r.olhos * 6.5, 48), max(img.width, img.height)); return procurar(d, quadros[k], [[r.px - s / 2, r.py - s * .42, s, s, .5]]).sort((p, q) => Math.hypot(p.px - r.px, p.py - r.py) - Math.hypot(q.px - r.px, q.py - r.py))[0]; };
+    const pistas = await acompanhar(quadros.length, todos, perto, aviso), vistos = (l) => l.filter(Boolean).length, tamanho = (l) => l.reduce((s, r) => s + (r ? r.olhos : 0), 0);
+    return pistas.filter((l) => vistos(l) >= max(3, quadros.length * .06)).sort((p, q) => tamanho(q) - tamanho(p)).slice(0, 9).map((l) => alisar(l).map((r) => r && medida(r, img)));
+  }
+  async function rostos(img) {
+    const l = procurar(await detector(), img, recortes(img.width, img.height)).slice(0, 9).map((r) => medida(r, img)); if (l.length) return l;
     /* Sem rosto visível, como de costas ou em desenho, estima pela silhueta. */
     const modelo = await carregar(), k = min(1, 512 / max(img.width, img.height)), w = max(1, round(img.width * k)), h = max(1, round(img.height * k)), r = acharRosto(segmentar(modelo, img, { x: 0, y: 0, l: 1, a: 1 }, w, h), w, h);
     return r ? [{ ...r, l: r.l * .9, giro: 0, chute: true }] : [];
@@ -117,5 +160,5 @@
     const contorno = tela(img.width, img.height), cc = contorno.getContext('2d'), g = max(img.width * onde.l, img.height * onde.a) * .012; for (let i = 0; i < 32; i++) cc.drawImage(branca, Math.cos(i * Math.PI / 16) * g, Math.sin(i * Math.PI / 16) * g); cc.drawImage(solta, 0, 0);
     return { solta: await createImageBitmap(solta), contorno: await createImageBitmap(contorno), fundo: await createImageBitmap(esvaziar(img, fina, l, a)), onde };
   }
-  P.recorte = { recortar, rostos, juntar, acharRosto, afinar, caixa, tapar };
+  P.recorte = { recortar, rostos, seguir, acompanhar, alisar, juntar, acharRosto, afinar, caixa, tapar };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

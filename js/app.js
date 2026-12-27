@@ -17,7 +17,10 @@
   let visivel = true, ultimo = 0, atual;
   new IntersectionObserver(([x]) => { visivel = x.isIntersecting; }).observe(tela);
   /* Enquanto uma foto é ajustada, a prévia fica parada nela. */
-  const instante = (agora) => (parado.matches ? 0 : agora / (cartao.quadros(atual) * cartao.ATRASO * 10) % 1);
+  let pausa = null;
+  const instante = (agora) => (pausa ?? (parado.matches ? 0 : agora / (cartao.quadros(atual) * cartao.ATRASO * 10) % 1));
+  /* Onde o item está agora: os óculos que seguem um rosto mudam de lugar a cada quadro. */
+  const agoraEm = (i, agora = performance.now()) => (i.trilha ? cartao.vestidoEm(atual, i, instante(agora), fixa(agora)) : i);
   const fixa = (agora) => ((cartao.uma(atual) || cartao.duas(atual)) && agora < segurarAte ? fotos.indexOf(escolhida) : -1);
   function animar(agora) {
     requestAnimationFrame(animar);
@@ -29,7 +32,7 @@
     /* Enquanto os óculos são ajustados, eles e a foto ficam parados. */
     if (marcado?.tipo === 'oculos' && agora < firmeAte) e = { ...e, efeito: /^(dramatico|tantan|zoom|tres|barras)$/.test(e.efeito) ? '' : e.efeito, itens: e.itens.map((i, k) => (itens[k] === marcado ? { ...i, firme: true } : i)) };
     if (fotos.length) cartao.pintar(contexto, instante(agora), e, fixa(agora)); else vazio(instante(agora), e);
-    if (marcado) enfeites.marcar(contexto, marcado, tela.width, tela.height);
+    const m = marcado && agoraEm(marcado, agora); if (m) enfeites.marcar(contexto, m, tela.width, tela.height);
   }
   /* Sem imagem, a moldura aparece com o convite dentro. */
   function vazio(t, base) {
@@ -100,7 +103,10 @@
     const vez = f.cortando = {}, aviso = (s) => { if (f.cortando === vez) $('aviso-trecho').textContent = s; };
     try {
       const m = await filme.abrir(f.arquivo, +$('inicio').value, +$('duracao').value, (v) => aviso(`Cortando… ${Math.round(v * 100)}%`)); if (f.cortando !== vez || !fotos.includes(f)) { filme.fechar(m.quadros); return; }
-      const velhos = f.quadros; Object.assign(f, { img: m.quadros[0], quadros: m.quadros, inicio: m.inicio, duracao: m.duracao, mini: miniatura(m.quadros[0]), rostos: null }); aviso(''); f.cortando = null; miniaturas(); mudou(); filme.fechar(velhos);
+      const velhos = f.quadros; Object.assign(f, { img: m.quadros[0], quadros: m.quadros, inicio: m.inicio, duracao: m.duracao, mini: miniatura(m.quadros[0]), rostos: null }); aviso(''); f.cortando = null;
+      /* O trecho mudou: um par de óculos fica e procura os rostos de novo. */
+      const [primeiro] = itens.filter((i) => i.tipo === 'oculos' && i.foto === f && i.auto); itens = itens.filter((i) => i === primeiro || i.tipo !== 'oculos' || i.foto !== f || !i.auto); if (primeiro) Object.assign(primeiro, { foto: null, trilha: null, rosto: null });
+      miniaturas(); mudou(); filme.fechar(velhos); vestirOculos();
     } catch { aviso('Não consegui cortar este trecho.'); if (f.cortando === vez) f.cortando = null; }
   }
   $('som').onchange = () => { escolhida.mudo = !$('som').checked; mudou(); };
@@ -167,8 +173,8 @@
     const r = tela.getBoundingClientRect(), k = tela.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; tocouItem = false;
     if (desenhando) { riscando = { tipo: $('pincel').value, cor: $('pincel-cor').value, grosso: +$('pincel-grosso').value, pontos: [[x / tela.width, y / tela.height]] }; tracos.push(riscando); tela.setPointerCapture(e.pointerId); mudou(); return; }
     const hora = performance.now(), aVista = !cartao.uma(atual) ? null : fotos[fixa(hora) >= 0 ? fixa(hora) : cartao.vez(fotos.length, instante(hora)).i];
-    const alvo = itens.findLast((i) => (!aVista || !i.foto || i.foto === aVista) && enfeites.tocou(contexto, i, tela.width, tela.height, x, y));
-    if (alvo) { const p = enfeites.lugar(contexto, alvo, tela.width, tela.height); tocouItem = true; marcado = alvo; arrasto = { item: alvo, dx: p.x - x, dy: p.y - y }; tela.setPointerCapture(e.pointerId); mudou(); return; }
+    const alvo = itens.findLast((i) => (!aVista || !i.foto || i.foto === aVista) && agoraEm(i, hora) && enfeites.tocou(contexto, agoraEm(i, hora), tela.width, tela.height, x, y));
+    if (alvo) { const p = enfeites.lugar(contexto, agoraEm(alvo, hora), tela.width, tela.height); if (alvo.trilha) pausa = instante(hora); tocouItem = true; marcado = alvo; arrasto = { item: alvo, dx: p.x - x, dy: p.y - y }; tela.setPointerCapture(e.pointerId); mudou(); return; }
     if (marcado) { marcado = null; mudou(); }
     if (!fotos.length) return;
     const agora = performance.now(), l = cartao.caixas(atual), presa = fixa(agora);
@@ -180,6 +186,7 @@
     if (riscando || arrasto?.item) {
       const r = tela.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
       if (riscando) { const [a, b] = riscando.pontos.at(-1); if (Math.hypot(x - a, y - b) > .004) riscando.pontos.push([x, y]); }
+      else if (arrasto.item.trilha) { const p = agoraEm(arrasto.item); if (p) desviar(arrasto.item, p.base, x * tela.width + arrasto.dx, y * tela.height + arrasto.dy); }
       else { soltarOculos(arrasto.item); arrasto.item.x = Math.min(1, Math.max(0, x + arrasto.dx / tela.width)); arrasto.item.y = Math.min(1, Math.max(0, y + arrasto.dy / tela.height)); }
       mudou(); return;
     }
@@ -190,7 +197,7 @@
     if (!cartao.salta(f) && s.sobraY > 1) f.fy = lim(f.fy - (e.clientY - arrasto.y) * k / s.escala / s.sobraY);
     arrasto.x = e.clientX; arrasto.y = e.clientY; segurarAte = performance.now() + 2500; mudou();
   };
-  tela.onpointerup = tela.onpointercancel = () => { arrasto = riscando = null; };
+  tela.onpointerup = tela.onpointercancel = () => { arrasto = riscando = pausa = null; };
 
   /* ---------- controles ---------- */
   for (const [id, lista] of [['formato', cartao.FORMATOS], ['recorte', cartao.RECORTES], ['borda', cartao.BORDAS], ['efeito', cartao.EFEITOS], ['letra', cartao.LETRAS], ['chuva', enfeites.CHUVAS]]) { for (const [k, nome] of Object.entries(lista)) $(id).add(new Option([nome].flat()[0], k)); $(id).onchange = mudou; }
@@ -242,13 +249,15 @@
   }
   $('selos').append(...enfeites.SELOS.map(([texto, forma, cor, mov, emoji, nome]) => { const b = novo('button', nome || (emoji ? emoji + ' ' : '') + texto); b.type = 'button'; b.onclick = () => porItem({ tipo: 'selo', texto, forma, cor, mov, emoji, ...(forma === 'faixa' ? { x: .5, giro: -7 } : {}) }); return b; }));
   /* ---------- óculos: vão sozinhos para o rosto, até a pessoa mexer neles ---------- */
+  /* Em vídeo, o ajuste à mão acompanha o rosto em vez de soltar os óculos. */
+  function desviar(i, base, x, y, outros) { i.desvio = { dx: 0, dy: 0, tam: 1, giro: 0, ...i.desvio, dx: (x - base.x) / base.largura, dy: (y - base.y) / base.largura, ...outros }; }
   function soltarOculos(i) {
-    if (i.tipo !== 'oculos') return; i.auto = false; firmeAte = performance.now() + 2500; if (i.foto) { escolhida = i.foto; segurarAte = firmeAte; }
+    if (i.tipo !== 'oculos' || i.trilha) return; i.auto = false; firmeAte = performance.now() + 2500; if (i.foto) { escolhida = i.foto; segurarAte = firmeAte; }
   }
   function acertarOculos() {
     const l = itens.filter((i) => i.tipo === 'oculos' && i.auto && i.foto); if (!l.length) return false;
-    const [L, A] = cartao.medidas(atual), b = cartao.caixas(atual);
-    for (const i of l) { const f = i.foto, r = i.rosto || { x: .5, y: .42, l: .36, giro: 0 }, p = cartao.noCartao(atual, f, b[fotos.indexOf(f)], r.x, r.y); i.x = p.x / L; i.y = p.y / A; i.tam = Math.min(3, Math.max(.08, r.l * f.img.width * p.s / (enfeites.OCULOS.w * Math.min(L, A) / 1200))); i.giro = r.giro; }
+    const b = cartao.caixas(atual);
+    for (const i of l) Object.assign(i, cartao.noRosto(atual, i.foto, b[fotos.indexOf(i.foto)], i.rosto || { x: .5, y: .42, l: .36, giro: 0 }, i.desvio));
     return true;
   }
   const deOculos = (f, r) => itens.some((x) => x.tipo === 'oculos' && x.foto === f && (!r || x.rosto === r));
@@ -258,6 +267,15 @@
       const f = escolhida && !deOculos(escolhida) ? escolhida : fotos.find((x) => !deOculos(x)) || escolhida || fotos[0]; if (!f) return;
       const primeiro = !deOculos(f); i.foto = f; mudou(); if (!i.auto) continue;
       aviso('Procurando o rosto…'); await new Promise((r) => setTimeout(r, 60));
+      if (f.quadros) {
+        const meus = f.quadros; let trilhas = []; try { if (f.seguido !== meus) { f.trilhas = await recorte.seguir(meus, (v) => { if (f.quadros === meus) { const s = `Seguindo o rosto… ${Math.round(v * 100)}%`; aviso(s); if (!f.cortando) $('aviso-trecho').textContent = s; } }); f.seguido = meus; } trilhas = f.trilhas; } catch { /* sem o modelo, a pessoa arrasta */ }
+        if (!f.cortando) $('aviso-trecho').textContent = '';
+        /* O trecho foi cortado de novo no meio da busca: a nova busca cuida disso. */
+        if (f.quadros !== meus || !itens.includes(i)) continue;
+        const usadas = new Set(itens.map((x) => x.trilha)), livres = trilhas.filter((t) => !usadas.has(t)), veste = (x, t) => Object.assign(x, { trilha: t, rosto: t.find(Boolean) });
+        if (livres[0]) { veste(i, livres[0]); if (primeiro) for (const t of livres.slice(1)) if (itens.length < 20) itens.push(veste({ ...i, auto: true }, t)); }
+        aviso(livres[0] ? 'Os óculos seguem o rosto. Se precisar, arraste para acertar: vale para o vídeo todo.' : 'Não vi um rosto no vídeo. Arraste os óculos: eles ficam parados onde você deixar.'); mudou(); continue;
+      }
       try { f.rostos ||= await recorte.rostos(f.img); } catch { /* sem o modelo, a pessoa arrasta */ }
       if (!itens.includes(i)) continue;
       const l = (f.rostos || []).filter((r) => !deOculos(f, r)); i.rosto = l[0];
@@ -282,7 +300,13 @@
   };
   $('item-mov').onchange = () => { marcado.mov = $('item-mov').value; mudou(); };
   $('item-cor').oninput = () => { marcado.cor = $('item-cor').value; marcado.corDela = true; mudou(); };
-  for (const k of ['tam', 'giro', 'x', 'y']) $('item-' + k).oninput = () => { soltarOculos(marcado); marcado[k] = +$('item-' + k).value; mudou(); };
+  for (const k of ['tam', 'giro', 'x', 'y']) $('item-' + k).oninput = () => {
+    const v = +$('item-' + k).value; if (marcado.trilha) {
+      /* Os controles valem em relação ao primeiro momento em que o rosto aparece. */
+      const i = marcado, [L, A] = cartao.medidas(atual), d = i.desvio || { tam: 1, giro: 0 }, limpo = cartao.noRosto(atual, i.foto, cartao.caixas(atual)[fotos.indexOf(i.foto)], i.rosto);
+      desviar(i, i.base, (k === 'x' ? v : i.x) * L, (k === 'y' ? v : i.y) * A, { tam: k === 'tam' ? v / limpo.tam : d.tam, giro: k === 'giro' ? v - limpo.giro : d.giro });
+    } else { soltarOculos(marcado); marcado[k] = v; } mudou();
+  };
   const tirarItem = () => { itens = itens.filter((i) => i !== marcado); marcado = null; mudou(); };
   $('item-remover').onclick = tirarItem;
   $('item-pronto').onclick = () => { marcado = null; mudou(); };

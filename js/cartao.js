@@ -9,7 +9,7 @@
   /* [nome, espessura, sobra dos lados, sobra em cima, sobra embaixo] */
   const BORDAS = {
     metal: ['Metálica', 9], branca: ['Branca', 14], fina: ['Linha fina', 5], neon: ['Neon piscando', 9], pisca: ['Pisca-pisca', 8], polaroid: ['Polaroid', 24, 16, 16, 86], filme: ['Filme de cinema', 14, 6, 44, 44],
-    tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], evento: ['Cartão de evento', 20, 16, 20, 300], carta: ['Carta colecionável', 26, 22, 96, 300], celular: ['Celular', 20, 12, 12, 12], linux: ['Janela Linux', 14, 8, 62, 76], windows: ['Janela Windows retrô', 14, 8, 66, 80], mac: ['Janela Mac com doca', 14, 8, 62, 122], nenhuma: ['Sem moldura', 0]
+    tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], evento: ['Cartão de evento', 20, 16, 20, 300], carta: ['Carta colecionável', 26, 22, 96, 300], certificado: ['Certificado animado', 30, 26, 100, 300], celular: ['Celular', 20, 12, 12, 12], linux: ['Janela Linux', 14, 8, 62, 76], windows: ['Janela Windows retrô', 14, 8, 66, 80], mac: ['Janela Mac com doca', 14, 8, 62, 122], nenhuma: ['Sem moldura', 0]
   };
   const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', glitch: 'Glitch hacker', varredura: 'Varredura de segurança', verde: 'Visão Matrix', tres: '3D com profundidade', barras: '3D saindo das barras', dramatico: 'Zoom dramático', tantan: 'Zoom dramático com TAN TAN TAAAN', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
   const LETRAS = { brilho: 'Brilho', maquina: 'Letra por letra', pular: 'Pulando', onda: 'Em onda', neon: 'Neon piscando', arcoiris: 'Arco-íris', glitch: 'Glitch hacker', decifrar: 'Decifrando', placa: 'Letras gigantes no morro' };
@@ -90,7 +90,7 @@
   function contorno(c, e, b, folga) {
     c.beginPath();
     if (redonda(e)) c.arc(b.x + b.l / 2, b.y + b.a / 2, b.l / 2 + folga, 0, TAU);
-    else c.roundRect(b.x - folga, b.y - folga, b.l + folga * 2, b.a + folga * 2, (/^(polaroid|filme|carta|linux|windows|mac)$/.test(e.borda) ? 4 : Math.min(36, b.l * .08, b.a * .08)) + folga);
+    else c.roundRect(b.x - folga, b.y - folga, b.l + folga * 2, b.a + folga * 2, (/^(polaroid|filme|carta|certificado|linux|windows|mac)$/.test(e.borda) ? 4 : Math.min(36, b.l * .08, b.a * .08)) + folga);
   }
   /* Pontos espaçados por igual em volta da foto, para as lâmpadas. */
   function volteio(e, b, folga, passo) {
@@ -164,15 +164,16 @@
   }
   const caixote = (c, x, y, l, a, r, cor) => { c.fillStyle = cor; c.beginPath(); c.roundRect(x, y, l, a, r); c.fill(); };
   const apagado = (t) => (t > .12 && t < .16) || (t > .2 && t < .23) || (t > .62 && t < .65);
-  function moldura(c, e, b, t) {
+  function moldura(c, e, b, t, f) {
     const cor = e.cor, borda = BORDAS[e.borda][1], claro = P.cenas.claro(e.cena, e.mistura); if (!borda) return;
     const { x: sx, c: sc, b: sb } = sobra(e);
     c.save();
     if (sx) {
-      const x = b.x - borda, y = b.y - borda - (sc > 40 ? sc - borda : 0), l = b.l + borda * 2, topo = b.y - y, base = { polaroid: 92, filme: 44, tv: 74, celular: 20, cracha: 196, evento: 300, carta: 300, linux: 72, windows: 76, mac: 118 }[e.borda], a = topo + b.a + base;
+      const x = b.x - borda, y = b.y - borda - (sc > 40 ? sc - borda : 0), l = b.l + borda * 2, topo = b.y - y, base = { polaroid: 92, filme: 44, tv: 74, celular: 20, cracha: 196, evento: 300, carta: 300, certificado: 300, linux: 72, windows: 76, mac: 118 }[e.borda], a = topo + b.a + base;
       c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 34; c.shadowOffsetY = 8;
       if (/^(linux|windows|mac)$/.test(e.borda)) P.ciber.janela(c, e.borda, b, x, y, l, a, t, cor, e.inteiro);
       if (e.borda === 'carta') P.social.carta(c, b, x, y, l, a, t, cor, e.carta, e.inteiro);
+      if (e.borda === 'certificado') P.certificado.pintar(c, b, x, y, l, a, t, cor, e.certificado, f?.cert || (!f || f === e.fotos[0] ? e.certSolto : null), e.inteiro);
       if (e.borda === 'cracha') cracha(c, e, b, x, y, l, a, t);
       if (e.borda === 'evento') ingresso(c, e, b, x, y, l, a, t);
       if (e.borda === 'polaroid') caixote(c, x, y, l, a, 8, '#fbf8f4');
@@ -326,7 +327,7 @@
     const cor = e.cor, mx = b.x + b.l / 2, my = b.y + b.a / 2; c.save();
     mover(c, e, b, t);
     /* No pisca-pisca e no neon, a luz fica por cima da beirada da foto. */
-    const porCima = e.borda === 'pisca' || e.borda === 'neon'; if (!porCima) moldura(c, e, b, t);
+    const porCima = e.borda === 'pisca' || e.borda === 'neon'; if (!porCima) moldura(c, e, b, t, f);
     c.save(); contorno(c, e, b, 0); c.clip();
     if (BORDAS[e.borda][1]) { c.fillStyle = cor.escuro; c.fillRect(b.x, b.y, b.l, b.a); }
     const semFundo = f?.corte && f.fundo !== 'original'; if (semFundo) c.drawImage(cenario, 0, 0);
@@ -341,7 +342,8 @@
     if (e.borda === 'tv') { c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < b.a; y += 8) c.fillRect(b.x, b.y + y, b.l, 3); const y = b.y - 160 + (b.a + 160) * t, g = c.createLinearGradient(0, y, 0, y + 160); g.addColorStop(0, '#ffffff00'); g.addColorStop(.8, '#ffffff38'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(b.x, y, b.l, 160); }
     c.restore();
     if (e.borda === 'celular') caixote(c, mx - Math.min(70, b.l * .13), b.y + 14, Math.min(140, b.l * .26), 26, 13, '#0b0a0c');
-    if (porCima) moldura(c, e, b, t); if (eh3d(e, f) && e.efeito === 'barras') sair(c, e, f, b, t, tz); else if (salta(f)) pular(c, e, f, b, t, tz); if (e.borda === 'carta') P.social.reflexo(c, b.x - 26, b.y - 96, b.l + 52, b.a + 396, t); c.restore();
+    if (porCima) moldura(c, e, b, t); if (eh3d(e, f) && e.efeito === 'barras') sair(c, e, f, b, t, tz); else if (salta(f)) pular(c, e, f, b, t, tz); if (e.borda === 'carta') P.social.reflexo(c, b.x - 26, b.y - 96, b.l + 52, b.a + 396, t);
+    if (e.borda === 'certificado') P.certificado.porCima(c, b, b.x - 30, b.y - 100, b.l + 60, b.a + 400, t, e.certificado, e.inteiro); c.restore();
   }
 
   /* Na troca, a foto é pintada à parte e só depois fica translúcida, para a moldura não vazar por baixo. */

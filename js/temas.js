@@ -7,6 +7,7 @@
   const selo = (texto, forma, cor, x, y, mov = 'parado', tam = 1) => ({ tipo: 'selo', texto, forma, cor, mov, x, y, tam, giro: 0, encaixa: y > .5 ? 'baixo' : 'topo' }), tarja = (texto, cor) => selo(texto, 'tarja', cor, .5, .74);
   /* Nos temas com "Seu nome" e afins, os campos logo abaixo deles trocam o texto. */
   P.temas = {
+    certificado: { grupo: 'Corporativos', nome: '🎓 Certificado', cor: '#1f5fbf', cena: 'linhas', borda: 'certificado', frase: '', letra: 'brilho', chuva: '', efeito: '', itens: [] },
     novocargo: { grupo: 'Corporativos', nome: '📈 Novo cargo', cor: '#1f5fbf', cena: 'linhas', borda: 'fina', frase: 'Novo cargo, novos desafios', letra: 'brilho', chuva: '', efeito: '', itens: [tarja('Seu nome → Seu novo cargo', '#1f5fbf')] },
     boasvindas: { grupo: 'Corporativos', nome: '👋 Boas-vindas', cor: '#0f9d8a', cena: 'degrade', borda: 'fina', frase: 'Boas-vindas ao time!', letra: 'brilho', chuva: '', efeito: '', itens: [tarja('Nome da pessoa → Cargo', '#0c8272')] },
     time: { grupo: 'Corporativos', nome: '👥 Conheça o time', cor: '#2c4a7c', cena: 'paineis', borda: 'fina', frase: 'Conheça quem faz', letra: 'brilho', chuva: '', efeito: '', itens: [tarja('Nome da pessoa → Cargo, área', '#2c4a7c')] },
@@ -62,7 +63,7 @@
     bebe: { nome: '🍼 Chá de bebê', cor: '#1f7bff', cena: 'nuvens', borda: 'branca', frase: 'Chá de bebê', letra: 'onda', chuva: '', efeito: '', itens: [f('🧸', .1, .9, 'balancar', 1.1), f('🍼', .9, .12, 'flutuar')] },
     trabalho: { grupo: 'Corporativos', nome: '💼 Open to work', cor: '#12c98a', cena: 'fitas', borda: 'metal', frase: 'Bora trabalhar?', letra: 'brilho', chuva: '', efeito: 'brilho', itens: [s('OPEN TO WORK', .9, .1, .95)] },
     contratando: { grupo: 'Corporativos', nome: '📣 Contratando', cor: '#8b3dff', cena: 'liquido', borda: 'neon', frase: 'Vem para o time!', letra: 'pular', chuva: '', efeito: '', itens: [s('ESTAMOS CONTRATANDO', .92, .08, .75), s('VAGA ABERTA', .08, .9, .8, -8)] },
-    certificado: { grupo: 'Corporativos', nome: '🏆 Certificação', cor: '#e8a51c', cena: 'velocidade', borda: 'metal', frase: 'Mais uma para a conta', letra: 'brilho', chuva: 'estrelas', efeito: 'brilho', itens: [s('PASSEI!', .9, .1, 1, 8), f('🏆', .1, .9, 'pular', 1.2)] },
+    certificacao: { grupo: 'Corporativos', nome: '🏆 Certificação', cor: '#e8a51c', cena: 'velocidade', borda: 'metal', frase: 'Mais uma para a conta', letra: 'brilho', chuva: 'estrelas', efeito: 'brilho', itens: [s('PASSEI!', .9, .1, 1, 8), f('🏆', .1, .9, 'pular', 1.2)] },
     sexta: { grupo: 'Ciber', nome: '🔥 Deploy na sexta', cor: '#ff2d3f', cena: 'relevo', borda: 'tv', frase: 'Confia', letra: 'neon', chuva: 'bug', efeito: '', itens: [s('CUIDADO: DEPLOY NA SEXTA', .5, .22, .9, -7), f('🔥', .9, .9, 'tremer', 1.2)] }
   };
   /* Textos do botão de sortear, por letreiro. No telejornal, a cidade e a temperatura continuam as da pessoa. */

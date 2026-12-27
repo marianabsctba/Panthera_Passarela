@@ -5,10 +5,11 @@
   const novo = (tag, texto) => { const e = document.createElement(tag); if (texto) e.textContent = texto; return e; };
 
   let fotos = [], escolhida = null, cor = cenas.tons('#ff1fa8'), cena = 'fitas', mistura = { cores: ['#ff9ccf', '#c9b0ff', '#a5e6f7'], mapa: cenas.mapaLiso(), enfeite: 'estrelinhas' }, modo = 'juntas', pedido = null, segurarAte = 0;
-  let itens = [], marcado = null, tracos = [], riscando = null, desenhando = false, careta = '', corHex = '#ff1fa8', corLivre = false, temaAtual = null, firmeAte = 0;
+  let itens = [], marcado = null, tracos = [], riscando = null, desenhando = false, careta = '', certSolto = null, corHex = '#ff1fa8', corLivre = false, temaAtual = null, firmeAte = 0;
   const VAGA = { img: { width: 4, height: 5 }, zoom: 1, fx: .5, fy: .5 };
   const estado = () => ({ fotos: [...fotos], cor, cena, mistura: { ...mistura, cores: [...mistura.cores] }, modo, formato: $('formato').value, recorte: $('recorte').value, borda: $('borda').value, tamanho: +$('tamanho').value, frase: $('frase').value.trim(),
     segundos: +$('segundos').value, efeito: $('efeito').value, chuva: $('chuva').value, letra: $('letra').value, rotulos: [$('rotulo-antes').value.trim(), $('rotulo-depois').value.trim()], memeCima: $('memeCima').value.trim(), memeBaixo: $('memeBaixo').value.trim(),
+    certSolto, certificado: { ...Object.fromEntries(['titulo', 'estilo', 'selo', 'simbolo', 'seloTexto', 'lugar', 'cor', 'brilho'].map((k) => [k, $('certificado-' + k).value.trim()])), tam: +$('certificado-tam').value },
     careta, forca: +$('forca').value, carta: Object.fromEntries(['nome', 'raridade', 'poder1', 'poder2', 'poder3', 'frase'].map((k) => [k, $('carta-' + k).value.trim() || $('carta-' + k).placeholder])),
     cracha: Object.fromEntries(['empresa', 'nome', 'cargo'].map((k) => [k, $('cracha-' + k).value.trim() || $('cracha-' + k).placeholder])),
     evento: Object.fromEntries(['nome', 'data', 'hora', 'local', 'papel'].map((k) => [k, $('evento-' + k).value.trim() || $('evento-' + k).placeholder])), itens: itens.map((i) => ({ ...i })), tracos: tracos.map((r) => ({ ...r, pontos: [...r.pontos] })) });
@@ -50,7 +51,7 @@
     itens = itens.filter((i) => !i.foto || fotos.includes(i.foto)); if (!itens.includes(marcado)) marcado = null;
     $('aviso-gif').textContent = parou ? 'O cartão mudou no meio do caminho, então parei. É só baixar de novo.' : ''; atual = estado(); if (acertarOculos()) atual = estado();
     const [L, A] = cartao.medidas(atual); if (tela.width !== L || tela.height !== A) { tela.width = L; tela.height = A; }
-    $('dados-cracha').hidden = atual.borda !== 'cracha'; $('dados-evento').hidden = atual.borda !== 'evento'; $('dados-carta').hidden = atual.borda !== 'carta'; $('misturador').hidden = cena !== 'mistura'; $('modo').hidden = fotos.length < 2;
+    $('dados-cracha').hidden = atual.borda !== 'cracha'; $('dados-evento').hidden = atual.borda !== 'evento'; $('dados-carta').hidden = atual.borda !== 'carta'; $('dados-certificado').hidden = atual.borda !== 'certificado'; mostrarCert(); $('misturador').hidden = cena !== 'mistura'; $('modo').hidden = fotos.length < 2;
     const par = cartao.duas(atual); $('rotulos').hidden = !par; $('ritmo').hidden = !cartao.uma(atual) && !par; $('ritmo-texto').textContent = `${atual.segundos.toLocaleString('pt-BR')} s (GIF de ${(cartao.quadros(atual) * cartao.ATRASO / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s)`;
     /* O estado leva cópias dos itens: depois do encaixe, é preciso copiar de novo. */
     if (encaixarItens()) atual = estado(); painelItem();
@@ -58,6 +59,11 @@
     ajustes(); lembrar();
   }
   function sobras(f) { const i = fotos.indexOf(f); return i < 0 ? null : cartao.corte(f, cartao.caixas(atual)[i]); }
+  function mostrarCert() {
+    if (!escolhida?.cert && escolhida && escolhida === fotos[0] && certSolto) { escolhida.cert = certSolto; certSolto = null; }
+    const x = (escolhida ? escolhida.cert : certSolto) || {}; for (const k of ['curso', 'nome', 'detalhe', 'temas']) { const q = $('certificado-' + k); if (q.value !== (x[k] || '')) q.value = x[k] || ''; }
+    $('aviso-certificado').hidden = fotos.length < 2; $('aviso-certificado').textContent = `Textos da imagem ${fotos.indexOf(escolhida) + 1} de ${fotos.length}. Toque em outra miniatura para escrever os dela.`;
+  }
   function ajustes() {
     const f = escolhida, i = fotos.indexOf(f); $('ajuste').hidden = !f;
     const soltas = fotos.some((x) => { const k = sobras(x); return cartao.salta(x) || k.sobraX > 1 || k.sobraY > 1; });
@@ -94,7 +100,7 @@
     mini.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) * .4, lado, lado, 0, 0, 128, 128); return mini;
   }
   /* O que dizer quando um arquivo não entra. */
-  const queixa = (erros, cheios) => [erros.length ? `Não consegui abrir ${erros.join(', ')}. Tente JPG, PNG, WebP, GIF, MP4 ou WebM.` : '', cheios ? `Cabem até ${FILMES} vídeos ou GIFs animados.` : ''];
+  const queixa = (erros, cheios) => [erros.some((x) => /\.pdf$/i.test(x)) ? 'Certificado em PDF ainda não abre aqui. Tire um print dele e coloque a imagem.' : erros.length ? `Não consegui abrir ${erros.join(', ')}. Tente JPG, PNG, WebP, GIF, MP4 ou WebM.` : '', cheios ? `Cabem até ${FILMES} vídeos ou GIFs animados.` : ''];
   const semGif = (a) => (a.type === 'image/gif' && !filme.leGif() ? 'Este navegador abre só o primeiro quadro do GIF. Tente no Chrome, no Edge ou no Firefox.' : '');
 
   /* ---------- trecho do vídeo ---------- */
@@ -426,6 +432,12 @@
   $('item-pronto').onclick = () => { marcado = null; mudou(); };
   addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && marcado && !/^(INPUT|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); tirarItem(); } });
 
+  /* ---------- certificado ---------- */
+  /* Estilo e selo valem para todos; curso, nome, instituição e temas são de cada imagem. */
+  const DO_CERT = ['curso', 'nome', 'detalhe', 'temas'];
+  for (const [id, l] of [['estilo', 'ESTILOS'], ['selo', 'SELOS'], ['simbolo', 'SIMBOLOS'], ['lugar', 'LUGARES'], ['brilho', 'BRILHOS']]) $('certificado-' + id).append(...Object.entries(Panthera.certificado[l]).map(([k, x]) => new Option(Array.isArray(x) ? x[0] : x, k)));
+  for (const k of ['titulo', 'estilo', 'selo', 'simbolo', 'seloTexto', 'lugar', 'tam', 'cor', 'brilho']) $('certificado-' + k).oninput = mudou;
+  for (const k of DO_CERT) $('certificado-' + k).oninput = () => { const x = Object.fromEntries(DO_CERT.map((q) => [q, $('certificado-' + q).value])); if (escolhida) escolhida.cert = x; else certSolto = x; segurarAte = performance.now() + 2500; mudou(); };
   $('carta-sortear').onclick = () => {
     const { poder, raridade, frase } = Panthera.social.BARALHO, tira = (l, n = 1) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
     tira(poder, 3).forEach((x, n) => { $('carta-poder' + (n + 1)).value = x; }); [$('carta-raridade').value] = tira(raridade); [$('carta-frase').value] = tira(frase); mudou();
@@ -433,11 +445,11 @@
 
   /* ---------- desfazer e refazer ---------- */
   /* Controles que não mudam o cartão, ou que só mostram o que está em outro lugar. */
-  const FORA = /^(item-|tema-|pincel|zoom$|fx$|fy$|inicio$|duracao$|som$|fundo-foto$|destino$|tempo-video$|escala$|emoji$|cor-livre$)/;
+  const FORA = /^(item-|tema-|certificado-(curso|nome|detalhe|temas)$|pincel|zoom$|fx$|fy$|inicio$|duracao$|som$|fundo-foto$|destino$|tempo-video$|escala$|emoji$|cor-livre$)/;
   const campos = [...document.querySelectorAll('.mesa input[id], .mesa select[id]')].filter((x) => x.type !== 'file' && !FORA.test(x.id));
-  const DA_FOTO = ['zoom', 'fx', 'fy', 'px', 'py', 'fundo', 'mudo', 'doTema'], numeros = new WeakMap(); let conta = 0;
+  const DA_FOTO = ['zoom', 'fx', 'fy', 'px', 'py', 'fundo', 'mudo', 'doTema', 'cert'], numeros = new WeakMap(); let conta = 0;
   const numero = (x) => { if (!x) return 0; if (!numeros.has(x)) numeros.set(x, ++conta); return numeros.get(x); };
-  const retrato = () => ({ campos: campos.map((x) => x.value), fotos: fotos.map((f) => ({ f, v: DA_FOTO.map((k) => f[k]) })), itens: itens.map((i) => ({ ...i })), tracos: tracos.map((r) => ({ ...r, pontos: [...r.pontos] })), mistura: { ...mistura, cores: [...mistura.cores] }, corHex, corLivre, cena, modo, temaAtual, careta });
+  const retrato = () => ({ campos: campos.map((x) => x.value), fotos: fotos.map((f) => ({ f, v: DA_FOTO.map((k) => f[k]) })), itens: itens.map((i) => ({ ...i })), tracos: tracos.map((r) => ({ ...r, pontos: [...r.pontos] })), mistura: { ...mistura, cores: [...mistura.cores] }, corHex, corLivre, cena, modo, temaAtual, careta, certSolto });
   /* O que se ajusta sozinho, como os óculos no rosto, não conta como mudança. */
   const digital = (r) => JSON.stringify({ ...r, mistura: [numero(r.mistura.mapa), r.mistura.cores], fotos: r.fotos.map(({ f, v }) => [numero(f), v.map((x) => x || 0)]), itens: r.itens.map((i) => { const solto = !i.encaixa && !(i.auto && i.foto); return [i.tipo, i.texto, i.forma, i.fantasia, i.cor, i.mov, i.estilo, numero(i.foto), numero(i.midia), i.desvio, i.encaixa, solto ? [i.x, i.y, i.giro, i.tam] : i.tamDele]; }) });
   let passos = [], proximos = [], relogio;
@@ -452,7 +464,7 @@
   function esquecer() { passos = []; proximos = []; marcarPassos(); lembrar(); }
   function aplicar({ r }) {
     campos.forEach((x, n) => { x.value = r.campos[n]; }); fotos = r.fotos.map(({ f, v }) => { DA_FOTO.forEach((k, n) => { f[k] = v[n]; }); if (!f.corte) f.fundo = 'original'; return f; }); itens = r.itens.map((i) => ({ ...i })); tracos = r.tracos.map((x) => ({ ...x, pontos: [...x.pontos] })); mistura = { ...r.mistura, cores: [...r.mistura.cores] };
-    ({ cena, modo, temaAtual, careta } = r); marcado = null; separadas = modo === 'juntas'; tamanhoDe = +$('tamanho').value; if (!fotos.includes(escolhida)) escolhida = fotos[0] || null; [...$('tintas').querySelectorAll('input')].forEach((x, n) => { x.value = mistura.cores[n]; });
+    ({ cena, modo, temaAtual, careta, certSolto } = r); marcado = null; separadas = modo === 'juntas'; tamanhoDe = +$('tamanho').value; if (!fotos.includes(escolhida)) escolhida = fotos[0] || null; [...$('tintas').querySelectorAll('input')].forEach((x, n) => { x.value = mistura.cores[n]; });
     for (const b of $('temas').querySelectorAll('button')) if (b.dataset.tema) b.setAttribute('aria-pressed', b.dataset.tema === temaAtual); if (r.corLivre) $('cor-livre').value = r.corHex; marcarCaretas(); marcarCena(); miniaturas(); trocarCor(r.corHex, r.corLivre); clearTimeout(relogio); relogio = null; marcarPassos(); acharCaretas(); darProfundidade();
   }
   function voltar() { if (relogio && !itens.some((i) => i.procurando)) anotar(); if (passos.length < 2) return; proximos.push(passos.pop()); aplicar(passos.at(-1)); }

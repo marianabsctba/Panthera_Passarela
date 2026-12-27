@@ -131,3 +131,5 @@ footer { border-top: 1px solid var(--linha); padding-block: 28px 40px; font-size
 .barra button:disabled { opacity: .35; cursor: default; }
 #carta-sortear { align-self: end; }
 #tema-largura { align-self: end; text-align: left; }
+#dados-certificado > p { margin: 16px 0 12px; }
+#dados-certificado > .campos + .campos { margin-top: 14px; }

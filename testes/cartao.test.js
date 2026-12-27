@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
 require('../js/corporativo.js');
-require('../js/ciber.js'); require('../js/social.js'); require('../js/careta.js');
+require('../js/ciber.js'); require('../js/social.js'); require('../js/careta.js'); require('../js/certificado.js');
 require('../js/letreirao.js'); require('../js/fantasias.js'); require('../js/enfeites.js');
 require('../js/cartao.js');
 require('../js/temas.js');
@@ -158,6 +158,16 @@ test('conversa, conquista e carta se desenham em todo o laço', () => {
   const { FORMAS, carta, reflexo, poder, BARALHO } = Panthera.social, cor = Panthera.cenas.tons('#e8a51c'), b = { x: 80, y: 160, l: 700, a: 500 };
   for (let k = 0; k <= 200; k++) { const t = k / 200; for (const [f, d] of Object.entries(FORMAS)) for (const texto of ['A → B → C → D', '', ' → ', 'x'.repeat(90)]) { const { c } = caderno(`${f} em ${t}`), i = { texto, forma: f, cor: '#ff2d3f' }; d.pintar(c, i, d.medir(c, i), t); } for (const l of [700, 160]) { const { c } = caderno(`carta em ${t}`); carta(c, { ...b, l }, 54, 64, l + 52, 846, t, cor, { poder2: '', frase: k % 2 ? '' : 'Oi' }); reflexo(c, 54, 64, l + 52, 846, t); } }
   assert.deepEqual(poder('Café 99'), { nome: 'Café', valor: 99 }); assert.deepEqual(poder('Sem número'), { nome: 'Sem número', valor: null }); for (const p of BARALHO.poder) assert.ok(poder(p).valor !== null, p);
+});
+
+test('o certificado se desenha em todo estilo, selo e brilho', () => {
+  const { ESTILOS, SELOS, SIMBOLOS, LUGARES, BRILHOS, pintar, porCima, textos, lista } = Panthera.certificado, cor = Panthera.cenas.tons('#1f5fbf'), nomes = [Object.keys(ESTILOS), Object.keys(SELOS), Object.keys(SIMBOLOS), Object.keys(LUGARES), Object.keys(BRILHOS)];
+  const casos = [null, { curso: 'Redes' }, { nome: 'Ana', curso: 'x'.repeat(70), detalhe: 'y'.repeat(80), temas: 'a,b,c,d,e,f' }];
+  for (let k = 0; k <= 200; k++) for (let n = 0; n < 11; n++) for (const l of [900, 160]) {
+    const [estilo, selo, simbolo, lugar, brilho] = nomes.map((q) => q[(n + k) % q.length]), d = { estilo, selo, simbolo, lugar, brilho, titulo: n % 3 ? 'Oi' : '', seloTexto: ['', 'Oi', 'x'.repeat(24)][n % 3], cor: '#d9a520', tam: 1.8 }, b = { x: 90, y: 160, l, a: 500 }, { c } = caderno(`${estilo} ${selo} em ${k / 200}`);
+    pintar(c, b, 60, 60, l + 60, 900, k / 200, cor, d, casos[n % 3]); porCima(c, b, 60, 60, l + 60, 900, k / 200, d);
+  }
+  assert.equal(textos(null).curso, 'Nome do curso'); assert.equal(textos({ curso: 'Redes' }).nome, ''); assert.deepEqual(lista('a, b;; c '), ['a', 'b', 'c']);
 });
 
 test('a careta pulsa sem sumir e volta ao começo', () => {

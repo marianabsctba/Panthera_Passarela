@@ -9,7 +9,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#070506">
 <link rel="icon" href="img/icone.png">
-<link rel="stylesheet" href="css/estilo.css?v=eb353fdd">
+<link rel="stylesheet" href="css/estilo.css?v=0f9c5ba7">
 </head>
 <body>
 <header class="topo"><img src="img/pantera.webp" alt="" width="44" height="42"><span>Panthera Passarela</span></header>
@@ -128,6 +128,29 @@
         <label>Frase da carta <input id="carta-frase" maxlength="70" autocomplete="off" placeholder="Já viu coisas que o firewall não acreditaria."></label>
         <button type="button" class="abrir" id="carta-sortear">🎲 Sortear poderes</button>
       </div>
+      <div id="dados-certificado" hidden>
+        <p class="fraco miudo">Coloque a imagem do certificado que você já tem e escreva o que quiser destacar. O que ficar vazio não aparece.</p>
+        <div class="campos">
+          <label>Título <input id="certificado-titulo" maxlength="40" autocomplete="off" value="Certificado conquistado"></label>
+          <label>Estilo <select id="certificado-estilo"></select></label>
+        </div>
+        <p class="fraco miudo" id="aviso-certificado" hidden></p>
+        <div class="campos">
+          <label>Curso ou certificação <input id="certificado-curso" maxlength="70" autocomplete="off" placeholder="Nome do curso"></label>
+          <label>Seu nome <input id="certificado-nome" maxlength="50" autocomplete="off" placeholder="Seu nome"></label>
+          <label>Instituição, horas e data <input id="certificado-detalhe" maxlength="80" autocomplete="off" placeholder="Instituição · 40 h · 2026"></label>
+          <label>O que aprendi, com vírgulas <input id="certificado-temas" maxlength="120" autocomplete="off" placeholder="Redes, Linux, SIEM"></label>
+        </div>
+        <div class="campos">
+          <label>Selo <select id="certificado-selo"></select></label>
+          <label>Símbolo do selo <select id="certificado-simbolo"></select></label>
+          <label>Texto do selo <input id="certificado-seloTexto" maxlength="24" autocomplete="off" value="Conquistado"></label>
+          <label>Lugar do selo <select id="certificado-lugar"></select></label>
+          <label>Tamanho do selo <input type="range" id="certificado-tam" min="0.5" max="1.8" step="0.05" value="1"></label>
+          <label>Cor do selo <input type="color" id="certificado-cor" value="#d9a520"></label>
+          <label>Brilho <select id="certificado-brilho"></select></label>
+        </div>
+      </div>
       <div class="campos" id="dados-evento" hidden>
         <label>Nome do evento <input id="evento-nome" maxlength="60" autocomplete="off" placeholder="Nome do evento"></label>
         <label>Data <input id="evento-data" maxlength="20" autocomplete="off" placeholder="15/03"></label>
@@ -211,19 +234,20 @@
 <script src="js/corporativo.js?v=40137414"></script>
 <script src="js/ciber.js?v=6fb620b1"></script>
 <script src="js/social.js?v=12ba6a41"></script>
+<script src="js/certificado.js?v=0a3be1b8"></script>
 <script src="js/careta.js?v=ca8b8474"></script>
 <script src="js/natureza.js?v=83b29eb2"></script>
 <script src="js/letreirao.js?v=91e4a2ce"></script>
 <script src="js/fantasias.js?v=faeef61b"></script>
 <script src="js/enfeites.js?v=ea0b4456"></script>
-<script src="js/cartao.js?v=31d3da32"></script>
-<script src="js/temas.js?v=b8049c53"></script>
+<script src="js/cartao.js?v=586c4c1a"></script>
+<script src="js/temas.js?v=54b61114"></script>
 <script src="js/gif.js?v=1542ceda"></script>
 <script src="js/filme.js?v=fe018686"></script>
 <script src="js/destinos.js?v=8c9d928f"></script>
 <script src="js/mp4.js?v=a31cca94"></script>
 <script src="js/video.js?v=1743f8e3"></script>
 <script src="js/recorte.js?v=5e880b97"></script>
-<script src="js/app.js?v=bc0d2dc5"></script>
+<script src="js/app.js?v=1ef32d4b"></script>
 </body>
 </html>

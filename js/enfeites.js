@@ -287,7 +287,7 @@
   }
   /* Imagem, GIF ou vídeo da pessoa, solto como figurinha. */
   const tamanhoMidia = ({ width: l, height: a }) => { const k = 420 / max(l, a); return { w: l * k, h: a * k }; };
-  const medir = (c, i) => (i.tipo === 'oculos' ? OCULOS : i.tipo === 'figura' ? { w: 170, h: 170 } : i.tipo === 'midia' ? tamanhoMidia(i.midia.img) : FORMAS[i.forma].medir(c, i));
+  const medir = (c, i) => (i.fantasia ? P.fantasias.CAIXA : i.tipo === 'oculos' ? OCULOS : i.tipo === 'figura' ? { w: 170, h: 170 } : i.tipo === 'midia' ? tamanhoMidia(i.midia.img) : FORMAS[i.forma].medir(c, i));
   /* Lugar e tamanho de um item. O item inteiro fica dentro do cartão sempre que cabe. */
   function lugar(c, i, L, A) {
     const m = medir(c, i), s = min(L, A) / 1200 * i.tam, q = i.giro * PI / 180, w = (abs(cos(q)) * m.w + abs(sin(q)) * m.h) * s / 2 + 8, h = (abs(sin(q)) * m.w + abs(cos(q)) * m.h) * s / 2 + 8;
@@ -300,9 +300,11 @@
     i.x = (i.encaixa === 'topo' && !largo ? b.x + folga + m.w * s / 2 : b.x + b.l / 2) / L; i.y = (i.encaixa === 'topo' ? b.y + folga + m.h * s / 2 : b.y + b.a - folga - m.h * s / 2) / A;
   }
   function item(c, i, L, A, t, inteiro) {
+    /* A fantasia só aparece depois de achar o rosto. */
+    if (i.procurando) return;
     const { m, s, q, x, y } = lugar(c, i, L, A), v = mexer(i.mov, t, inteiro); if (v.alfa <= 0) return;
     c.save(); c.translate(x + v.dx * s, y + v.dy * s - v.alto * (y + m.h * s)); c.rotate(q + v.giro); c.scale(s * v.esc, s * v.esc); c.globalAlpha = v.alfa;
-    if (i.tipo === 'oculos') oculos(c, i); else if (i.tipo === 'figura') { c.font = `140px ${EMOJI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; sombra(c); c.fillText(i.texto, 0, 8); } else if (i.tipo === 'midia') { c.imageSmoothingQuality = 'high'; sombra(c); c.drawImage(i.img || i.midia.img, -m.w / 2, -m.h / 2, m.w, m.h); } else FORMAS[i.forma].pintar(c, i, m, t, inteiro);
+    if (i.fantasia) P.fantasias.pintar(c, i.fantasia, t); else if (i.tipo === 'oculos') oculos(c, i); else if (i.tipo === 'figura') { c.font = `140px ${EMOJI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; sombra(c); c.fillText(i.texto, 0, 8); } else if (i.tipo === 'midia') { c.imageSmoothingQuality = 'high'; sombra(c); c.drawImage(i.img || i.midia.img, -m.w / 2, -m.h / 2, m.w, m.h); } else FORMAS[i.forma].pintar(c, i, m, t, inteiro);
     c.restore();
   }
   function tocou(c, i, L, A, x, y) { const p = lugar(c, i, L, A), dx = x - p.x, dy = y - p.y, u = (dx * cos(p.q) + dy * sin(p.q)) / p.s, v = (dy * cos(p.q) - dx * sin(p.q)) / p.s; return abs(u) <= p.m.w / 2 && abs(v) <= p.m.h / 2; }

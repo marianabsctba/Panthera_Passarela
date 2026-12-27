@@ -105,8 +105,8 @@
     try {
       const m = await filme.abrir(f.arquivo, +$('inicio').value, +$('duracao').value, (v) => aviso(`Cortando… ${Math.round(v * 100)}%`)); if (f.cortando !== vez || !fotos.includes(f)) { filme.fechar(m.quadros); return; }
       const velhos = f.quadros, soltas = f.corte?.soltas.filter(Boolean) || [], fundo = f.fundo; Object.assign(f, { corte: null, fundo: 'original', img: m.quadros[0], quadros: m.quadros, inicio: m.inicio, duracao: m.duracao, mini: miniatura(m.quadros[0]), rostos: null }); aviso(''); f.cortando = null;
-      /* O trecho mudou: um par de óculos fica e procura os rostos de novo. */
-      const [primeiro] = itens.filter((i) => i.tipo === 'oculos' && i.foto === f && i.auto); itens = itens.filter((i) => i === primeiro || i.tipo !== 'oculos' || i.foto !== f || !i.auto); if (primeiro) Object.assign(primeiro, { foto: null, trilha: null, rosto: null });
+      /* O trecho mudou: um par de óculos e uma fantasia ficam e procuram os rostos de novo. */
+      const ficam = [false, true].map((k) => itens.find((i) => i.tipo === 'oculos' && !!i.fantasia === k && i.foto === f && i.auto)); itens = itens.filter((i) => ficam.includes(i) || i.tipo !== 'oculos' || i.foto !== f || !i.auto); for (const i of ficam) if (i) Object.assign(i, { foto: null, trilha: null, rosto: null });
       miniaturas(); mudou(); filme.fechar(velhos); filme.fechar(soltas); vestirOculos(); if (fundo !== 'original') trocarFundo(f, fundo);
     } catch { aviso('Não consegui cortar este trecho.'); if (f.cortando === vez) f.cortando = null; }
   }
@@ -251,8 +251,9 @@
   const separar = (texto) => texto.split('→').map((x) => x.trim()), unir = (l) => { l = l.map((x) => x.replaceAll('→', ' ').trim()); while (l.length > 1 && !l.at(-1)) l.pop(); return (l[0] || ' ') + l.slice(1).map((x) => ' → ' + x).join(''); };
   const CAIXAS = ['item-texto', 'item-resposta', 'item-texto-3', 'item-texto-4'];
   function painelItem() {
+    marcarFantasias();
     camposDoTema(); const i = marcado; $('item').hidden = !i; if (!i) return;
-    $('item-texto-caixa').hidden = i.tipo !== 'selo'; $('item-cor-caixa').hidden = i.tipo === 'figura' || i.tipo === 'midia'; $('aviso-oculos').hidden = i.tipo !== 'oculos'; 
+    $('item-texto-caixa').hidden = i.tipo !== 'selo'; $('item-cor-caixa').hidden = i.tipo === 'figura' || i.tipo === 'midia' || !!i.fantasia; $('aviso-oculos').hidden = i.tipo !== 'oculos'; 
     const dupla = i.tipo === 'selo' && DUPLAS[i.forma], textos = dupla ? separar(i.texto) : [i.texto]; $('item-forma-caixa').hidden = i.tipo !== 'selo'; $('item-resposta-caixa').hidden = !dupla; $('aviso-contador').hidden = i.forma !== 'contador'; $('item-texto-nome').textContent = dupla ? dupla[0] : 'Texto do selo'; if (dupla) $('item-resposta-nome').textContent = dupla[1]; $('item-mais-caixa').hidden = !(dupla && dupla[2]); for (const n of [3, 4]) $('item-nome-' + n).textContent = (dupla && dupla[n - 1]) || ''; if (i.forma) $('item-forma').value = i.forma;
     CAIXAS.forEach((k, n) => { if (document.activeElement !== $(k)) $(k).value = (textos[n] || '').trim(); });
     if (i.cor) $('item-cor').value = i.cor; $('item-mov').value = i.mov; $('item-tam').value = i.tam; $('item-giro').value = i.giro; $('item-x').value = i.x; $('item-y').value = i.y;
@@ -275,30 +276,47 @@
     for (const i of l) Object.assign(i, cartao.noRosto(atual, i.foto, b[fotos.indexOf(i.foto)], i.rosto || { x: .5, y: .42, l: .36, giro: 0 }, i.desvio));
     return true;
   }
-  const deOculos = (f, r) => itens.some((x) => x.tipo === 'oculos' && x.foto === f && (!r || x.rosto === r));
+  /* Óculos e fantasia podem ficar juntos no mesmo rosto; dois iguais, não. */
+  const deOculos = (f, i, r) => itens.some((x) => x.tipo === 'oculos' && !!x.fantasia === !!i.fantasia && x.foto === f && (!r || x.rosto === r));
+  const guardar = (x) => { if (itens.length < 20) x.fantasia ? itens.unshift(x) : itens.push(x); };
   async function vestirOculos() {
-    const aviso = (s) => { $('aviso-oculos').textContent = s; };
     for (const i of itens.filter((x) => x.tipo === 'oculos' && !x.foto)) {
-      const f = escolhida && !deOculos(escolhida) ? escolhida : fotos.find((x) => !deOculos(x)) || escolhida || fotos[0]; if (!f) return;
-      const primeiro = !deOculos(f); i.foto = f; mudou(); if (!i.auto) continue;
+      if (!itens.includes(i)) continue;
+      const aviso = (s) => { $(i.fantasia ? 'aviso-fantasia' : 'aviso-oculos').textContent = s; }, oque = i.fantasia ? 'a fantasia' : 'os óculos';
+      const f = escolhida && !deOculos(escolhida, i) ? escolhida : fotos.find((x) => !deOculos(x, i)) || escolhida || fotos[0]; if (!f) return;
+      const primeiro = !deOculos(f, i); i.foto = f; i.procurando = !!i.fantasia && i.auto; mudou(); if (!i.auto) continue;
       aviso('Procurando o rosto…'); await new Promise((r) => setTimeout(r, 60));
       if (f.quadros) {
         const meus = f.quadros; let trilhas = []; try { if (f.seguido !== meus) { f.trilhas = await recorte.seguir(meus, (v) => { if (f.quadros === meus) { const s = `Seguindo o rosto… ${Math.round(v * 100)}%`; aviso(s); if (!f.cortando) $('aviso-trecho').textContent = s; } }); f.seguido = meus; } trilhas = f.trilhas; } catch { /* sem o modelo, a pessoa arrasta */ }
         if (!f.cortando) $('aviso-trecho').textContent = '';
         /* O trecho foi cortado de novo no meio da busca: a nova busca cuida disso. */
         if (f.quadros !== meus || !itens.includes(i)) continue;
-        const usadas = new Set(itens.map((x) => x.trilha)), livres = trilhas.filter((t) => !usadas.has(t)), veste = (x, t) => Object.assign(x, { trilha: t, rosto: t.find(Boolean) });
-        if (livres[0]) { veste(i, livres[0]); if (primeiro) for (const t of livres.slice(1)) if (itens.length < 20) itens.push(veste({ ...i, auto: true }, t)); }
-        aviso(livres[0] ? 'Os óculos seguem o rosto. Se precisar, arraste para acertar: vale para o vídeo todo.' : 'Não vi um rosto no vídeo. Arraste os óculos: eles ficam parados onde você deixar.'); mudou(); continue;
+        i.procurando = false; const usadas = new Set(itens.filter((x) => !!x.fantasia === !!i.fantasia).map((x) => x.trilha)), livres = trilhas.filter((t) => !usadas.has(t)), veste = (x, t) => Object.assign(x, { trilha: t, rosto: t.find(Boolean) });
+        if (livres[0]) { veste(i, livres[0]); if (primeiro) for (const t of livres.slice(1)) guardar(veste({ ...i, auto: true }, t)); }
+        aviso(livres[0] ? `Pronto: ${oque} ${i.fantasia ? 'segue' : 'seguem'} o rosto. Se precisar, arraste para acertar: vale para o vídeo todo.` : `Não vi um rosto no vídeo. Arraste ${oque}: vai ficar parado onde você deixar.`); mudou(); continue;
       }
       try { f.rostos ||= await recorte.rostos(f.img); } catch { /* sem o modelo, a pessoa arrasta */ }
       if (!itens.includes(i)) continue;
-      const l = (f.rostos || []).filter((r) => !deOculos(f, r)); i.rosto = l[0];
+      i.procurando = false; const l = (f.rostos || []).filter((r) => !deOculos(f, i, r)); i.rosto = l[0];
       /* Na primeira vez, um par para cada rosto. */
-      if (primeiro) for (const r of l.slice(1)) if (itens.length < 20) itens.push({ ...i, rosto: r, auto: true });
-      aviso(l[0] && !l[0].chute ? 'Se precisar, arraste os óculos até os olhos.' : 'Não vi o rosto direito. Arraste os óculos até os olhos.'); mudou();
+      if (primeiro) for (const r of l.slice(1)) guardar({ ...i, rosto: r, auto: true });
+      aviso(l[0] && !l[0].chute ? i.fantasia ? 'Para trocar só a de uma pessoa, toque nela na imagem e escolha outra. Dá para arrastar também.' : 'Se precisar, arraste os óculos até os olhos.' : `Não vi o rosto direito. Arraste ${oque} até ${i.fantasia ? 'a cabeça' : 'os olhos'}.`); mudou();
     }
   }
+  /* ---------- fantasias: usam o mesmo encaixe dos óculos ---------- */
+  const NOMES_FANTASIA = Object.keys(Panthera.fantasias.NOMES), fantasiados = () => itens.filter((i) => i.fantasia);
+  function vestirFantasia(nome) {
+    /* Com uma pessoa marcada, muda só a dela; sem ninguém marcado, muda todas. O mesmo botão de novo tira. */
+    const um = marcado?.fantasia ? marcado : null, l = um ? [um] : fantasiados();
+    if (l.length && l.every((i) => i.fantasia === nome)) { itens = itens.filter((i) => !l.includes(i)); $('aviso-fantasia').textContent = ''; mudou(); return; }
+    for (const i of l) i.fantasia = nome;
+    if (!um) { const falta = fotos.length ? fotos.filter((f) => !itens.some((i) => i.fantasia && i.foto === f)).length : l.length ? 0 : 1; for (let k = 0; k < falta; k++) guardar({ tipo: 'oculos', fantasia: nome, texto: '', cor: '#ff1fa8', mov: 'parado', auto: true, x: .5, y: .42, tam: 1, giro: 0 }); if (!fotos.length) $('aviso-fantasia').textContent = 'Agora coloque uma foto ou um vídeo com alguém.'; }
+    lapis(false); return vestirOculos();
+  }
+  function marcarFantasias() { const l = marcado?.fantasia ? [marcado] : fantasiados(); for (const b of $('fantasias').children) b.setAttribute('aria-pressed', !!l.length && l.some((i) => i.fantasia === b.dataset.fantasia)); $('fantasia-acoes').hidden = !fantasiados().length; }
+  $('fantasias').append(...NOMES_FANTASIA.map((k) => { const b = novo('button', Panthera.fantasias.NOMES[k]); b.type = 'button'; b.dataset.fantasia = k; b.onclick = () => vestirFantasia(k); return b; }));
+  $('fantasia-sortear').onclick = () => { const antes = fantasiados().map((i) => i.fantasia), l = NOMES_FANTASIA.map((k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); if (l[0] === antes[0]) l.push(l.shift()); fantasiados().forEach((i, k) => { i.fantasia = l[k % l.length]; }); mudou(); };
+  $('fantasia-tirar').onclick = () => { itens = itens.filter((i) => !i.fantasia); $('aviso-fantasia').textContent = ''; mudou(); };
   { const b = novo('button', '😎 Óculos deal with it'); b.type = 'button'; b.onclick = () => { porItem({ tipo: 'oculos', texto: '', cor: '#0b0a0c', mov: 'cair', auto: true, x: .5, y: .42 }); vestirOculos(); }; $('selos').prepend(b); }
   $('figuras').append(...enfeites.FIGURAS.map((texto) => { const b = novo('button', texto); b.type = 'button'; b.setAttribute('aria-label', 'Figurinha ' + texto); b.onclick = () => porItem({ tipo: 'figura', texto, mov: 'balancar' }); return b; }));
   $('figurinha').onchange = async (e) => {

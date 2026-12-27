@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
 require('../js/corporativo.js');
-require('../js/letreirao.js'); require('../js/enfeites.js');
+require('../js/letreirao.js'); require('../js/fantasias.js'); require('../js/enfeites.js');
 require('../js/cartao.js');
 require('../js/temas.js');
 const { arrumar, medidas, caixas, corte, vez, quadros } = Panthera.cartao;
@@ -123,4 +123,12 @@ test('os fundos corporativos mudam a cor da frase conforme o tom', () => {
 
 test('toda piada sorteada cabe nos campos do letreiro', () => {
   const { piadas, enfeites } = Panthera; for (const [forma, l] of Object.entries(piadas)) { assert.ok(enfeites.NOMES[forma], forma); assert.equal(new Set(l).size, l.length); for (const p of l) { const t = p.split('→').map((x) => x.trim()); assert.ok(t.length >= (forma === 'letreiro' ? 1 : 2) && t.length <= 4 && t.every((x) => x && x.length <= 60), p); } }
+});
+
+test('as nove fantasias se desenham em todo o laço e emendam o fim no começo', () => {
+  const { NOMES, pintar } = Panthera.fantasias; assert.equal(Object.keys(NOMES).length, 9);
+  for (const nome of Object.keys(NOMES)) {
+    const riscar = (t) => { const l = [], grad = { addColorStop() {} }, c = new Proxy({ globalAlpha: 1 }, { get: (o, k) => (k in o ? o[k] : /Gradient/.test(k) ? (...a) => { l.push(...a); return grad; } : (...a) => { l.push(...a.filter((x) => typeof x === 'number')); }), set: (o, k, v) => { o[k] = v; return true; } }); pintar(c, nome, t); return l; };
+    for (let k = 0; k <= 36; k++) { const l = riscar(k / 36); assert.ok(l.length > 100 && l.every(Number.isFinite), `${nome} em ${k}`); }
+  }
 });

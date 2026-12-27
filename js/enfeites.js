@@ -37,11 +37,13 @@
     ['admin → 123456 → ACESSO LIBERADO, SOCORRO', 'senha', '#19e36b', 'parado', '', '🔑 Tela de senha'],
     ['Não sou um robô → Só movido a café', 'robo', '#12a150', 'parado', '', '🤖 Não sou um robô'],
     ['Parabéns! Você ganhou um celular → Clique aqui → GOLPE', 'golpe', '#e0162b', 'parado', '', '🎣 Olha o golpe'],
+    ['Chefe → Deu tudo certo no deploy? → Defina certo → Tô ligando 📞', 'conversa', '#1f8a5c', 'parado', '', '💬 Conversa'],
+    ['Conquista desbloqueada → Sobreviveu ao plantão → +100', 'conquista', '#e8a51c', 'parado', '', '🏆 Conquista'],
     ['Seu texto', 'texto', '#ffffff', 'parado', '', '✍️ Texto solto'],
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
-  const NOMES = { texto: 'Texto solto', pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro', erro: 'Janela de erro', telaazul: 'Tela azul', atualiza: 'Atualizando', copiando: 'Copiando arquivos', boot: 'Inicialização', pinguim: 'Pinguim do Linux', resgate: 'Resgate de arquivos', senha: 'Tela de senha', robo: 'Não sou um robô', golpe: 'Olha o golpe' };
+  const NOMES = { texto: 'Texto solto', conversa: 'Conversa de mensagens', conquista: 'Conquista de videogame', pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro', erro: 'Janela de erro', telaazul: 'Tela azul', atualiza: 'Atualizando', copiando: 'Copiando arquivos', boot: 'Inicialização', pinguim: 'Pinguim do Linux', resgate: 'Resgate de arquivos', senha: 'Tela de senha', robo: 'Não sou um robô', golpe: 'Olha o golpe' };
   /* Formas que ocupam a imagem de ponta a ponta. */
   const LARGOS = ['jornal', 'plantao', 'tempo', 'quiz', 'votacao', 'vendas', 'camera', 'letreiro', 'boot'];
   const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', pinguins: 'Marcha dos pinguins 🐧', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
@@ -303,7 +305,7 @@
       });
     }
   };
-  Object.assign(FORMAS, P.ciber?.FORMAS);
+  Object.assign(FORMAS, P.ciber?.FORMAS, P.social?.FORMAS);
   FORMAS.letreiro = { medir: (c, i) => P.letreirao.medirMorro(i.texto, i.larg || TV), pintar: (c, i, m, t, inteiro) => P.letreirao.pintarMorro(c, i, m, t, inteiro) };
   /* ---------- óculos "deal with it": 28 por 5 quadradinhos ---------- */
   const PONTO = 14, OCULOS = { w: 28 * PONTO, h: 5 * PONTO };
@@ -340,7 +342,10 @@
     c.restore();
   }
   function tocou(c, i, L, A, x, y) { const p = lugar(c, i, L, A), dx = x - p.x, dy = y - p.y, u = (dx * cos(p.q) + dy * sin(p.q)) / p.s, v = (dy * cos(p.q) - dx * sin(p.q)) / p.s; return abs(u) <= p.m.w / 2 && abs(v) <= p.m.h / 2; }
-  function marcar(c, i, L, A) { const p = lugar(c, i, L, A); c.save(); c.translate(p.x, p.y); c.rotate(p.q); c.setLineDash([14, 10]); c.lineWidth = 4; c.strokeStyle = '#ffffff'; c.shadowColor = '#000'; c.shadowBlur = 6; c.strokeRect(-p.m.w * p.s / 2 - 8, -p.m.h * p.s / 2 - 8, p.m.w * p.s + 16, p.m.h * p.s + 16); c.restore(); }
+  function marcar(c, i, L, A, k = 2) { const p = lugar(c, i, L, A); c.save(); c.translate(p.x, p.y); c.rotate(p.q); c.setLineDash([14, 10]); c.lineWidth = 4; c.strokeStyle = '#ffffff'; c.shadowColor = '#000'; c.shadowBlur = 6; c.strokeRect(-p.m.w * p.s / 2 - 8, -p.m.h * p.s / 2 - 8, p.m.w * p.s + 16, p.m.h * p.s + 16); c.restore();
+    const h = puxador(c, i, L, A); c.save(); c.translate(h.x, h.y); c.scale(k / 2, k / 2); c.translate(-h.x, -h.y); c.shadowColor = '#000'; c.shadowBlur = 8; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(h.x, h.y, 24, 0, TAU); c.fill(); c.shadowBlur = 0; c.strokeStyle = '#c4107c'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); for (const l of [-1, 1]) { c.moveTo(h.x + 2 * l, h.y + 2 * l); c.lineTo(h.x + 11 * l, h.y + 11 * l); c.moveTo(h.x + 11 * l, h.y + 3 * l); c.lineTo(h.x + 11 * l, h.y + 11 * l); c.lineTo(h.x + 3 * l, h.y + 11 * l); } c.stroke(); c.restore(); }
+  /* A bolinha que muda o tamanho fica no canto de baixo do item, sem sair do cartão. */
+  function puxador(c, i, L, A) { const p = lugar(c, i, L, A), u = p.m.w * p.s / 2 + 8, v = p.m.h * p.s / 2 + 8, lim = (n, total) => min(total - 30, max(30, n)); return { x: lim(p.x + u * cos(p.q) - v * sin(p.q), L), y: lim(p.y + u * sin(p.q) + v * cos(p.q), A), cx: p.x, cy: p.y }; }
 
   /* ---------- pincel: o traço se desenha, fica e some ---------- */
   function andar(pontos, passo) {
@@ -391,5 +396,5 @@
     l.forEach((p, i) => { const yy = (embaixo ? i - l.length + .5 : i + .5) * tam * 1.06; c.strokeText(p, 0, yy); c.fillText(p, 0, yy); }); c.restore();
   }
 
-  P.enfeites = { ESTILOS, LARGOS, encaixar, contar, diasAte, subida, OCULOS, POUSO, SAIDA, NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
+  P.enfeites = { puxador, ESTILOS, LARGOS, encaixar, contar, diasAte, subida, OCULOS, POUSO, SAIDA, NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

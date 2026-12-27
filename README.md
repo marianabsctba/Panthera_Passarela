@@ -24,6 +24,9 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Fantasias de rosto:** palhaço, festa, Papai Noel, pirata, gato, realeza, diabinho, anjo e bruxa. No clima dos filmes: escola de magia, vilão espacial, hacker, morcego, monstro do laboratório, vampiro, ciborgue, faroeste, dinossauro e rainha do gelo. Encaixam em cada rosto da foto, acompanham a pessoa no vídeo e podem ser sorteadas, uma para cada um.
 - **Imagem fora do centro:** arraste para qualquer lugar do cartão ou escolha uma das nove posições. O que está em cima dela vai junto.
 - **Texto em cima da imagem:** sete estilos de letra, com cor, tamanho, inclinação e movimento.
+- **Caretas:** olhão, bocão, cabeção, rosto derretendo, espelho de parque e outras, em foto ou acompanhando o rosto no vídeo.
+- **Conversa, conquista e carta colecionável:** mensagens que chegam uma a uma, aviso de videogame e carta com poderes.
+- **Desfazer e refazer:** pelos botões da prévia ou com Ctrl+Z e Ctrl+Y.
 - **Computador animado:** molduras de janela Linux, Windows retrô e Mac com doca, marcha de pinguins, janela de erro que se multiplica, tela azul, atualização que para nos 99%, cópia de arquivos, inicialização, resgate, senha, "não sou um robô" e aviso de golpe.
 - **Pacote ciber:** chuva Matrix atrás da pessoa ou na frente da foto, glitch, varredura, alerta de SOC, terminal que digita, frase que se decifra e crachá balançando com nome e cargo.
 - **Óculos "deal with it":** descem do alto e param nos olhos, um par para cada rosto, na inclinação da cabeça. A página encontra os rostos sozinha, e dá para arrastar. Em vídeo e GIF, eles seguem o rosto quadro a quadro e somem quando a pessoa sai de cena.

@@ -124,3 +124,10 @@ footer { border-top: 1px solid var(--linha); padding-block: 28px 40px; font-size
 .grade button { height: 30px; padding: 0; background: var(--caixa); border: 1px solid var(--linha); border-radius: 7px; }
 .grade button[aria-pressed=true] { background: var(--rosa); border-color: var(--rosa); }
 #escrever { margin-bottom: 14px; }
+.barra { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.barra p { margin: 0; min-width: 0; }
+.barra button { flex: none; width: 40px; height: 36px; padding: 0; font-size: 19px; background: var(--caixa); border: 1px solid var(--linha); border-radius: 10px; }
+.barra button:hover:not(:disabled) { border-color: var(--rosa); }
+.barra button:disabled { opacity: .35; cursor: default; }
+#carta-sortear { align-self: end; }
+#tema-largura { align-self: end; text-align: left; }

@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
 require('../js/corporativo.js');
-require('../js/ciber.js');
+require('../js/ciber.js'); require('../js/social.js'); require('../js/careta.js');
 require('../js/letreirao.js'); require('../js/fantasias.js'); require('../js/enfeites.js');
 require('../js/cartao.js');
 require('../js/temas.js');
@@ -152,6 +152,16 @@ test('o pacote ciber se desenha em todo o laço, até com texto vazio', () => {
     for (const s of ['registros', 'janelas', 'pinguins']) { const { c, l } = caderno(`${s} em ${t}`); LISTA[s][1](c, 1200, 900, t, cor); assert.ok(l.length > 10); }
     fila(caderno('fila').c, 1200, 900, t, cor);
   }
+});
+
+test('conversa, conquista e carta se desenham em todo o laço', () => {
+  const { FORMAS, carta, reflexo, poder, BARALHO } = Panthera.social, cor = Panthera.cenas.tons('#e8a51c'), b = { x: 80, y: 160, l: 700, a: 500 };
+  for (let k = 0; k <= 200; k++) { const t = k / 200; for (const [f, d] of Object.entries(FORMAS)) for (const texto of ['A → B → C → D', '', ' → ', 'x'.repeat(90)]) { const { c } = caderno(`${f} em ${t}`), i = { texto, forma: f, cor: '#ff2d3f' }; d.pintar(c, i, d.medir(c, i), t); } for (const l of [700, 160]) { const { c } = caderno(`carta em ${t}`); carta(c, { ...b, l }, 54, 64, l + 52, 846, t, cor, { poder2: '', frase: k % 2 ? '' : 'Oi' }); reflexo(c, 54, 64, l + 52, 846, t); } }
+  assert.deepEqual(poder('Café 99'), { nome: 'Café', valor: 99 }); assert.deepEqual(poder('Sem número'), { nome: 'Sem número', valor: null }); for (const p of BARALHO.poder) assert.ok(poder(p).valor !== null, p);
+});
+
+test('a careta pulsa sem sumir e volta ao começo', () => {
+  const { pulso, NOMES } = Panthera.careta; assert.equal(pulso(0), 1); assert.ok(Math.abs(pulso(1) - 1) < 1e-9); for (let k = 0; k <= 36; k++) assert.ok(pulso(k / 36) > .3 && pulso(k / 36) <= 1); assert.equal(new Set(Object.values(NOMES).map((x) => x[1])).size, Object.keys(NOMES).length);
 });
 
 test('as fantasias se desenham em todo o laço e emendam o fim no começo', () => {

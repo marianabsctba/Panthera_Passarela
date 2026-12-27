@@ -9,7 +9,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#070506">
 <link rel="icon" href="img/icone.png">
-<link rel="stylesheet" href="css/estilo.css?v=cf70ad5b">
+<link rel="stylesheet" href="css/estilo.css?v=eb353fdd">
 </head>
 <body>
 <header class="topo"><img src="img/pantera.webp" alt="" width="44" height="42"><span>Panthera Passarela</span></header>
@@ -17,7 +17,7 @@
 <main>
   <div class="palco">
     <canvas id="previa" width="1080" height="1350" role="img" aria-label="Prévia do GIF"></canvas>
-    <p class="fraco miudo" id="ajuda"></p>
+    <div class="barra"><button type="button" id="voltar" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>↩</button><p class="fraco miudo" id="ajuda"></p><button type="button" id="avancar" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled>↪</button></div>
   </div>
 
   <div class="mesa">
@@ -66,7 +66,7 @@
     <section>
       <h2>Temas prontos</h2>
       <div id="temas"></div>
-      <div class="campos" id="tema-campos" hidden><label><span id="tema-nome-1">Nome</span> <input id="tema-texto-1" maxlength="60" autocomplete="off"></label><label><span id="tema-nome-2">Cargo</span> <input id="tema-texto-2" maxlength="60" autocomplete="off"></label><label><span id="tema-nome-3"></span> <input id="tema-texto-3" maxlength="60" autocomplete="off"></label><label><span id="tema-nome-4"></span> <input id="tema-texto-4" maxlength="60" autocomplete="off"></label><button type="button" id="sortear">🎲 Sortear outra piada</button></div>
+      <div class="campos" id="tema-campos" hidden><label><span id="tema-nome-1">Nome</span> <input id="tema-texto-1" maxlength="60" autocomplete="off"></label><label><span id="tema-nome-2">Cargo</span> <input id="tema-texto-2" maxlength="60" autocomplete="off"></label><label><span id="tema-nome-3"></span> <input id="tema-texto-3" maxlength="60" autocomplete="off"></label><label><span id="tema-nome-4"></span> <input id="tema-texto-4" maxlength="60" autocomplete="off"></label><label>Tamanho do quadro <input type="range" id="tema-tam" min="0.1" max="3" step="0.05"></label><button type="button" class="discreto" id="tema-largura">Na largura da imagem</button><button type="button" id="sortear">🎲 Sortear outra piada</button></div>
     </section>
 
     <section>
@@ -75,6 +75,14 @@
       <div id="fantasias" role="group" aria-label="Fantasias de rosto"></div>
       <p class="aviso" id="aviso-fantasia" role="status" aria-live="polite"></p>
       <div class="acoes" id="fantasia-acoes" hidden><button type="button" class="discreto" id="fantasia-sortear">🎲 Sortear para cada pessoa</button><button type="button" class="discreto" id="fantasia-tirar">Tirar as fantasias</button></div>
+    </section>
+
+    <section>
+      <h2>Caretas</h2>
+      <p class="fraco miudo">Deforma o rosto de cada pessoa, ou a imagem inteira, e fica se mexendo. No vídeo, acompanha o rosto.</p>
+      <div class="fichas" id="caretas" role="group" aria-label="Caretas"></div>
+      <p class="aviso" id="aviso-careta" role="status" aria-live="polite"></p>
+      <div class="campos um" id="forca-caixa" hidden><label>Exagero <input type="range" id="forca" min="0.25" max="1.25" step="0.05" value="1"></label></div>
     </section>
 
     <section>
@@ -110,6 +118,15 @@
         <label>Nome no crachá <input id="cracha-nome" maxlength="30" autocomplete="off" placeholder="Seu nome"></label>
         <label>Cargo <input id="cracha-cargo" maxlength="40" autocomplete="off" placeholder="Segurança da informação"></label>
         <label>Empresa <input id="cracha-empresa" maxlength="26" autocomplete="off" placeholder="PANTHERA SEC"></label>
+      </div>
+      <div class="campos" id="dados-carta" hidden>
+        <label>Nome na carta <input id="carta-nome" maxlength="30" autocomplete="off" placeholder="A Lenda do SOC"></label>
+        <label>Raridade <input id="carta-raridade" maxlength="22" autocomplete="off" placeholder="Lendária"></label>
+        <label>Poder 1, com número <input id="carta-poder1" maxlength="34" autocomplete="off" placeholder="Café 99"></label>
+        <label>Poder 2 <input id="carta-poder2" maxlength="34" autocomplete="off" placeholder="Paciência 3"></label>
+        <label>Poder 3 <input id="carta-poder3" maxlength="34" autocomplete="off" placeholder="Leitura de logs 87"></label>
+        <label>Frase da carta <input id="carta-frase" maxlength="70" autocomplete="off" placeholder="Já viu coisas que o firewall não acreditaria."></label>
+        <button type="button" class="abrir" id="carta-sortear">🎲 Sortear poderes</button>
       </div>
       <div class="campos" id="dados-evento" hidden>
         <label>Nome do evento <input id="evento-nome" maxlength="60" autocomplete="off" placeholder="Nome do evento"></label>
@@ -149,7 +166,7 @@
           <label>Lado a lado <input type="range" id="item-x" min="0" max="1" step="0.01"></label>
           <label>Altura <input type="range" id="item-y" min="0" max="1" step="0.01"></label>
         </div>
-        <div class="acoes"><button type="button" class="discreto" id="item-remover">Remover</button><button type="button" class="discreto" id="item-pronto">Pronto</button></div>
+        <div class="acoes"><button type="button" class="discreto" id="item-largura">Na largura da imagem</button><button type="button" class="discreto" id="item-remover">Remover</button><button type="button" class="discreto" id="item-pronto">Pronto</button></div>
       </div>
       <div class="fichas" id="selos" role="group" aria-label="Selos"></div>
       <div class="figuras" id="figuras" role="group" aria-label="Figurinhas"></div>
@@ -193,18 +210,20 @@
 <script src="js/cenas.js?v=1f40efbb"></script>
 <script src="js/corporativo.js?v=40137414"></script>
 <script src="js/ciber.js?v=6fb620b1"></script>
+<script src="js/social.js?v=66be2349"></script>
+<script src="js/careta.js?v=ca8b8474"></script>
 <script src="js/natureza.js?v=83b29eb2"></script>
 <script src="js/letreirao.js?v=91e4a2ce"></script>
 <script src="js/fantasias.js?v=faeef61b"></script>
-<script src="js/enfeites.js?v=c71fe7e2"></script>
-<script src="js/cartao.js?v=87b77571"></script>
-<script src="js/temas.js?v=a32e992d"></script>
+<script src="js/enfeites.js?v=cad102ef"></script>
+<script src="js/cartao.js?v=31d3da32"></script>
+<script src="js/temas.js?v=0c842a7b"></script>
 <script src="js/gif.js?v=1542ceda"></script>
 <script src="js/filme.js?v=fe018686"></script>
 <script src="js/destinos.js?v=8c9d928f"></script>
 <script src="js/mp4.js?v=a31cca94"></script>
 <script src="js/video.js?v=1743f8e3"></script>
 <script src="js/recorte.js?v=5e880b97"></script>
-<script src="js/app.js?v=fc3b3417"></script>
+<script src="js/app.js?v=aa3bc3bc"></script>
 </body>
 </html>

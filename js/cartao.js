@@ -9,7 +9,7 @@
   /* [nome, espessura, sobra dos lados, sobra em cima, sobra embaixo] */
   const BORDAS = {
     metal: ['Metálica', 9], branca: ['Branca', 14], fina: ['Linha fina', 5], neon: ['Neon piscando', 9], pisca: ['Pisca-pisca', 8], polaroid: ['Polaroid', 24, 16, 16, 86], filme: ['Filme de cinema', 14, 6, 44, 44],
-    tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], evento: ['Cartão de evento', 20, 16, 20, 300], celular: ['Celular', 20, 12, 12, 12], linux: ['Janela Linux', 14, 8, 62, 76], windows: ['Janela Windows retrô', 14, 8, 66, 80], mac: ['Janela Mac com doca', 14, 8, 62, 122], nenhuma: ['Sem moldura', 0]
+    tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], evento: ['Cartão de evento', 20, 16, 20, 300], carta: ['Carta colecionável', 26, 22, 96, 300], celular: ['Celular', 20, 12, 12, 12], linux: ['Janela Linux', 14, 8, 62, 76], windows: ['Janela Windows retrô', 14, 8, 66, 80], mac: ['Janela Mac com doca', 14, 8, 62, 122], nenhuma: ['Sem moldura', 0]
   };
   const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', glitch: 'Glitch hacker', varredura: 'Varredura de segurança', verde: 'Visão Matrix', tres: '3D com profundidade', barras: '3D saindo das barras', dramatico: 'Zoom dramático', tantan: 'Zoom dramático com TAN TAN TAAAN', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
   const LETRAS = { brilho: 'Brilho', maquina: 'Letra por letra', pular: 'Pulando', onda: 'Em onda', neon: 'Neon piscando', arcoiris: 'Arco-íris', glitch: 'Glitch hacker', decifrar: 'Decifrando', placa: 'Letras gigantes no morro' };
@@ -90,7 +90,7 @@
   function contorno(c, e, b, folga) {
     c.beginPath();
     if (redonda(e)) c.arc(b.x + b.l / 2, b.y + b.a / 2, b.l / 2 + folga, 0, TAU);
-    else c.roundRect(b.x - folga, b.y - folga, b.l + folga * 2, b.a + folga * 2, (/^(polaroid|filme|linux|windows|mac)$/.test(e.borda) ? 4 : Math.min(36, b.l * .08, b.a * .08)) + folga);
+    else c.roundRect(b.x - folga, b.y - folga, b.l + folga * 2, b.a + folga * 2, (/^(polaroid|filme|carta|linux|windows|mac)$/.test(e.borda) ? 4 : Math.min(36, b.l * .08, b.a * .08)) + folga);
   }
   /* Pontos espaçados por igual em volta da foto, para as lâmpadas. */
   function volteio(e, b, folga, passo) {
@@ -169,9 +169,10 @@
     const { x: sx, c: sc, b: sb } = sobra(e);
     c.save();
     if (sx) {
-      const x = b.x - borda, y = b.y - borda - (sc > 40 ? sc - borda : 0), l = b.l + borda * 2, topo = b.y - y, base = { polaroid: 92, filme: 44, tv: 74, celular: 20, cracha: 196, evento: 300, linux: 72, windows: 76, mac: 118 }[e.borda], a = topo + b.a + base;
+      const x = b.x - borda, y = b.y - borda - (sc > 40 ? sc - borda : 0), l = b.l + borda * 2, topo = b.y - y, base = { polaroid: 92, filme: 44, tv: 74, celular: 20, cracha: 196, evento: 300, carta: 300, linux: 72, windows: 76, mac: 118 }[e.borda], a = topo + b.a + base;
       c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 34; c.shadowOffsetY = 8;
       if (/^(linux|windows|mac)$/.test(e.borda)) P.ciber.janela(c, e.borda, b, x, y, l, a, t, cor, e.inteiro);
+      if (e.borda === 'carta') P.social.carta(c, b, x, y, l, a, t, cor, e.carta, e.inteiro);
       if (e.borda === 'cracha') cracha(c, e, b, x, y, l, a, t);
       if (e.borda === 'evento') ingresso(c, e, b, x, y, l, a, t);
       if (e.borda === 'polaroid') caixote(c, x, y, l, a, 8, '#fbf8f4');
@@ -308,10 +309,17 @@
   }
   /* A pessoa sem fundo neste instante; null quando ela não está no quadro. */
   function pessoa(e, f, tz) { if (!f.quadros) return salta(f) ? solto(e, f, { x: 0, y: 0, l: 1, a: 1 }).img : f.corte.solta; const s = f.corte.soltas[indice(e, f, tz)]; return s && f.fundo === 'figurinha' ? contornar(s, f.corte.onde) : s; }
+  /* Deforma a imagem antes de desenhar. Enquanto o rosto é procurado, ela aparece normal; se não houver rosto, a careta vai para o meio. */
+  function careta(e, f, img, tz, desenhar) {
+    let l = e.careta && P.careta ? (f.quadros ? f.seguido === f.quadros && f.trilhas : f.rostos) : null; if (e.careta && P.careta && !P.careta.NOMES[e.careta][2]) l = [];
+    if (l) img = P.careta.pintar(img, e.careta, !l.length ? [P.careta.PADRAO] : f.quadros ? l.map((x) => x[indice(e, f, tz)]) : l, volta(tz), e.forca, e.inteiro);
+    /* A tela da careta é sempre a mesma: o glitch não pode reaproveitar a anterior. */
+    if (l) canais.delete(img); desenhar(img, img.width / f.img.width);
+  }
   /* A pessoa pisa na base da moldura e a cabeça passa da borda de cima. */
   function pular(c, e, f, b, t, tz) {
     const { s, x, y, larg, alt } = solto(e, f, b), img = pessoa(e, f, tz); if (!img) return;
-    c.save(); c.beginPath(); c.rect(b.x - 400, b.y - 2000, b.l + 800, 2000 + b.a); c.clip(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 22; c.imageSmoothingQuality = 'high'; lente(c, e, f, b, tz); if (eh3d(e, f)) passo(c, e, f, b, t, tz); foto(c, e, t, img, 0, 0, img.width, img.height, x, y, larg * s, alt * s, !!f.quadros); c.restore();
+    c.save(); c.beginPath(); c.rect(b.x - 400, b.y - 2000, b.l + 800, 2000 + b.a); c.clip(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 22; c.imageSmoothingQuality = 'high'; lente(c, e, f, b, tz); if (eh3d(e, f)) passo(c, e, f, b, t, tz); careta(e, f, img, tz, (img) => foto(c, e, t, img, 0, 0, img.width, img.height, x, y, larg * s, alt * s, !!f.quadros || !!e.careta)); c.restore();
   }
   let cenario;
   function quadro(c, e, f, b, t, tz = t) {
@@ -323,7 +331,7 @@
     if (BORDAS[e.borda][1]) { c.fillStyle = cor.escuro; c.fillRect(b.x, b.y, b.l, b.a); }
     const semFundo = f?.corte && f.fundo !== 'original'; if (semFundo) c.drawImage(cenario, 0, 0);
     if (f) {
-      const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * lento(t) } : f, b); c.imageSmoothingQuality = 'high'; c.save(); lente(c, e, f, b, tz); if (eh3d(e, f)) dentro(c, e, f, b, t, tz); else if (!salta(f)) { const img = semFundo ? pessoa(e, f, tz) : imagem(e, f, tz), r = img ? img.width / f.img.width : 1; if (img) foto(c, e, t, img, k.sobraX * f.fx * r, k.sobraY * f.fy * r, k.l * r, k.a * r, b.x, b.y, b.l, b.a, !!f.quadros); } c.restore();
+      const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * lento(t) } : f, b); c.imageSmoothingQuality = 'high'; c.save(); lente(c, e, f, b, tz); if (eh3d(e, f)) dentro(c, e, f, b, t, tz); else if (!salta(f)) { const img = semFundo ? pessoa(e, f, tz) : imagem(e, f, tz), r = img ? img.width / f.img.width : 1; if (img) careta(e, f, img, tz, (img, r) => foto(c, e, t, img, k.sobraX * f.fx * r, k.sobraY * f.fy * r, k.l * r, k.a * r, b.x, b.y, b.l, b.a, !!f.quadros || !!e.careta)); } c.restore();
       if (ehDrama(e)) { const g = c.createRadialGradient(mx, my, Math.min(b.l, b.a) * .3, mx, my, Math.hypot(b.l, b.a) / 2); g.addColorStop(0, '#00000000'); g.addColorStop(1, '#000000'); c.save(); c.globalAlpha *= Math.min(.7, (tranco(tz) - 1) * .55); c.fillStyle = g; c.fillRect(b.x, b.y, b.l, b.a); c.restore(); }
       if (e.efeito === 'verde') { c.save(); c.globalCompositeOperation = 'color'; c.fillStyle = cor.base; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'multiply'; c.fillStyle = cor.claro; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < b.a; y += 7) c.fillRect(b.x, b.y + y, b.l, 3); c.restore(); }
       if (e.efeito === 'varredura') { c.save(); linhaDeVarredura(c, e, b, t); c.restore(); }
@@ -333,7 +341,7 @@
     if (e.borda === 'tv') { c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < b.a; y += 8) c.fillRect(b.x, b.y + y, b.l, 3); const y = b.y - 160 + (b.a + 160) * t, g = c.createLinearGradient(0, y, 0, y + 160); g.addColorStop(0, '#ffffff00'); g.addColorStop(.8, '#ffffff38'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(b.x, y, b.l, 160); }
     c.restore();
     if (e.borda === 'celular') caixote(c, mx - Math.min(70, b.l * .13), b.y + 14, Math.min(140, b.l * .26), 26, 13, '#0b0a0c');
-    if (porCima) moldura(c, e, b, t); if (eh3d(e, f) && e.efeito === 'barras') sair(c, e, f, b, t, tz); else if (salta(f)) pular(c, e, f, b, t, tz); c.restore();
+    if (porCima) moldura(c, e, b, t); if (eh3d(e, f) && e.efeito === 'barras') sair(c, e, f, b, t, tz); else if (salta(f)) pular(c, e, f, b, t, tz); if (e.borda === 'carta') P.social.reflexo(c, b.x - 26, b.y - 96, b.l + 52, b.a + 396, t); c.restore();
   }
 
   /* Na troca, a foto é pintada à parte e só depois fica translúcida, para a moldura não vazar por baixo. */

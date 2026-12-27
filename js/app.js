@@ -5,10 +5,11 @@
   const novo = (tag, texto) => { const e = document.createElement(tag); if (texto) e.textContent = texto; return e; };
 
   let fotos = [], escolhida = null, cor = cenas.tons('#ff1fa8'), cena = 'fitas', mistura = { cores: ['#ff9ccf', '#c9b0ff', '#a5e6f7'], mapa: cenas.mapaLiso(), enfeite: 'estrelinhas' }, modo = 'juntas', pedido = null, segurarAte = 0;
-  let itens = [], marcado = null, tracos = [], riscando = null, desenhando = false, temaAtual = null, firmeAte = 0;
+  let itens = [], marcado = null, tracos = [], riscando = null, desenhando = false, careta = '', corHex = '#ff1fa8', corLivre = false, temaAtual = null, firmeAte = 0;
   const VAGA = { img: { width: 4, height: 5 }, zoom: 1, fx: .5, fy: .5 };
   const estado = () => ({ fotos: [...fotos], cor, cena, mistura: { ...mistura, cores: [...mistura.cores] }, modo, formato: $('formato').value, recorte: $('recorte').value, borda: $('borda').value, tamanho: +$('tamanho').value, frase: $('frase').value.trim(),
     segundos: +$('segundos').value, efeito: $('efeito').value, chuva: $('chuva').value, letra: $('letra').value, rotulos: [$('rotulo-antes').value.trim(), $('rotulo-depois').value.trim()], memeCima: $('memeCima').value.trim(), memeBaixo: $('memeBaixo').value.trim(),
+    careta, forca: +$('forca').value, carta: Object.fromEntries(['nome', 'raridade', 'poder1', 'poder2', 'poder3', 'frase'].map((k) => [k, $('carta-' + k).value.trim() || $('carta-' + k).placeholder])),
     cracha: Object.fromEntries(['empresa', 'nome', 'cargo'].map((k) => [k, $('cracha-' + k).value.trim() || $('cracha-' + k).placeholder])),
     evento: Object.fromEntries(['nome', 'data', 'hora', 'local', 'papel'].map((k) => [k, $('evento-' + k).value.trim() || $('evento-' + k).placeholder])), itens: itens.map((i) => ({ ...i })), tracos: tracos.map((r) => ({ ...r, pontos: [...r.pontos] })) });
 
@@ -32,7 +33,7 @@
     /* Enquanto os óculos são ajustados, eles e a foto ficam parados. */
     if (marcado?.tipo === 'oculos' && agora < firmeAte) e = { ...e, efeito: /^(dramatico|tantan|zoom|tres|barras)$/.test(e.efeito) ? '' : e.efeito, itens: e.itens.map((i, k) => (itens[k] === marcado ? { ...i, firme: true } : i)) };
     if (fotos.length) cartao.pintar(contexto, instante(agora), e, fixa(agora)); else vazio(instante(agora), e);
-    const m = marcado && agoraEm(marcado, agora); if (m) enfeites.marcar(contexto, m, tela.width, tela.height);
+    const m = marcado && agoraEm(marcado, agora); if (m) enfeites.marcar(contexto, m, tela.width, tela.height, tela.width / (tela.clientWidth || tela.width));
   }
   /* Sem imagem, a moldura aparece com o convite dentro. */
   function vazio(t, base) {
@@ -43,25 +44,25 @@
   }
 
   function mudou() {
-    if (pedido) { pedido.abort(new DOMException('cancelado', 'AbortError')); pedido = null; botaoLivre(); }
+    const parou = !!pedido; if (pedido) { pedido.abort(new DOMException('cancelado', 'AbortError')); pedido = null; botaoLivre(); }
     /* Quem dividia a moldura estava no mesmo ponto: ao separar, cada foto volta para o lugar dela. */
     if ((modo === 'juntas') !== separadas) { separadas = modo === 'juntas'; for (const f of fotos) f.px = f.py = 0; }
     itens = itens.filter((i) => !i.foto || fotos.includes(i.foto)); if (!itens.includes(marcado)) marcado = null;
-    $('aviso-gif').textContent = ''; atual = estado(); if (acertarOculos()) atual = estado();
+    $('aviso-gif').textContent = parou ? 'O cartão mudou no meio do caminho, então parei. É só baixar de novo.' : ''; atual = estado(); if (acertarOculos()) atual = estado();
     const [L, A] = cartao.medidas(atual); if (tela.width !== L || tela.height !== A) { tela.width = L; tela.height = A; }
-    $('dados-cracha').hidden = atual.borda !== 'cracha'; $('dados-evento').hidden = atual.borda !== 'evento'; $('misturador').hidden = cena !== 'mistura'; $('modo').hidden = fotos.length < 2;
+    $('dados-cracha').hidden = atual.borda !== 'cracha'; $('dados-evento').hidden = atual.borda !== 'evento'; $('dados-carta').hidden = atual.borda !== 'carta'; $('misturador').hidden = cena !== 'mistura'; $('modo').hidden = fotos.length < 2;
     const par = cartao.duas(atual); $('rotulos').hidden = !par; $('ritmo').hidden = !cartao.uma(atual) && !par; $('ritmo-texto').textContent = `${atual.segundos.toLocaleString('pt-BR')} s (GIF de ${(cartao.quadros(atual) * cartao.ATRASO / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s)`;
     /* O estado leva cópias dos itens: depois do encaixe, é preciso copiar de novo. */
     if (encaixarItens()) atual = estado(); painelItem();
     for (const b of $('modo').children) b.setAttribute('aria-pressed', b.dataset.modo === modo);
-    ajustes();
+    ajustes(); lembrar();
   }
   function sobras(f) { const i = fotos.indexOf(f); return i < 0 ? null : cartao.corte(f, cartao.caixas(atual)[i]); }
   function ajustes() {
     const f = escolhida, i = fotos.indexOf(f); $('ajuste').hidden = !f;
     const soltas = fotos.some((x) => { const k = sobras(x); return cartao.salta(x) || k.sobraX > 1 || k.sobraY > 1; });
     tela.classList.toggle('vazia', !fotos.length); tela.classList.toggle('solta', !!fotos.length || !!itens.length); tela.classList.toggle('pincel', desenhando);
-    $('ajuda').textContent = modo === 'antes' && fotos.length === 1 ? 'Agora coloque a imagem do depois.' : modo === 'antes' && fotos.length > 2 ? 'O antes e depois usa as duas primeiras imagens.' : desenhando ? 'Desenhe aqui em cima com o mouse ou o dedo.' : itens.length ? 'Arraste a imagem, os textos e as figurinhas.' : fotos.length && arrasta === 'lugar' ? 'Arraste a imagem para mudar de lugar.' : soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
+    $('ajuda').textContent = modo === 'antes' && fotos.length === 1 ? 'Agora coloque a imagem do depois.' : modo === 'antes' && fotos.length > 2 ? 'O antes e depois usa as duas primeiras imagens.' : desenhando ? 'Desenhe aqui em cima com o mouse ou o dedo.' : marcado && !marcado.fantasia ? 'Puxe a bolinha para mudar o tamanho.' : itens.length ? 'Arraste a imagem, os textos e as figurinhas.' : fotos.length && arrasta === 'lugar' ? 'Arraste a imagem para mudar de lugar.' : soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
     $('baixar-png').disabled = !fotos.length; $('baixar-video').textContent = nomeVideo(); $('baixar-gif').textContent = nomeGif(); $('mandar').hidden = true; $('baixar-video').hidden = !video.tipo() || noZap();
     if (!f) return;
     $('antes').hidden = $('depois').hidden = fotos.length < 2; for (const b of $('arrastar').children) b.setAttribute('aria-pressed', b.dataset.arrasta === arrasta);
@@ -110,7 +111,7 @@
       const velhos = f.quadros, soltas = f.corte?.soltas.filter(Boolean) || [], fundo = f.fundo; Object.assign(f, { corte: null, fundo: 'original', img: m.quadros[0], quadros: m.quadros, inicio: m.inicio, duracao: m.duracao, mini: miniatura(m.quadros[0]), rostos: null }); aviso(''); f.cortando = null;
       /* O trecho mudou: um par de óculos e uma fantasia ficam e procuram os rostos de novo. */
       const ficam = [false, true].map((k) => itens.find((i) => i.tipo === 'oculos' && !!i.fantasia === k && i.foto === f && i.auto)); itens = itens.filter((i) => ficam.includes(i) || i.tipo !== 'oculos' || i.foto !== f || !i.auto); for (const i of ficam) if (i) Object.assign(i, { foto: null, trilha: null, rosto: null });
-      miniaturas(); mudou(); filme.fechar(velhos); filme.fechar(soltas); vestirOculos(); if (fundo !== 'original') trocarFundo(f, fundo);
+      miniaturas(); mudou(); filme.fechar(velhos); filme.fechar(soltas); vestirOculos(); acharCaretas(); esquecer(); if (fundo !== 'original') trocarFundo(f, fundo);
     } catch { aviso('Não consegui cortar este trecho.'); if (f.cortando === vez) f.cortando = null; }
   }
   $('som').onchange = () => { escolhida.mudo = !$('som').checked; mudou(); };
@@ -124,7 +125,7 @@
       try { const f = await abrir(a, (s) => { $('aviso').textContent = s; }); gifParado ||= semGif(a); if (fotos.length < MAXIMO) fotos.push(f); else { f.img.close(); sobrou = true; } escolhida ||= f; } catch (x) { if (x instanceof RangeError) cheios = true; else erros.push(a.name); }
     }
     $('aviso').textContent = [...queixa(erros, cheios), gifParado, sobrou ? `Cabem até ${MAXIMO} imagens.` : ''].filter(Boolean).join(' ');
-    miniaturas(); mudou(); recorteDoTema(); vestirOculos(); darProfundidade();
+    miniaturas(); mudou(); recorteDoTema(); vestirOculos(); acharCaretas(); darProfundidade();
   }
   $('arquivo').onchange = (e) => { receber([...e.target.files]); e.target.value = ''; };
   addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('sobre'); });
@@ -207,6 +208,10 @@
     if (e.button) return;
     const r = tela.getBoundingClientRect(), k = tela.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; tocouItem = false;
     if (desenhando) { riscando = { tipo: $('pincel').value, cor: $('pincel-cor').value, grosso: +$('pincel-grosso').value, pontos: [[x / tela.width, y / tela.height]] }; tracos.push(riscando); tela.setPointerCapture(e.pointerId); mudou(); return; }
+    if (marcado) {
+      /* A bolinha do canto muda o tamanho, medindo a distância até o centro do item. */
+      const i = agoraEm(marcado), h = i && enfeites.puxador(contexto, i, tela.width, tela.height); if (h && Math.hypot(x - h.x, y - h.y) < Math.max(30, 24 * k)) { if (marcado.trilha) pausa = instante(performance.now()); tocouItem = true; arrasto = { estica: marcado, cx: h.cx, cy: h.cy, d: Math.max(20, Math.hypot(x - h.cx, y - h.cy)), tam: i.tam }; tela.setPointerCapture(e.pointerId); return; }
+    }
     const hora = performance.now(), aVista = !cartao.uma(atual) ? null : fotos[fixa(hora) >= 0 ? fixa(hora) : cartao.vez(fotos.length, instante(hora)).i];
     const alvo = itens.findLast((i) => (!aVista || !i.foto || i.foto === aVista) && agoraEm(i, hora) && enfeites.tocou(contexto, agoraEm(i, hora), tela.width, tela.height, x, y));
     if (alvo) { const p = enfeites.lugar(contexto, agoraEm(alvo, hora), tela.width, tela.height); if (alvo.trilha) pausa = instante(hora); tocouItem = true; marcado = alvo; arrasto = { item: alvo, dx: p.x - x, dy: p.y - y }; tela.setPointerCapture(e.pointerId); mudou(); return; }
@@ -218,6 +223,7 @@
     escolher(fotos[i]); arrasto = { f: fotos[i], x: e.clientX, y: e.clientY, k, muda: arrasta === 'lugar' }; tela.setPointerCapture(e.pointerId);
   };
   tela.onpointermove = (e) => {
+    if (arrasto?.estica) { const r = tela.getBoundingClientRect(), k = tela.width / r.width; if (marcado === arrasto.estica) ajustarItem('tam', Math.min(3, Math.max(.1, arrasto.tam * Math.hypot((e.clientX - r.left) * k - arrasto.cx, (e.clientY - r.top) * k - arrasto.cy) / arrasto.d))); return; }
     if (riscando || arrasto?.item) {
       const r = tela.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
       if (riscando) { const [a, b] = riscando.pontos.at(-1); if (Math.hypot(x - a, y - b) > .004) riscando.pontos.push([x, y]); }
@@ -243,7 +249,7 @@
   /* ---------- controles ---------- */
   for (const [id, lista] of [['formato', cartao.FORMATOS], ['recorte', cartao.RECORTES], ['borda', cartao.BORDAS], ['efeito', cartao.EFEITOS], ['letra', cartao.LETRAS], ['chuva', enfeites.CHUVAS]]) { for (const [k, nome] of Object.entries(lista)) $(id).add(new Option([nome].flat()[0], k)); $(id).onchange = mudou; }
   $('efeito').onchange = () => { mudou(); darProfundidade(); };
-  for (const k of ['evento-nome', 'evento-data', 'evento-hora', 'evento-local', 'evento-papel', 'rotulo-antes', 'rotulo-depois', 'memeCima', 'memeBaixo', 'cracha-empresa', 'cracha-nome', 'cracha-cargo']) $(k).oninput = mudou;
+  for (const k of ['evento-nome', 'evento-data', 'evento-hora', 'evento-local', 'evento-papel', 'rotulo-antes', 'rotulo-depois', 'memeCima', 'memeBaixo', 'cracha-empresa', 'cracha-nome', 'cracha-cargo', 'carta-nome', 'carta-raridade', 'carta-poder1', 'carta-poder2', 'carta-poder3', 'carta-frase']) $(k).oninput = mudou;
   $('tamanho').oninput = () => { const v = +$('tamanho').value; $('tamanho').value = tamanhoDe; mudarTamanho(v); mudou(); };
   $('segundos').oninput = $('frase').oninput = $('escala').onchange = mudou;
   $('modo').append(...[['juntas', 'Todas juntas'], ['uma', 'Uma por vez'], ['antes', 'Antes e depois']].map(([k, nome]) => { const b = novo('button', nome); b.type = 'button'; b.dataset.modo = k; b.onclick = () => { modo = k; segurarAte = 0; mudou(); }; return b; }));
@@ -263,7 +269,7 @@
   }
   let espera;
   function trocarCor(hex, livre) {
-    cor = cenas.tons(hex);
+    cor = cenas.tons(hex); corHex = hex; corLivre = !!livre;
     for (const b of $('cores').querySelectorAll('button')) b.setAttribute('aria-pressed', !livre && b.dataset.cor === hex);
     $('cor-livre').parentElement.classList.toggle('marcada', !!livre);
     clearTimeout(espera); espera = setTimeout(pintarCenas, livre ? 120 : 0); mudou();
@@ -283,7 +289,7 @@
   /* Formas com mais de um texto, guardados com uma seta entre eles. */
   const DUPLAS = { terminal: ['Comando', 'Resposta do terminal'], contador: ['Número ou data', 'Legenda'], tarja: ['Linha de cima', 'Linha de baixo'],
     jornal: ['Manchete', 'Linha de baixo', 'Cidade', 'Temperatura'], plantao: ['Chamada', 'Manchete', 'Linha de baixo', 'Letreiro que corre'], placar: ['Time da casa', 'Gols da casa', 'Visitante', 'Gols do visitante'],
-    tempo: ['Lugar', 'Dia 1', 'Dia 2', 'Dia 3'], quiz: ['Pergunta', 'Opção A', 'Opção B', 'Opção C, a certa'], votacao: ['Pergunta', 'Opção 1', 'Opção 2', 'Votos da opção 1, em %'], vendas: ['Produto', 'De', 'Por', 'Chamada que corre'], camera: ['Câmera', 'Lugar'], legenda: ['Som ou clima', 'Fala'], letreiro: ['Letreiro', 'Segunda linha'],
+    tempo: ['Lugar', 'Dia 1', 'Dia 2', 'Dia 3'], quiz: ['Pergunta', 'Opção A', 'Opção B', 'Opção C, a certa'], votacao: ['Pergunta', 'Opção 1', 'Opção 2', 'Votos da opção 1, em %'], vendas: ['Produto', 'De', 'Por', 'Chamada que corre'], camera: ['Câmera', 'Lugar'], legenda: ['Som ou clima', 'Fala'], conversa: ['Nome do contato', 'Mensagem que chega', 'Sua resposta', 'Última mensagem'], conquista: ['Aviso', 'Conquista', 'Pontos'], letreiro: ['Letreiro', 'Segunda linha'],
     erro: ['Título', 'Mensagem', 'Botão'], telaazul: ['Mensagem', 'Depois da porcentagem', 'Código do erro'], atualiza: ['Texto antes da porcentagem', 'Linha de baixo'], copiando: ['Título', 'De', 'Para'], boot: ['Linha 1', 'Linha 2', 'Linha 3', 'Linha que falha'], pinguim: ['Fala', 'Segunda linha'], resgate: ['Aviso', 'Pedido', 'Depois do relógio'], senha: ['Usuário', 'Senha', 'Resultado'], robo: ['Frase', 'Aparece depois'], golpe: ['Mensagem', 'Botão', 'Carimbo'] };
   const separar = (texto) => texto.split('→').map((x) => x.trim()), unir = (l) => { l = l.map((x) => x.replaceAll('→', ' ').trim()); while (l.length > 1 && !l.at(-1)) l.pop(); return (l[0] || ' ') + l.slice(1).map((x) => ' → ' + x).join(''); };
   const CAIXAS = ['item-texto', 'item-resposta', 'item-texto-3', 'item-texto-4'];
@@ -292,7 +298,7 @@
     camposDoTema(); const i = marcado, solto = i?.forma === 'texto'; $('item').hidden = !i; if (!i) return;
     /* O painel do texto solto abre perto do botão de escrever. */
     const antesDe = solto ? $('escrever').nextElementSibling : $('selos'); if (antesDe !== $('item') && $('item').nextElementSibling !== antesDe) antesDe.before($('item'));
-    $('item-estilo-caixa').hidden = !solto; if (solto) $('item-estilo').value = i.estilo || 'limpo'; $('item-texto').maxLength = solto ? 140 : 60;
+    $('item-largura').hidden = !daLargura(i); $('item-estilo-caixa').hidden = !solto; if (solto) $('item-estilo').value = i.estilo || 'limpo'; $('item-texto').maxLength = solto ? 140 : 60;
     $('item-texto-caixa').hidden = i.tipo !== 'selo'; $('item-cor-caixa').hidden = i.tipo === 'figura' || i.tipo === 'midia' || !!i.fantasia; $('aviso-oculos').hidden = i.tipo !== 'oculos'; 
     const dupla = i.tipo === 'selo' && DUPLAS[i.forma], textos = dupla ? separar(i.texto) : [i.texto]; $('item-forma-caixa').hidden = i.tipo !== 'selo'; $('item-resposta-caixa').hidden = !dupla; $('aviso-contador').hidden = i.forma !== 'contador'; $('item-texto-nome').textContent = dupla ? dupla[0] : solto ? 'Seu texto' : 'Texto do selo'; if (dupla) $('item-resposta-nome').textContent = dupla[1]; $('item-mais-caixa').hidden = !(dupla && dupla[2]); for (const n of [3, 4]) $('item-nome-' + n).textContent = (dupla && dupla[n - 1]) || ''; if (i.forma) $('item-forma').value = i.forma;
     CAIXAS.forEach((k, n) => { if (document.activeElement !== $(k)) $(k).value = (textos[n] || '').trim(); });
@@ -319,6 +325,26 @@
   /* Óculos e fantasia podem ficar juntos no mesmo rosto; dois iguais, não. */
   const deOculos = (f, i, r) => itens.some((x) => x.tipo === 'oculos' && !!x.fantasia === !!i.fantasia && x.foto === f && (!r || x.rosto === r));
   const guardar = (x) => { if (itens.length < 20) x.fantasia ? itens.unshift(x) : itens.push(x); };
+  /* Óculos, fantasia e careta usam a mesma busca. Sem o modelo, volta vazia, e a pessoa arrasta. */
+  function trilhasDe(f, aviso) {
+    const meus = f.quadros; if (f.seguido === meus) return Promise.resolve(f.trilhas);
+    if (f.busca?.meus !== meus) { const busca = f.busca = { meus, avisos: [] }; busca.p = recorte.seguir(meus, (v) => { if (f.quadros === meus) for (const a of busca.avisos) a(v); }).then((l) => { if (f.quadros === meus) { f.trilhas = l; f.seguido = meus; } return l; }).catch(() => { f.busca = null; return []; }); }
+    f.busca.avisos.push(aviso); return f.busca.p;
+  }
+  /* ---------- caretas ---------- */
+  async function acharCaretas() {
+    const aviso = (s) => { $('aviso-careta').textContent = s; }, precisa = () => careta && Panthera.careta.NOMES[careta][2]; aviso(''); if (!careta) return;
+    if (!Panthera.careta.pronta()) { aviso('Este navegador não consegue deformar imagens. Tente no Chrome ou no Edge.'); return; }
+    if (!fotos.length) { aviso('Agora coloque uma foto ou um vídeo.'); return; } if (!precisa()) return; let sem = 0;
+    for (const f of [...fotos]) {
+      if (f.quadros ? f.seguido !== f.quadros : !f.rostos) { aviso('Procurando o rosto…'); await new Promise((r) => setTimeout(r, 60)); if (f.quadros) await trilhasDe(f, (v) => { if (precisa()) aviso(`Seguindo o rosto… ${Math.round(v * 100)}%`); }); else try { f.rostos ||= await recorte.rostos(f.img); } catch { f.rostos = []; } mudou(); }
+      if (!(f.quadros ? f.trilhas : f.rostos)?.length) sem++;
+    }
+    if (precisa()) aviso(sem ? `Não vi um rosto em ${fotos.length > 1 ? 'uma das imagens' : 'sua imagem'}, então deformei o meio dela.` : ''); else aviso('');
+  }
+  function marcarCaretas() { for (const b of $('caretas').children) b.setAttribute('aria-pressed', b.dataset.careta === careta); $('forca-caixa').hidden = !careta; }
+  $('caretas').append(...Object.entries(Panthera.careta.NOMES).map(([k, [nome]]) => { const b = novo('button', nome); b.type = 'button'; b.dataset.careta = k; b.setAttribute('aria-pressed', false); b.onclick = () => { careta = careta === k ? '' : k; marcarCaretas(); mudou(); acharCaretas(); }; return b; }));
+  $('forca').oninput = mudou;
   async function vestirOculos() {
     for (const i of itens.filter((x) => x.tipo === 'oculos' && !x.foto)) {
       if (!itens.includes(i)) continue;
@@ -327,7 +353,7 @@
       const primeiro = !deOculos(f, i); i.foto = f; i.procurando = !!i.fantasia && i.auto; mudou(); if (!i.auto) continue;
       aviso('Procurando o rosto…'); await new Promise((r) => setTimeout(r, 60));
       if (f.quadros) {
-        const meus = f.quadros; let trilhas = []; try { if (f.seguido !== meus) { f.trilhas = await recorte.seguir(meus, (v) => { if (f.quadros === meus) { const s = `Seguindo o rosto… ${Math.round(v * 100)}%`; aviso(s); if (!f.cortando) $('aviso-trecho').textContent = s; } }); f.seguido = meus; } trilhas = f.trilhas; } catch { /* sem o modelo, a pessoa arrasta */ }
+        const meus = f.quadros; const trilhas = await trilhasDe(f, (v) => { const s = `Seguindo o rosto… ${Math.round(v * 100)}%`; aviso(s); if (!f.cortando) $('aviso-trecho').textContent = s; });
         if (!f.cortando) $('aviso-trecho').textContent = '';
         /* O trecho foi cortado de novo no meio da busca: a nova busca cuida disso. */
         if (f.quadros !== meus || !itens.includes(i)) continue;
@@ -379,17 +405,63 @@
   };
   $('item-mov').onchange = () => { marcado.mov = $('item-mov').value; mudou(); };
   $('item-cor').oninput = () => { marcado.cor = $('item-cor').value; marcado.corDela = true; mudou(); };
-  for (const k of ['tam', 'giro', 'x', 'y']) $('item-' + k).oninput = () => {
-    const v = +$('item-' + k).value; if (marcado.trilha) {
+  for (const k of ['tam', 'giro', 'x', 'y']) $('item-' + k).oninput = () => ajustarItem(k, +$('item-' + k).value);
+  function ajustarItem(k, v) {
+    if (marcado.trilha) {
       /* Os controles valem em relação ao primeiro momento em que o rosto aparece. */
       const i = marcado, [L, A] = cartao.medidas(atual), d = i.desvio || { tam: 1, giro: 0 }, limpo = cartao.noRosto(atual, i.foto, cartao.caixas(atual)[fotos.indexOf(i.foto)], i.rosto);
       desviar(i, i.base, (k === 'x' ? v : i.x) * L, (k === 'y' ? v : i.y) * A, { tam: k === 'tam' ? v / limpo.tam : d.tam, giro: k === 'giro' ? v - limpo.giro : d.giro });
     } else { if (k === 'x' || k === 'y' || marcado.tipo === 'oculos') soltarOculos(marcado); marcado[k] = v; if (k === 'tam') marcado.tamDele = v; } mudou();
-  };
+  }
+  /* O quadro fica com a largura da imagem que está mais perto dele. */
+  const daLargura = (i) => i && i.tipo !== 'oculos' && i.forma !== 'faixa' && !enfeites.LARGOS.includes(i.forma) && fotos.length > 0;
+  function naLargura(i) {
+    const [L, A] = cartao.medidas(atual), perto = (b) => Math.hypot(b.x + b.l / 2 - i.x * L, b.y + b.a / 2 - i.y * A), b = cartao.caixas(atual).sort((p, q) => perto(p) - perto(q))[0]; contexto.save(); const { m } = enfeites.lugar(contexto, i, L, A); contexto.restore();
+    i.tam = i.tamDele = Math.min(3, Math.max(.1, b.l * (i.encaixa ? .95 : 1) / (m.w * Math.min(L, A) / 1200))); i.giro = 0; if (!i.encaixa) i.x = (b.x + b.l / 2) / L; mudou();
+  }
+  $('item-largura').onclick = () => naLargura(marcado); $('tema-largura').onclick = () => naLargura(doTema());
+  $('tema-tam').oninput = () => { const i = doTema(); i.tam = i.tamDele = +$('tema-tam').value; mudou(); };
   const tirarItem = () => { itens = itens.filter((i) => i !== marcado); marcado = null; mudou(); };
   $('item-remover').onclick = tirarItem;
   $('item-pronto').onclick = () => { marcado = null; mudou(); };
   addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && marcado && !/^(INPUT|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); tirarItem(); } });
+
+  $('carta-sortear').onclick = () => {
+    const { poder, raridade, frase } = Panthera.social.BARALHO, tira = (l, n = 1) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
+    tira(poder, 3).forEach((x, n) => { $('carta-poder' + (n + 1)).value = x; }); [$('carta-raridade').value] = tira(raridade); [$('carta-frase').value] = tira(frase); mudou();
+  };
+
+  /* ---------- desfazer e refazer ---------- */
+  /* Controles que não mudam o cartão, ou que só mostram o que está em outro lugar. */
+  const FORA = /^(item-|tema-|pincel|zoom$|fx$|fy$|inicio$|duracao$|som$|fundo-foto$|destino$|tempo-video$|escala$|emoji$|cor-livre$)/;
+  const campos = [...document.querySelectorAll('.mesa input[id], .mesa select[id]')].filter((x) => x.type !== 'file' && !FORA.test(x.id));
+  const DA_FOTO = ['zoom', 'fx', 'fy', 'px', 'py', 'fundo', 'mudo', 'doTema'], numeros = new WeakMap(); let conta = 0;
+  const numero = (x) => { if (!x) return 0; if (!numeros.has(x)) numeros.set(x, ++conta); return numeros.get(x); };
+  const retrato = () => ({ campos: campos.map((x) => x.value), fotos: fotos.map((f) => ({ f, v: DA_FOTO.map((k) => f[k]) })), itens: itens.map((i) => ({ ...i })), tracos: tracos.map((r) => ({ ...r, pontos: [...r.pontos] })), mistura: { ...mistura, cores: [...mistura.cores] }, corHex, corLivre, cena, modo, temaAtual, careta });
+  /* O que se ajusta sozinho, como os óculos no rosto, não conta como mudança. */
+  const digital = (r) => JSON.stringify({ ...r, mistura: [numero(r.mistura.mapa), r.mistura.cores], fotos: r.fotos.map(({ f, v }) => [numero(f), v.map((x) => x || 0)]), itens: r.itens.map((i) => { const solto = !i.encaixa && !(i.auto && i.foto); return [i.tipo, i.texto, i.forma, i.fantasia, i.cor, i.mov, i.estilo, numero(i.foto), numero(i.midia), i.desvio, i.encaixa, solto ? [i.x, i.y, i.giro, i.tam] : i.tamDele]; }) });
+  let passos = [], proximos = [], relogio;
+  function marcarPassos() { $('voltar').disabled = passos.length < 2; $('avancar').disabled = !proximos.length; }
+  function anotar() {
+    clearTimeout(relogio); relogio = null; const r = retrato(), d = digital(r); if (passos.at(-1)?.d === d) { passos.at(-1).r = r; return; }
+    passos.push({ r, d }); if (passos.length > 40) passos.shift(); proximos = []; marcarPassos();
+  }
+  /* Um arrasto inteiro, ou uma palavra digitada de uma vez, vale um passo só. */
+  function lembrar() { clearTimeout(relogio); relogio = setTimeout(() => { if (arrasto || riscando || itens.some((i) => i.procurando)) lembrar(); else anotar(); }, 450); }
+  /* Depois de cortar um vídeo, os quadros antigos não existem mais. */
+  function esquecer() { passos = []; proximos = []; marcarPassos(); lembrar(); }
+  function aplicar({ r }) {
+    campos.forEach((x, n) => { x.value = r.campos[n]; }); fotos = r.fotos.map(({ f, v }) => { DA_FOTO.forEach((k, n) => { f[k] = v[n]; }); if (!f.corte) f.fundo = 'original'; return f; }); itens = r.itens.map((i) => ({ ...i })); tracos = r.tracos.map((x) => ({ ...x, pontos: [...x.pontos] })); mistura = { ...r.mistura, cores: [...r.mistura.cores] };
+    ({ cena, modo, temaAtual, careta } = r); marcado = null; separadas = modo === 'juntas'; tamanhoDe = +$('tamanho').value; if (!fotos.includes(escolhida)) escolhida = fotos[0] || null; [...$('tintas').querySelectorAll('input')].forEach((x, n) => { x.value = mistura.cores[n]; });
+    for (const b of $('temas').querySelectorAll('button')) if (b.dataset.tema) b.setAttribute('aria-pressed', b.dataset.tema === temaAtual); if (r.corLivre) $('cor-livre').value = r.corHex; marcarCaretas(); marcarCena(); miniaturas(); trocarCor(r.corHex, r.corLivre); clearTimeout(relogio); relogio = null; marcarPassos(); acharCaretas(); darProfundidade();
+  }
+  function voltar() { if (relogio && !itens.some((i) => i.procurando)) anotar(); if (passos.length < 2) return; proximos.push(passos.pop()); aplicar(passos.at(-1)); }
+  function avancar() { if (relogio && !itens.some((i) => i.procurando)) anotar(); if (!proximos.length) return; passos.push(proximos.pop()); aplicar(passos.at(-1)); }
+  $('voltar').onclick = voltar; $('avancar').onclick = avancar;
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase(); if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y') || (e.target.tagName === 'INPUT' && /^(text|search|)$/.test(e.target.type))) return;
+    e.preventDefault(); if (k === 'y' || e.shiftKey) avancar(); else voltar();
+  });
 
   /* ---------- pincel mágico ---------- */
   function lapis(liga) { desenhando = liga; if (liga) marcado = null; $('desenhar').setAttribute('aria-pressed', liga); $('desenhar').textContent = liga ? 'Parar de desenhar' : 'Desenhar na imagem'; mudou(); if (liga && innerWidth <= 900) tela.scrollIntoView({ block: 'center' }); }
@@ -415,7 +487,7 @@
   /* O item do tema que tem dois textos ganha campos ali mesmo. */
   const doTema = () => itens.find((i) => i.tema && DUPLAS[i.forma]);
   function camposDoTema() {
-    const i = doTema(); $('tema-campos').hidden = !i; if (!i) return; const textos = separar(i.texto), nomes = DUPLAS[i.forma]; $('sortear').hidden = !Panthera.piadas[i.forma];
+    const i = doTema(); $('tema-campos').hidden = !i; if (!i) return; const textos = separar(i.texto), nomes = DUPLAS[i.forma]; $('sortear').hidden = !Panthera.piadas[i.forma]; $('tema-tam').value = i.tamDele ?? i.tam; $('tema-largura').hidden = !daLargura(i); $('tema-tam').parentElement.hidden = enfeites.LARGOS.includes(i.forma);
     for (const n of [1, 2, 3, 4]) { const x = $('tema-texto-' + n); x.parentElement.hidden = !nomes[n - 1]; $('tema-nome-' + n).textContent = nomes[n - 1] || ''; if (document.activeElement !== x) x.value = textos[n - 1] || ''; }
     /* Os campos ficam logo abaixo do grupo do tema escolhido. */
     const grupo = $('temas').querySelector(`[data-tema=${temaAtual}]`)?.parentElement; if (grupo && grupo.nextElementSibling !== $('tema-campos')) grupo.after($('tema-campos'));

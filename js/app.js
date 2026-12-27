@@ -214,7 +214,7 @@
   const botaoCena = ([k, [nome]]) => {
     const b = novo('button'), c = novo('canvas'); c.width = k === 'mistura' ? 750 : 240; c.height = 150; b.type = 'button'; b.dataset.cena = k; b.append(c, nome); b.onclick = () => { cena = k; marcarCena(); if (k === 'matrix') trocarCor('#00e65c', true); mudou(); }; return b;
   };
-  for (const tipo of ['Sua mistura', 'Realistas', 'Ciber', 'Fofos', 'Luz']) { const h = novo('h3', tipo); h.hidden = tipo === 'Sua mistura'; $('cenas').append(h, ...Object.entries(cenas.LISTA).filter(([, x]) => x[2] === tipo).map(botaoCena)); }
+  for (const tipo of ['Sua mistura', 'Corporativos', 'Realistas', 'Ciber', 'Fofos', 'Luz']) { const h = novo('h3', tipo); h.hidden = tipo === 'Sua mistura'; $('cenas').append(h, ...Object.entries(cenas.LISTA).filter(([, x]) => x[2] === tipo).map(botaoCena)); }
   const botoesCena = [...$('cenas').querySelectorAll('[data-cena]')];
   $('cenas').querySelector('[data-cena=mistura]').after($('misturador'));
   const marcarCena = () => { for (const b of botoesCena) b.setAttribute('aria-pressed', b.dataset.cena === cena); };
@@ -244,9 +244,9 @@
     const [x, y] = CANTOS[itens.length % CANTOS.length]; marcado = { x, y, tam: 1, giro: 0, ...i }; itens.push(marcado); lapis(false);
   }
   /* Formas com dois textos, guardados com uma seta no meio. */
-  const DUPLAS = { terminal: ['Comando', 'Resposta do terminal'], contador: ['Número ou data', 'Legenda'] };
+  const DUPLAS = { terminal: ['Comando', 'Resposta do terminal'], contador: ['Número ou data', 'Legenda'], tarja: ['Linha de cima', 'Linha de baixo'] };
   function painelItem() {
-    const i = marcado; $('item').hidden = !i; if (!i) return;
+    camposDoTema(); const i = marcado; $('item').hidden = !i; if (!i) return;
     $('item-texto-caixa').hidden = i.tipo !== 'selo'; $('item-cor-caixa').hidden = i.tipo === 'figura' || i.tipo === 'midia'; $('aviso-oculos').hidden = i.tipo !== 'oculos'; 
     const dupla = i.tipo === 'selo' && DUPLAS[i.forma], [comando, ...resto] = dupla ? i.texto.split('→') : [i.texto]; $('item-forma-caixa').hidden = i.tipo !== 'selo'; $('item-resposta-caixa').hidden = !dupla; $('aviso-contador').hidden = i.forma !== 'contador'; $('item-texto-nome').textContent = dupla ? dupla[0] : 'Texto do selo'; if (dupla) $('item-resposta-nome').textContent = dupla[1]; if (i.forma) $('item-forma').value = i.forma;
     for (const [k, v] of [['item-texto', comando.trim()], ['item-resposta', resto.join('→').trim()]]) if (document.activeElement !== $(k)) $(k).value = v;
@@ -330,15 +330,22 @@
     /* O que a pessoa escreveu fica; o que veio do tema anterior sai. */
     for (const c of ['frase', 'memeCima', 'memeBaixo']) { const v = $(c).value.trim(); if (!v || v === temas[temaAtual]?.[c]) $(c).value = novo_?.[c] || ''; }
     for (const f of fotos) if (f.doTema) { f.fundo = 'original'; f.doTema = false; }
-    itens = itens.filter((i) => !i.tema); marcado = null;
+    const tarja = (i) => i.tema && i.forma === 'tarja', escrita = itens.find((i) => tarja(i) && i.texto !== i.modelo)?.texto; itens = itens.filter((i) => !i.tema); marcado = null;
     if (novo_?.modo) modo = novo_.modo; else if (temas[temaAtual]?.modo === modo) modo = 'juntas';
     if (k === temaAtual) { temaAtual = null; $('chuva').value = $('efeito').value = ''; $('letra').value = 'brilho'; $('borda').value = 'metal'; cena = 'fitas'; trocarCor('#ff1fa8'); } else {
       temaAtual = k; for (const c of ['borda', 'letra', 'chuva', 'efeito']) $(c).value = x[c];
-      itens.push(...x.itens.map((i) => ({ ...i, tema: true }))); cena = x.cena; if (x.enfeite) $('enfeite').value = mistura.enfeite = x.enfeite; trocarCor(x.cor, !Object.values(cenas.PALETAS).includes(x.cor));
+      itens.push(...x.itens.map((i) => ({ ...i, tema: true, modelo: i.texto, texto: (i.forma === 'tarja' && escrita) || i.texto }))); cena = x.cena; if (x.enfeite) $('enfeite').value = mistura.enfeite = x.enfeite; trocarCor(x.cor, !Object.values(cenas.PALETAS).includes(x.cor));
     }
-    for (const b of $('temas').children) b.setAttribute('aria-pressed', b.dataset.tema === temaAtual); marcarCena(); mudou(); recorteDoTema(); vestirOculos(); darProfundidade();
+    for (const b of $('temas').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.tema === temaAtual); marcarCena(); mudou(); recorteDoTema(); vestirOculos(); darProfundidade();
   }
-  $('temas').append(...Object.entries(temas).map(([k, x]) => { const b = novo('button', x.nome); b.type = 'button'; b.dataset.tema = k; b.setAttribute('aria-pressed', false); b.onclick = () => usarTema(k); return b; }));
+  /* O item do tema que tem dois textos ganha campos ali mesmo. */
+  const doTema = () => itens.find((i) => i.tema && (i.forma === 'tarja' || i.forma === 'contador'));
+  function camposDoTema() {
+    const i = doTema(); $('tema-campos').hidden = !i; if (!i) return; const [a, ...b] = i.texto.split('→');
+    [[a.trim(), 1], [b.join('→').trim(), 2]].forEach(([v, n]) => { $('tema-nome-' + n).textContent = DUPLAS[i.forma][n - 1]; if (document.activeElement !== $('tema-texto-' + n)) $('tema-texto-' + n).value = v; });
+  }
+  $('tema-texto-1').oninput = $('tema-texto-2').oninput = () => { const i = doTema(), b = $('tema-texto-2').value.trim(); if (!i) return; i.texto = ($('tema-texto-1').value.trim() || ' ') + (b ? ' → ' + b : ''); mudou(); };
+  for (const grupo of ['Corporativos', 'Divertidos']) { const d = novo('div'); d.className = 'fichas'; $('temas').append(novo('h3', grupo), d); d.append(...Object.entries(temas).filter(([, x]) => (x.grupo || 'Divertidos') === grupo).map(([k, x]) => { const b = novo('button', x.nome); b.type = 'button'; b.dataset.tema = k; b.setAttribute('aria-pressed', false); b.onclick = () => usarTema(k); return b; })); if (grupo === 'Corporativos') $('temas').append($('tema-campos')); }
 
   /* ---------- misturar com o mouse ---------- */
   const pote = $('pote'), tintaPote = pote.getContext('2d');

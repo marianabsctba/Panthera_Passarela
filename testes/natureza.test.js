@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const s of ['cenas', 'natureza', 'enfeites']) require(`../js/${s}.js`);
+for (const s of ['cenas', 'corporativo', 'natureza', 'enfeites']) require(`../js/${s}.js`);
 const { natureza, cenas, enfeites } = Panthera;
 
 test('todo efeito realista da lista tem o seu desenho, e o contrário também', () => {

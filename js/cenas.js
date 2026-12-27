@@ -256,7 +256,7 @@
   }
   /* Diz se o fundo é claro, para a frase escolher a cor. */
   function claro(cena, m) {
-    if (cena !== 'mistura') return P.cenas.LISTA[cena][2] === 'Fofos';
+    if (cena !== 'mistura') return P.cenas.LISTA[cena][2] === 'Fofos' || P.cenas.LISTA[cena][3] === 'claro';
     return m.cores.reduce((s, h) => { const [r, g, b] = rgb(h); return s + (.3 * r + .59 * g + .11 * b) / 255; }, 0) / m.cores.length > .55;
   }
 

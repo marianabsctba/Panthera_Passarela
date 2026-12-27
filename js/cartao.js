@@ -8,7 +8,7 @@
   const RECORTES = { original: ['Inteira, sem corte', 0], retrato: ['Retrato', 4 / 5], quadrada: ['Quadrada', 1], paisagem: ['Paisagem', 16 / 9], circulo: ['Círculo', 1] };
   /* [nome, espessura, sobra dos lados, sobra em cima, sobra embaixo] */
   const BORDAS = {
-    metal: ['Metálica', 9], branca: ['Branca', 14], neon: ['Neon piscando', 9], pisca: ['Pisca-pisca', 8], polaroid: ['Polaroid', 24, 16, 16, 86], filme: ['Filme de cinema', 14, 6, 44, 44],
+    metal: ['Metálica', 9], branca: ['Branca', 14], fina: ['Linha fina', 5], neon: ['Neon piscando', 9], pisca: ['Pisca-pisca', 8], polaroid: ['Polaroid', 24, 16, 16, 86], filme: ['Filme de cinema', 14, 6, 44, 44],
     tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], evento: ['Cartão de evento', 20, 16, 20, 300], celular: ['Celular', 20, 12, 12, 12], nenhuma: ['Sem moldura', 0]
   };
   const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', glitch: 'Glitch hacker', varredura: 'Varredura de segurança', verde: 'Visão Matrix', tres: '3D com profundidade', barras: '3D saindo das barras', dramatico: 'Zoom dramático', tantan: 'Zoom dramático com TAN TAN TAAAN', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };

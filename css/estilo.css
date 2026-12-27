@@ -73,6 +73,9 @@ h3 { font-size: 15px; font-weight: 600; margin: 8px 0 -4px; }
 .cenas [data-cena][aria-pressed=true] { color: var(--texto); font-weight: 600; }
 .cenas [data-cena][aria-pressed=true] canvas { outline: 2px solid #fff; outline-offset: 2px; }
 
+#temas { display: grid; gap: 14px; }
+#temas .campos { margin: 0; }
+#temas h3 { margin: 4px 0 -2px; }
 .fichas { display: flex; flex-wrap: wrap; gap: 8px; }
 .fichas button { padding: 7px 13px; font-size: 14px; border-radius: 99px; background: var(--caixa); border: 1px solid var(--linha); }
 .fichas button:hover, .fichas button[aria-pressed=true] { border-color: var(--rosa); }

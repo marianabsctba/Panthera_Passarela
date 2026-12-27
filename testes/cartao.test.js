@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
+require('../js/corporativo.js');
 require('../js/enfeites.js');
 require('../js/cartao.js');
 require('../js/temas.js');
@@ -114,4 +115,8 @@ test('a data do evento aceita um dia, vários dias ou texto livre', () => {
 
 test('cada rosto conta uma vez, com o maior em primeiro', () => {
   const l = Panthera.recorte.juntar([{ px: 100, py: 100, olhos: 20, nota: .7 }, { px: 104, py: 101, olhos: 22, nota: .9 }, { px: 400, py: 90, olhos: 50, nota: .8 }]); assert.deepEqual(l.map((r) => r.px), [400, 104]);
+});
+
+test('os fundos corporativos mudam a cor da frase conforme o tom', () => {
+  const { claro, LISTA } = Panthera.cenas; assert.equal(claro('claras'), true); assert.equal(claro('rede'), false); assert.equal(Object.values(LISTA).filter((x) => x[2] === 'Corporativos').length, 5);
 });

@@ -16,10 +16,11 @@
     ['ACEITO PIX', 'explosao', '#12a877', 'pulsar'], ['Sênior em Ctrl+C', 'pilula', '#1f7bff', 'pular'], ['Aprovado pela minha mãe', 'carimbo', '#1f7bff', 'carimbar'], ['Já tentou reiniciar?', 'balao', '#7a35e0', 'pular'],
     ['HOJE NÃO TEM REUNIÃO', 'faixa', '#ff6cc6', 'parado'], ['SOBREVIVI A ' + new Date().getFullYear(), 'giratorio', '#ff2d6f', 'parado', '🫠'], ['Muita competência em um só lugar', 'alerta', '#ff2d3f', 'parado'], ['Usuário clicou no link', 'alerta', '#ff2d3f', 'tremer'], ['Analista sem café há 3 horas', 'alerta', '#ff9f1a', 'parado'], ['Sexta, 17h58: novo incidente', 'alerta', '#ff2d3f', 'tremer'],
     ['whoami → a lenda do SOC', 'terminal', '#19e36b', 'parado'], ['sudo contratar --agora → permissão concedida', 'terminal', '#19e36b', 'parado'],
+    ['Seu nome → Seu cargo', 'tarja', '#1f5fbf', 'parado', '', '🪪 Nome e cargo'],
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
-  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento' };
+  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo' };
   const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
   const PINCEIS = { neon: 'Neon', estrelas: 'Estrelinhas', coracoes: 'Corações', arcoiris: 'Arco-íris' };
 
@@ -139,6 +140,18 @@
       /* Um pulinho quando chega ao valor. */
       const z = inteiro ? 1 : 1 + .1 * sin(PI * min(1, max(0, (t - .58) / .12))); c.save(); c.translate(0, y + 24 + m.topo + m.tam * .54); c.scale(z, z); letra(c, m.tam); c.shadowColor = i.cor; c.shadowBlur = 26; c.fillStyle = cor; c.fillText(f.numero, 0, 0); c.restore();
       if (f.legenda) { c.save(); c.translate(0, y + m.h - 24 - m.b.h / 2); escrever(c, m.b, '#ffffff'); c.restore(); }
+    }
+  };
+  /* ---------- tarja de nome e cargo, como nos telejornais: recolhe e abre no começo do laço ---------- */
+  FORMAS.tarja = {
+    medir: (c, i) => {
+      const [nome, ...resto] = i.texto.split('→').map((x) => x.trim()), cargo = resto.join(' '), cabe = (s, tam, peso) => { for (letra(c, tam, peso); c.measureText(s).width > 780 && tam > 22; letra(c, tam, peso)) tam -= 2; return { s, tam, peso, w: c.measureText(s).width }; };
+      const a = cabe(nome, 62, 800), b = cargo ? cabe(cargo, 40, 600) : null; return { a, b, w: max(a.w, b?.w || 0) + 94, h: a.tam * 1.2 + (b ? b.tam * 1.3 : 0) + 44 };
+    },
+    pintar(c, i, m, t, inteiro) {
+      const k = inteiro ? 1 : t < .06 ? 1 - suave(t / .06) : suave((t - .07) / .15), x = -m.w / 2, y = -m.h / 2, barra = 18; c.save(); sombra(c); c.fillStyle = '#ffffff'; c.fillRect(x, y, max(barra, m.w * k), m.h); semSombra(c); c.fillStyle = i.cor; c.fillRect(x, y, barra, m.h);
+      c.beginPath(); c.rect(x, y, m.w * k, m.h); c.clip(); c.textAlign = 'left'; c.textBaseline = 'middle'; letra(c, m.a.tam, m.a.peso); c.fillStyle = '#15171c'; c.fillText(m.a.s, x + barra + 34, y + 22 + m.a.tam * .62);
+      if (m.b) { letra(c, m.b.tam, m.b.peso); c.fillStyle = luz(i.cor) > .62 ? '#4a4f5a' : i.cor; c.fillText(m.b.s, x + barra + 34, y + 22 + m.a.tam * 1.2 + m.b.tam * .66); } c.restore();
     }
   };
   /* ---------- óculos "deal with it": 28 por 5 quadradinhos ---------- */

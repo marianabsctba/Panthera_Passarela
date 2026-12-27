@@ -17,6 +17,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 ## O que tem
 
 - **Fundos em movimento:** fitas, metal líquido, ondas, espiral, aurora, relevo, velocidade e garras, em qualquer cor.
+- **Corporativos:** fundos sóbrios (rede, linhas finas, degradê, painéis e branco com ondas), moldura de linha fina e tarja com nome e cargo.
 - **Realistas:** fogo, névoa, gelo, fundo do mar, lava, tempestade, fumaça e galáxia no fundo; névoa, fogo, gelo nas bordas, chuva, nevasca e brasas na frente da imagem.
 - **Pacote ciber:** chuva Matrix atrás da pessoa ou na frente da foto, glitch, varredura, alerta de SOC, terminal que digita, frase que se decifra e crachá balançando com nome e cargo.
 - **Óculos "deal with it":** descem do alto e param nos olhos, um par para cada rosto, na inclinação da cabeça. A página encontra os rostos sozinha, e dá para arrastar. Em vídeo e GIF, eles seguem o rosto quadro a quadro e somem quando a pessoa sai de cena.
@@ -39,7 +40,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Pincel mágico:** o que você desenha na imagem se redesenha sozinho em neon, estrelinhas, corações ou arco-íris.
 - **Efeitos:** brilho passando, figurinha holográfica, zoom, balancinho, batida de coração e confete, neve ou café caindo na frente.
 - **Frase animada:** letra por letra, pulando, em onda, neon ou arco-íris.
-- **Temas prontos:** Ano Novo, Natal, aniversário, chá de bebê, open to work, contratando, certificação e deploy na sexta.
+- **Temas prontos:** para empresa, novo cargo, boas-vindas, conheça o time, palestrante, ao vivo, lançamento, resultados, anos de empresa, parceria, depoimento, comunicado e dica de segurança; e também Ano Novo, Natal, aniversário, chá de bebê, open to work, contratando, certificação e deploy na sexta.
 - **Tempo de cada imagem** ajustável quando elas passam uma por vez.
 - **Download** em GIF, vídeo ou imagem parada. O GIF não guarda som; o vídeo sai com o áudio original, em MP4 ou WebM, conforme o navegador.
 

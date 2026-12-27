@@ -446,7 +446,7 @@
     } catch (x) { if (x.name !== 'AbortError') $('aviso-gif').textContent = 'O GIF não terminou neste aparelho. Tente a qualidade leve.'; }
     if (pedido === meu) { pedido = null; botaoLivre(); }
   };
-  $('baixar-video').hidden = $('duracao-caixa').hidden = $('duracao-caixa').nextElementSibling.hidden = !video.tipo(); $('duracao').onchange = () => { $('mandar').hidden = true; };
+  $('baixar-video').hidden = $('duracao-caixa').hidden = $('duracao-caixa').nextElementSibling.hidden = !video.tipo(); $('tempo-video').onchange = () => { $('mandar').hidden = true; };
   $('baixar-video').onclick = () => baixarVideo(false);
   /* No celular, abre a lista de aplicativos já com o vídeo. Precisa de um toque novo, por isso é um botão à parte. */
   $('mandar').onclick = async () => { try { await navigator.share({ files: [pronto] }); } catch (x) { if (x.name !== 'AbortError') $('aviso-gif').textContent = 'Não consegui abrir a lista de aplicativos. O vídeo já foi baixado: envie pela galeria.'; } };
@@ -455,7 +455,7 @@
     const meu = pedido = new AbortController(), e = estado(), longo = video.comSom(e).some((f) => f.total > video.MAXIMO_SOM);
     $('baixar-gif').disabled = $('baixar-video').disabled = true; $(zap ? 'baixar-gif' : 'baixar-video').textContent = 'Gravando… Deixe esta aba aberta.'; $('mandar').hidden = true; $('andamento').hidden = false; $('andamento').value = 0; $('aviso-gif').textContent = '';
     try {
-      const r = await video.gravar(e, (v) => { $('andamento').value = v; }, meu.signal, +$('duracao').value, zap);
+      const r = await video.gravar(e, (v) => { $('andamento').value = v; }, meu.signal, +$('tempo-video').value, zap);
       salvar(r.blob, r.ext); pronto = new File([r.blob], 'panthera-passarela.' + r.ext, { type: r.blob.type }); $('mandar').hidden = !(matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [pronto] })); $('aviso-gif').textContent = `Vídeo pronto, com ${peso(r.blob.size)}${r.som ? ' e som' : ''}.` + (longo ? ' O som só entra em vídeos de até 10 minutos.' : r.mudos ? (r.som ? ' Um dos vídeos não tinha som.' : ' O seu vídeo não tem som, ou este navegador não conseguiu ler.') : '');
     } catch (x) { if (x.name !== 'AbortError') $('aviso-gif').textContent = 'O vídeo não terminou neste navegador. Tente no Chrome ou no Edge.'; }
     if (pedido === meu) { pedido = null; botaoLivre(); }

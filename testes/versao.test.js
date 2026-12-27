@@ -7,3 +7,7 @@ const { carimbar, pagina } = require('../versao.js');
 test('os carimbos do index.html estão em dia (rode npm run versao)', () => {
   const html = fs.readFileSync(pagina, 'utf8'); assert.equal(carimbar(html), html); assert.ok((html.match(/\?v=\w{8}"/g) || []).length >= 8);
 });
+
+test('nenhum id se repete na página', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8'), ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((x) => x[1]); assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
+});

@@ -42,9 +42,9 @@
   async function gravar(e, aviso, sinal, segundos = 15, leve = false) {
     const curto = segundos <= 6;
     const mimeType = tipo(), [L, A] = cartao.medidas(e), k = Math.min(1, LADO / Math.max(L, A)), tela = document.createElement('canvas'), c = tela.getContext('2d'); tela.width = par(L * k); tela.height = par(A * k);
-    const lista = programa(e), volta = cartao.quadros(e) * SEG, total = lista.length ? volta : volta * voltas(volta, segundos); let ctx, gravador, tudo;
+    const lista = programa(e), volta = cartao.quadros(e) * SEG, inteiro = volta * voltas(volta, segundos); let total = inteiro, ctx, gravador, tudo;
     try {
-      let sons = [], saida, mistura; if (lista.length) { ctx = new AudioContext(); await limite(ctx.resume(), 3000); sons = await Promise.all(lista.map((p) => ouvir(ctx, p.f))); if (sons.some(Boolean)) {
+      let sons = [], saida, mistura; if (lista.length) { ctx = new AudioContext(); await limite(ctx.resume(), 3000); sons = await Promise.all(lista.map((p) => ouvir(ctx, p.f))); if (sons.some(Boolean)) { total = volta;
         /* O silêncio constante faz a trilha existir desde o começo; sem ele o gravador fica esperando. */
         saida = ctx.createMediaStreamDestination(); mistura = ctx.createDynamicsCompressor(); mistura.connect(saida); const nada = ctx.createConstantSource(); nada.offset.value = 0; nada.connect(mistura); nada.start();
       } }

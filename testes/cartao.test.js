@@ -167,7 +167,7 @@ test('o certificado se desenha em todo estilo, selo e brilho', () => {
     const [estilo, selo, simbolo, lugar, brilho] = nomes.map((q) => q[(n + k) % q.length]), d = { estilo, selo, simbolo, lugar, brilho, titulo: n % 3 ? 'Oi' : '', seloTexto: ['', 'Oi', 'x'.repeat(24)][n % 3], cor: '#d9a520', tam: 1.8 }, b = { x: 90, y: 160, l, a: 500 }, { c } = caderno(`${estilo} ${selo} em ${k / 200}`);
     pintar(c, b, 60, 60, l + 60, 900, k / 200, cor, d, casos[n % 3]); porCima(c, b, 60, 60, l + 60, 900, k / 200, d);
   }
-  assert.equal(textos(null).curso, 'Nome do curso'); assert.equal(textos({ curso: 'Redes' }).nome, ''); assert.deepEqual(lista('a, b;; c '), ['a', 'b', 'c']);
+  assert.equal(textos(null).curso, 'Nome do curso'); assert.equal(textos({ curso: 'Redes' }).nome, ''); assert.equal(textos({}).curso, ''); assert.deepEqual(lista('a, b;; c '), ['a', 'b', 'c']);
 });
 
 test('os certificados engraçados têm estilo, fundo e textos que cabem', () => {

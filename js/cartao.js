@@ -173,7 +173,7 @@
       c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 34; c.shadowOffsetY = 8;
       if (/^(linux|windows|mac)$/.test(e.borda)) P.ciber.janela(c, e.borda, b, x, y, l, a, t, cor, e.inteiro);
       if (e.borda === 'carta') P.social.carta(c, b, x, y, l, a, t, cor, e.carta, e.inteiro);
-      if (e.borda === 'certificado') P.certificado.pintar(c, b, x, y, l, a, t, cor, e.certificado, f?.cert || (!f || f === e.fotos[0] ? e.certSolto : null), e.inteiro);
+      if (e.borda === 'certificado') P.certificado.pintar(c, b, x, y, l, a, t, cor, e.certificado, f?.cert || (!f || f === e.fotos[0] ? e.certSolto : null) || (e.fotos.some((x) => x.cert) ? {} : null), e.inteiro);
       if (e.borda === 'cracha') cracha(c, e, b, x, y, l, a, t);
       if (e.borda === 'evento') ingresso(c, e, b, x, y, l, a, t);
       if (e.borda === 'polaroid') caixote(c, x, y, l, a, 8, '#fbf8f4');

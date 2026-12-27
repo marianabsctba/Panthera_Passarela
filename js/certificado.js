@@ -15,7 +15,7 @@
   const lisa = (c) => { c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetY = 0; };
   const tons = (hex) => { const n = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)), f = (v) => `rgb(${n.map((x) => Math.round(v < 0 ? x * (1 + v) : x + (255 - x) * v)).join(',')})`; return { base: hex, claro: f(.55), luz: f(.85), escuro: f(-.4), clara: .3 * n[0] + .59 * n[1] + .11 * n[2] > 158 }; };
   function cabe(c, s, tam, larg, peso, fonte) { const por = () => { c.font = `${peso} ${tam}px ${fonte}${EMOJI}`; }; for (por(); c.measureText(s).width > larg && tam > 9; por()) tam--; return tam; }
-  const textos = (x) => { const d = Object.fromEntries(Object.keys(EXEMPLO).map((k) => [k, (x?.[k] || '').trim()])); return Object.values(d).some(Boolean) ? d : { ...EXEMPLO }; };
+  const textos = (x) => (x ? Object.fromEntries(Object.keys(EXEMPLO).map((k) => [k, (x[k] || '').trim()])) : { ...EXEMPLO });
   const lista = (s) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean).slice(0, 5);
 
   /* Como cada estilo pinta o papel. (x, y, l, a) é a peça toda, e b é a imagem. */

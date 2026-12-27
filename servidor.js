@@ -1,6 +1,6 @@
 /* Servidor local simples: node servidor.js [porta] */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.tflite': 'application/octet-stream' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.tflite': 'application/octet-stream', '.pfb': 'application/octet-stream', '.ttf': 'font/ttf' };
 const porta = +process.argv[2] || 8138;
 http.createServer((req, res) => {
   const nome = path.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)), arquivo = path.join(__dirname, nome.endsWith(path.sep) ? nome + 'index.html' : nome);

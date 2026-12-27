@@ -72,6 +72,7 @@
     $('ajuda').textContent = modo === 'antes' && fotos.length === 1 ? 'Agora coloque a imagem do depois.' : modo === 'antes' && fotos.length > 2 ? 'O antes e depois usa as duas primeiras imagens.' : desenhando ? 'Desenhe aqui em cima com o mouse ou o dedo.' : marcado && !marcado.fantasia ? 'Puxe a bolinha para mudar o tamanho.' : itens.length ? 'Arraste a imagem, os textos e as figurinhas.' : fotos.length && arrasta === 'lugar' ? 'Arraste a imagem para mudar de lugar.' : soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
     $('baixar-png').disabled = !fotos.length; $('baixar-video').textContent = nomeVideo(); $('baixar-gif').textContent = nomeGif(); $('mandar').hidden = true; $('baixar-video').hidden = !video.tipo() || noZap();
     if (!f) return;
+    const folhas = Math.min(f.pdf?.paginas || 0, 60); $('pagina-caixa').hidden = folhas < 2; if (folhas > 1) { if ($('pagina').length !== folhas) $('pagina').replaceChildren(...Array.from({ length: folhas }, (_, n) => new Option(`Página ${n + 1} de ${f.pdf.paginas}`, n + 1))); $('pagina').value = f.pdf.numero; }
     $('antes').hidden = $('depois').hidden = fotos.length < 2; for (const b of $('arrastar').children) b.setAttribute('aria-pressed', b.dataset.arrasta === arrasta);
     const d = desvioDe(f), casa = Math.abs(d.px) < .005 && Math.abs(d.py) < .005 ? 4 : (d.py < -.005 ? 0 : d.py > .005 ? 6 : 3) + (d.px < -.005 ? 0 : d.px > .005 ? 2 : 1); [...$('lugar').children].forEach((b, n) => b.setAttribute('aria-pressed', n === casa));
     const k = sobras(f); $('zoom').value = f.zoom; $('fx').value = f.fx; $('fy').value = f.fy;
@@ -87,7 +88,12 @@
     }));
   }
   const temFilme = () => [...fotos, ...itens.map((i) => i.midia)].filter((f) => f?.quadros).length;
+  async function abrirPdf(arquivo, numero = 1) {
+    const { tela: folha, paginas } = await Panthera.pdf.pagina(arquivo, numero, LADO), img = await createImageBitmap(folha); folha.width = folha.height = 0;
+    return { img, mini: miniatura(img), nome: arquivo.name || 'PDF', zoom: 1, fx: .5, fy: .4, fundo: 'original', pdf: { arquivo, paginas, numero } };
+  }
   async function abrir(arquivo, aviso) {
+    if (Panthera.pdf.ehPdf(arquivo)) { aviso('Abrindo o PDF… Na primeira vez demora um pouco mais.'); return abrirPdf(arquivo); }
     if (filme.ehVideo(arquivo) && temFilme() >= FILMES) throw new RangeError();
     const m = await filme.abrir(arquivo, undefined, undefined, (v) => aviso(`Abrindo… ${Math.round(v * 100)}%`)), animado = m && temFilme() < FILMES;
     if (animado) return { img: m.quadros[0], quadros: m.quadros, arquivo, total: m.total, inicio: m.inicio, duracao: m.duracao, mini: miniatura(m.quadros[0]), nome: arquivo.name || 'vídeo', zoom: 1, fx: .5, fy: .4, fundo: 'original' };
@@ -101,7 +107,7 @@
     mini.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) * .4, lado, lado, 0, 0, 128, 128); return mini;
   }
   /* O que dizer quando um arquivo não entra. */
-  const queixa = (erros, cheios) => [erros.some((x) => /\.pdf$/i.test(x)) ? 'Certificado em PDF ainda não abre aqui. Tire um print dele e coloque a imagem.' : erros.length ? `Não consegui abrir ${erros.join(', ')}. Tente JPG, PNG, WebP, GIF, MP4 ou WebM.` : '', cheios ? `Cabem até ${FILMES} vídeos ou GIFs animados.` : ''];
+  const queixa = (erros, cheios) => [erros.length ? `Não consegui abrir ${erros.join(', ')}. Tente JPG, PNG, WebP, PDF, GIF, MP4 ou WebM.` : '', cheios ? `Cabem até ${FILMES} vídeos ou GIFs animados.` : ''];
   const semGif = (a) => (a.type === 'image/gif' && !filme.leGif() ? 'Este navegador abre só o primeiro quadro do GIF. Tente no Chrome, no Edge ou no Firefox.' : '');
 
   /* ---------- trecho do vídeo ---------- */
@@ -131,7 +137,7 @@
     $('aviso').textContent = 'Abrindo…'; const erros = []; let sobrou = false, cheios = false, gifParado = '';
     for (const a of arquivos) {
       if (fotos.length >= MAXIMO) { sobrou = true; break; }
-      try { const f = await abrir(a, (s) => { $('aviso').textContent = s; }); trocarDesenho(f); gifParado ||= semGif(a); if (fotos.length < MAXIMO) fotos.push(f); else { f.img.close(); sobrou = true; } escolhida ||= f; } catch (x) { if (x instanceof RangeError) cheios = true; else erros.push(a.name); }
+      try { const f = await abrir(a, (s) => { $('aviso').textContent = s; }); trocarDesenho(f); gifParado ||= semGif(a); if (fotos.length < MAXIMO) fotos.push(f); else { f.img.close(); sobrou = true; } escolhida ||= f; } catch (x) { if (x.dica) gifParado ||= x.dica; else if (x instanceof RangeError) cheios = true; else erros.push(a.name); }
     }
     $('aviso').textContent = [...queixa(erros, cheios), gifParado, sobrou ? `Cabem até ${MAXIMO} imagens.` : ''].filter(Boolean).join(' ');
     miniaturas(); mudou(); recorteDoTema(); vestirOculos(); acharCaretas(); darProfundidade();
@@ -147,6 +153,16 @@
   $('antes').onclick = () => mover(-1);
   $('depois').onclick = () => mover(1);
   $('remover').onclick = () => { const i = fotos.indexOf(escolhida); fotos.splice(i, 1); escolhida = fotos[Math.min(i, fotos.length - 1)] || null; miniaturas(); mudou(); darProfundidade(); };
+
+  /* Cada página do PDF vira uma imagem nova, com os mesmos textos e ajustes. */
+  let vezDaPagina = 0;
+  $('pagina').onchange = async () => {
+    const f = escolhida, numero = +$('pagina').value, minha = ++vezDaPagina; $('aviso').textContent = 'Abrindo a página…';
+    try {
+      const n = await abrirPdf(f.pdf.arquivo, numero), i = fotos.indexOf(f); if (minha !== vezDaPagina || i < 0) { n.img.close(); return; }
+      for (const k of ['zoom', 'fx', 'fy', 'px', 'py', 'cert']) n[k] = f[k]; fotos[i] = n; if (escolhida === f) escolhida = n; $('aviso').textContent = ''; miniaturas(); mudou(); vestirOculos(); acharCaretas(); darProfundidade();
+    } catch (x) { if (minha === vezDaPagina) { $('aviso').textContent = x.dica || 'Não consegui abrir essa página.'; ajustes(); } }
+  };
 
   /* ---------- recortar a pessoa ---------- */
   for (const [k, nome] of Object.entries(cartao.FUNDOS)) $('fundo-foto').add(new Option(nome, k));
@@ -396,7 +412,7 @@
   $('figuras').append(...enfeites.FIGURAS.map((texto) => { const b = novo('button', texto); b.type = 'button'; b.setAttribute('aria-label', 'Figurinha ' + texto); b.onclick = () => porItem({ tipo: 'figura', texto, mov: 'balancar' }); return b; }));
   $('figurinha').onchange = async (e) => {
     const [a] = e.target.files, aviso = (s) => { $('aviso-figurinha').textContent = s; }; e.target.value = ''; if (!a) return; aviso('Abrindo…');
-    try { const m = await abrir(a, aviso); porItem({ tipo: 'midia', midia: m, texto: '', mov: 'parado' }); aviso(semGif(a)); } catch (x) { const cheio = x instanceof RangeError; aviso(queixa(cheio ? [] : [a.name], cheio).join('')); }
+    try { const m = await abrir(a, aviso); porItem({ tipo: 'midia', midia: m, texto: '', mov: 'parado' }); aviso(semGif(a)); } catch (x) { const cheio = x instanceof RangeError; aviso(x.dica || queixa(cheio ? [] : [a.name], cheio).join('')); }
   };
   $('emoji').onkeydown = (e) => { const texto = $('emoji').value.trim(); if (e.key !== 'Enter' || !texto) return; porItem({ tipo: 'figura', texto, mov: 'balancar' }); $('emoji').value = ''; };
   for (const [k, nome] of Object.entries(enfeites.MOVIMENTOS)) $('item-mov').add(new Option(nome, k));
@@ -468,7 +484,7 @@
 
   /* ---------- desfazer e refazer ---------- */
   /* Controles que não mudam o cartão, ou que só mostram o que está em outro lugar. */
-  const FORA = /^(item-|tema-|diploma-nome$|certificado-(curso|nome|detalhe|temas)$|pincel|zoom$|fx$|fy$|inicio$|duracao$|som$|fundo-foto$|destino$|tempo-video$|escala$|emoji$|cor-livre$)/;
+  const FORA = /^(pagina$|item-|tema-|diploma-nome$|certificado-(curso|nome|detalhe|temas)$|pincel|zoom$|fx$|fy$|inicio$|duracao$|som$|fundo-foto$|destino$|tempo-video$|escala$|emoji$|cor-livre$)/;
   const campos = [...document.querySelectorAll('.mesa input[id], .mesa select[id]')].filter((x) => x.type !== 'file' && !FORA.test(x.id));
   const DA_FOTO = ['zoom', 'fx', 'fy', 'px', 'py', 'fundo', 'mudo', 'doTema', 'cert'], numeros = new WeakMap(); let conta = 0;
   const numero = (x) => { if (!x) return 0; if (!numeros.has(x)) numeros.set(x, ++conta); return numeros.get(x); };

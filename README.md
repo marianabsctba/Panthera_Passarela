@@ -27,7 +27,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Caretas:** olhão, bocão, cabeção, rosto derretendo, espelho de parque e outras, em foto ou acompanhando o rosto no vídeo.
 - **Conversa, conquista e carta colecionável:** mensagens que chegam uma a uma, aviso de videogame e carta com poderes.
 - **Localização de mentira:** mapa animado e etiqueta com lugares que não existem. A página não lê a localização de ninguém.
-- **Certificado animado:** a imagem do seu certificado com seis estilos, textos, selo que carimba e brilho, tudo personalizável.
+- **Certificado animado:** a imagem ou o PDF do seu certificado com seis estilos, textos, selo que carimba e brilho, tudo personalizável.
 - **Certificados engraçados:** piadas de ciber e dez climas de filme, com sorteio e desenho para quem não quer usar foto.
 - **Desfazer e refazer:** pelos botões da prévia ou com Ctrl+Z e Ctrl+Y.
 - **Computador animado:** molduras de janela Linux, Windows retrô e Mac com doca, marcha de pinguins, janela de erro que se multiplica, tela azul, atualização que para nos 99%, cópia de arquivos, inicialização, resgate, senha, "não sou um robô" e aviso de golpe.
@@ -75,7 +75,7 @@ As imagens são abertas no seu navegador, e o recorte da pessoa também é feito
 
 ## Desenvolvimento
 
-O recorte usa o [MediaPipe](https://github.com/google-ai-edge/mediapipe), do Google, sob a licença Apache 2.0, na pasta `lib/mediapipe`.
+O recorte usa o [MediaPipe](https://github.com/google-ai-edge/mediapipe), do Google, sob a licença Apache 2.0, na pasta `lib/mediapipe`. A leitura de PDF usa o [pdf.js](https://github.com/mozilla/pdf.js), da Mozilla, também sob a Apache 2.0, na pasta `lib/pdfjs`, e o arquivo não sai do navegador.
 
 `npm run servir` abre em `http://localhost:8138` e `npm run teste` roda os testes. Depois de mudar um script ou o CSS, rode `npm run versao`, para quem já visitou a página receber os arquivos novos. Precisa do Node 22 ou mais novo. Não há dependências para instalar.
 

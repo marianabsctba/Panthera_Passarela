@@ -6,6 +6,11 @@ const { programa, comSom } = Panthera.video;
 const filme = (n, x = {}) => ({ img: { width: 4, height: 3 }, quadros: Array(n).fill(0), arquivo: { type: 'video/mp4' }, inicio: 1, zoom: 1, fx: .5, fy: .5, ...x });
 const perto = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`);
 
+test('a animação se repete até a duração pedida, e o curto não passa de 6 segundos', () => {
+  const { voltas } = Panthera.video; assert.deepEqual([6, 15, 30, 60].map((s) => voltas(2.88, s)), [2, 5, 10, 21]);
+  for (const v of [2.88, 4, 7.5, 40]) for (const s of [6, 15, 30, 60]) { const n = voltas(v, s); assert.ok(Number.isInteger(n) && n >= 1); if (s === 6 && n > 1) assert.ok(n * v < 6); }
+});
+
 test('um vídeo sozinho toca uma vez, no ritmo original', () => {
   const [p] = programa({ modo: 'juntas', fotos: [filme(50)], itens: [] }); perto(p.ritmo, 1); assert.equal(p.toques.length, 1); perto(p.toques[0].dura, 4);
 });

@@ -32,7 +32,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Fundos fofos:** estrelinhas, corações, patinhas, florzinhas, bolhas e nuvens, em tom pastel da cor que você escolher.
 - **Vídeo vira GIF:** escolha o começo e a duração, até 8 segundos. GIF animado também entra e continua se mexendo.
 - **GIF dentro do GIF:** na moldura, no lugar da foto, ou solto por cima como figurinha.
-- **Tamanho por destino:** LinkedIn, WhatsApp, X, Discord, emoji do Slack e e-mail. A página refaz o GIF menor até caber. Para o WhatsApp sai um vídeo MP4 curto, porque lá o GIF enviado como foto chega parado.
+- **Tamanho por destino:** LinkedIn, WhatsApp, X, Discord, emoji do Slack e e-mail. A página refaz o GIF menor até caber. Para o WhatsApp sai um vídeo MP4, de 6 a 60 segundos à sua escolha, porque lá o GIF enviado como foto chega parado.
 - **Várias imagens:** todas juntas ou uma por vez, com troca suave.
 - **Antes e depois:** duas imagens na mesma moldura, com uma divisória que desliza e texto opcional em cada lado.
 - **3D:** a pessoa se separa do fundo, com profundidade ou saindo de trás das barras.

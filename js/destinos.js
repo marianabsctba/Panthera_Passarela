@@ -6,7 +6,7 @@
   const LISTA = {
     '': { nome: 'Nenhum, eu escolho a qualidade' },
     linkedin: { nome: 'LinkedIn, publicação', formato: 'retrato', max: 5 * MB, lado: 1350, minimo: 420, quadros: 250, recado: 'Retrato 4:5 com até 5 MB. No LinkedIn, envie pelo botão de foto.' },
-    whatsapp: { nome: 'WhatsApp', formato: 'imagem', max: 5 * MB, lado: 900, minimo: 320, video: true, recado: 'Sai em vídeo MP4, porque o WhatsApp transforma GIF em foto parada. Envie como foto ou vídeo, não como documento. Com menos de 6 segundos, ele oferece um botão GIF, que faz repetir sozinho.' },
+    whatsapp: { nome: 'WhatsApp', formato: 'imagem', max: 5 * MB, lado: 900, minimo: 320, video: true, recado: 'Sai em vídeo MP4, porque o WhatsApp transforma GIF em foto parada. Envie como foto ou vídeo, não como documento. Na duração de até 6 segundos, ele oferece um botão GIF, que faz repetir sozinho.' },
     x: { nome: 'X (Twitter)', formato: 'imagem', max: 5 * MB, lado: 1080, minimo: 420, quadros: 350, recado: 'Até 5 MB, para funcionar também no celular.' },
     discord: { nome: 'Discord', formato: 'imagem', max: 20 * MB, lado: 1350, minimo: 420, recado: 'Até 20 MB, o limite da conta gratuita.' },
     emoji: { nome: 'Emoji do Slack', formato: 'quadrado', max: 128e3, lado: 128, minimo: 80, quadros: 50, recado: 'Quadradinho de até 128 pixels e 128 KB. Fica melhor com um rosto ou desenho bem grande.' },

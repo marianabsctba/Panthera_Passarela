@@ -72,7 +72,7 @@
     $('ajuda').textContent = modo === 'antes' && fotos.length === 1 ? 'Agora coloque a imagem do depois.' : modo === 'antes' && fotos.length > 2 ? 'O antes e depois usa as duas primeiras imagens.' : desenhando ? 'Desenhe aqui em cima com o mouse ou o dedo.' : marcado && !marcado.fantasia ? 'Puxe a bolinha para mudar o tamanho.' : itens.length ? 'Arraste a imagem, os textos e as figurinhas.' : fotos.length && arrasta === 'lugar' ? 'Arraste a imagem para mudar de lugar.' : soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
     $('baixar-png').disabled = !fotos.length; $('baixar-video').textContent = nomeVideo(); $('baixar-gif').textContent = nomeGif(); $('mandar').hidden = true; $('baixar-video').hidden = !video.tipo() || noZap();
     if (!f) return;
-    const folhas = Math.min(f.pdf?.paginas || 0, 60); $('pagina-caixa').hidden = folhas < 2; if (folhas > 1) { if ($('pagina').length !== folhas) $('pagina').replaceChildren(...Array.from({ length: folhas }, (_, n) => new Option(`Página ${n + 1} de ${f.pdf.paginas}`, n + 1))); $('pagina').value = f.pdf.numero; }
+    const folhas = Math.min(f.pdf?.paginas || 0, 60); $('pagina-caixa').hidden = folhas < 2; if (folhas > 1) { if ($('pagina').length !== folhas) $('pagina').replaceChildren(...Array.from({ length: folhas }, (_, n) => new Option(`Página ${n + 1} de ${f.pdf.paginas}`, n + 1))); $('pagina').value = f.pdf.numero; $('paginas').hidden = fotos.length >= MAXIMO || !faltam(f).length; }
     $('antes').hidden = $('depois').hidden = fotos.length < 2; for (const b of $('arrastar').children) b.setAttribute('aria-pressed', b.dataset.arrasta === arrasta);
     const d = desvioDe(f), casa = Math.abs(d.px) < .005 && Math.abs(d.py) < .005 ? 4 : (d.py < -.005 ? 0 : d.py > .005 ? 6 : 3) + (d.px < -.005 ? 0 : d.px > .005 ? 2 : 1); [...$('lugar').children].forEach((b, n) => b.setAttribute('aria-pressed', n === casa));
     const k = sobras(f); $('zoom').value = f.zoom; $('fx').value = f.fx; $('fy').value = f.fy;
@@ -162,6 +162,17 @@
       const n = await abrirPdf(f.pdf.arquivo, numero), i = fotos.indexOf(f); if (minha !== vezDaPagina || i < 0) { n.img.close(); return; }
       for (const k of ['zoom', 'fx', 'fy', 'px', 'py', 'cert']) n[k] = f[k]; fotos[i] = n; if (escolhida === f) escolhida = n; $('aviso').textContent = ''; miniaturas(); mudou(); vestirOculos(); acharCaretas(); darProfundidade();
     } catch (x) { if (minha === vezDaPagina) { $('aviso').textContent = x.dica || 'Não consegui abrir essa página.'; ajustes(); } }
+  };
+
+  /* As páginas deste PDF que ainda não estão no cartão. */
+  const faltam = (f) => { const tem = new Set(fotos.filter((x) => x.pdf?.arquivo === f.pdf.arquivo).map((x) => x.pdf.numero)); return Array.from({ length: f.pdf.paginas }, (_, n) => n + 1).filter((n) => !tem.has(n)); };
+  $('paginas').onclick = async () => {
+    const f = escolhida, { arquivo, paginas } = f.pdf, querer = faltam(f).slice(0, MAXIMO - fotos.length), novas = []; let falhou = ''; $('paginas').disabled = $('pagina').disabled = true;
+    for (const n of querer) { $('aviso').textContent = `Abrindo a página ${n} de ${paginas}…`; try { novas.push(await abrirPdf(arquivo, n)); } catch (x) { falhou = x.dica || `Não consegui abrir a página ${n}.`; break; } if (!fotos.includes(f)) break; }
+    $('paginas').disabled = $('pagina').disabled = false; const cabem = fotos.includes(f) ? Math.max(0, MAXIMO - fotos.length) : 0; for (const x of novas.splice(cabem)) x.img.close();
+    for (const x of novas) for (const k of ['zoom', 'fx', 'fy', 'cert']) x[k] = f[k];
+    if (novas.length) { const doPdf = (x) => x.pdf?.arquivo === arquivo, onde = fotos.findIndex(doPdf), todas = [...fotos.filter(doPdf), ...novas].sort((a, b) => a.pdf.numero - b.pdf.numero); fotos = [...fotos.slice(0, onde), ...todas, ...fotos.slice(onde).filter((x) => !doPdf(x))]; }
+    $('aviso').textContent = falhou || (fotos.includes(f) && faltam(f).length ? `Cabem até ${MAXIMO} imagens, então ${faltam(f).length > 1 ? `${faltam(f).length} páginas ficaram` : 'uma página ficou'} de fora.` : ''); miniaturas(); mudou(); vestirOculos(); acharCaretas(); darProfundidade();
   };
 
   /* ---------- recortar a pessoa ---------- */

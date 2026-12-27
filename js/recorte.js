@@ -1,7 +1,7 @@
 /* Recorta a pessoa da foto, tudo neste navegador. O modelo só é carregado no primeiro uso. */
 (function (raiz) {
   'use strict';
-  const P = raiz.Panthera = raiz.Panthera || {}, { min, max, round, floor, ceil } = Math;
+  const P = raiz.Panthera = raiz.Panthera || {}, { min, max, round, floor, ceil, abs } = Math;
   const PASTA = typeof document !== 'undefined' && document.currentScript ? new URL('../lib/mediapipe/', document.currentScript.src).href : '';
   const prontos = {};
   function abrir(classe, arquivo, opcoes) {
@@ -143,22 +143,56 @@
     const s = new Float32Array(l * a); for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) s[y * l + x] = v[min(h - 1, floor(y * h / a)) * w + min(w - 1, floor(x * w / l))]; return s;
   }
 
-  /* Devolve a pessoa sem fundo, a versão com contorno e onde ela está; null quando não há ninguém. */
-  async function recortar(img) {
-    const modelo = await carregar(), k = min(1, 900 / max(img.width, img.height)), l = max(1, round(img.width * k)), a = max(1, round(img.height * k));
-    const geral = segmentar(modelo, img, { x: 0, y: 0, l: 1, a: 1 }, l, a), achou = caixa(geral, l, a); if (!achou) return null;
+  /* Máscara da pessoa em l por a, já encostada nas bordas da foto; null quando não há ninguém. */
+  function mascarar(modelo, img, l, a, raio, rostos = []) {
+    const geral = segmentar(modelo, img, { x: 0, y: 0, l: 1, a: 1 }, l, a), achou = caixa(geral, l, a) || (rostos.length ? { x: 0, y: 0, l: 1, a: 1 } : null); if (!achou) return null;
     /* Segunda passada só em volta da pessoa: o modelo enxerga mais detalhe. */
     const f = .12, x0 = floor(max(0, achou.x - achou.l * f) * l), y0 = floor(max(0, achou.y - achou.a * f) * a), x1 = ceil(min(1, achou.x + achou.l * (1 + f)) * l), y1 = ceil(min(1, achou.y + achou.a * (1 + f)) * a), pl = x1 - x0, pa = y1 - y0;
     const perto = segmentar(modelo, img, { x: x0 / l, y: y0 / a, l: pl / l, a: pa / a }, pl, pa), m = new Float32Array(l * a); for (let y = 0; y < pa; y++) m.set(perto.subarray(y * pl, (y + 1) * pl), (y + y0) * l + x0);
+    /* Quem está pequeno na cena perde pedaços do corpo: olha de perto cada rosto e soma o que achar. */
+    for (const r of rostos) {
+      const o = r.l * l / 2.4, rx = floor(max(0, r.x * l - o * 4.5)), ry = floor(max(0, r.y * a - o * 3)), rl = ceil(min(l, r.x * l + o * 4.5)) - rx, ra = ceil(min(a, r.y * a + o * 7)) - ry; if (rl < 8 || ra < 8) continue;
+      const v = segmentar(modelo, img, { x: rx / l, y: ry / a, l: rl / l, a: ra / a }, rl, ra), borda = max(1, o * .6);
+      for (let y = 0; y < ra; y++) for (let x = 0; x < rl; x++) {
+        const lado = min(rx > 0 ? x : borda, rx + rl < l ? rl - 1 - x : borda, ry > 0 ? y : borda, ry + ra < a ? ra - 1 - y : borda), i = (y + ry) * l + x + rx; m[i] = max(m[i], v[y * rl + x] * min(1, lado / borda));
+      }
+    }
     const pequena = tela(l, a), pc = pequena.getContext('2d', { willReadFrequently: true }); pc.drawImage(img, 0, 0, l, a); const d = pc.getImageData(0, 0, l, a), cinza = new Float32Array(l * a);
     for (let i = 0; i < cinza.length; i++) cinza[i] = (.3 * d.data[i * 4] + .59 * d.data[i * 4 + 1] + .11 * d.data[i * 4 + 2]) / 255;
-    const fina = afinar(m, cinza, l, a), onde = caixa(fina, l, a); if (!onde) return null;
+    return { fina: afinar(m, cinza, l, a, raio), pequena, pc, d };
+  }
+  /* Deixa só a pessoa, em uma tela de w por h. */
+  function soltar(img, { pequena, pc, d }, fina, w, h) {
     for (let i = 0; i < fina.length; i++) { const v = min(1, max(0, (fina[i] - .4) / .45)); d.data[i * 4 + 3] = v * v * (3 - 2 * v) * 255; }
     pc.putImageData(d, 0, 0);
-    const solta = tela(img.width, img.height), sc = solta.getContext('2d'); sc.imageSmoothingQuality = 'high'; sc.drawImage(img, 0, 0); sc.globalCompositeOperation = 'destination-in'; sc.drawImage(pequena, 0, 0, img.width, img.height);
+    const solta = tela(w, h), sc = solta.getContext('2d'); sc.imageSmoothingQuality = 'high'; sc.drawImage(img, 0, 0, w, h); sc.globalCompositeOperation = 'destination-in'; sc.drawImage(pequena, 0, 0, w, h); return solta;
+  }
+  /* ---------- a pessoa em um vídeo ---------- */
+  /* Tira o pisca-pisca do contorno: mistura com os quadros vizinhos só onde a diferença é pequena. Onde a pessoa se mexeu, vale o quadro atual. O que some em um quadro só e está nos dois vizinhos volta. */
+  function firmar(antes, agora, depois) {
+    const r = new Float32Array(agora.length); for (let i = 0; i < r.length; i++) { const v = antes && depois ? max(agora[i], min(antes[i], depois[i])) : agora[i]; let s = v * 2, p = 2; for (const o of [antes, depois]) if (o) { const w = max(0, 1 - abs(o[i] - v) / .4); s += o[i] * w; p += w; } r[i] = s / p; } return r;
+  }
+  const juntarCaixas = (l) => { const c = l.filter(Boolean); if (!c.length) return null; const x = min(...c.map((o) => o.x)), y = min(...c.map((o) => o.y)); return { x, y, l: max(...c.map((o) => o.x + o.l)) - x, a: max(...c.map((o) => o.y + o.a)) - y }; };
+  /* Devolve a pessoa em cada quadro, com null onde ela não aparece, e o retângulo que cobre todo o caminho dela. */
+  async function recortarVideo(quadros, aviso, trilhas) {
+    if (!trilhas) try { trilhas = await seguir(quadros, (v) => aviso?.(v * .5)); } catch { trilhas = []; }
+    const modelo = await carregar(), n = quadros.length, img = quadros[0], k = min(1, 480 / max(img.width, img.height)), l = max(1, round(img.width * k)), a = max(1, round(img.height * k));
+    const q = min(1, Math.sqrt(100e6 / 4 / n / (img.width * img.height))), w = max(1, round(img.width * q)), h = max(1, round(img.height * q)), soltas = [], ondes = [], ler = (i) => (i < n ? (quadros[i] === quadros[i - 1] ? atual : mascarar(modelo, quadros[i], l, a, 4, trilhas.map((t) => t[i]).filter(Boolean))) : null);
+    let antes = null, atual = null, depois = null; try {
+      atual = ler(0); for (let i = 0; i < n; i++) {
+        depois = ler(i + 1); if (atual) { const f = firmar(antes?.fina, atual.fina, depois?.fina), onde = caixa(f, l, a); ondes.push(onde); soltas.push(onde ? await createImageBitmap(soltar(quadros[i], atual, f, w, h)) : null); } else soltas.push(null);
+        antes = atual; atual = depois; aviso?.(.5 + (i + 1) / n / 2); await new Promise((r) => setTimeout(r, 0));
+      }
+    } catch (e) { for (const s of soltas) s?.close(); throw e; }
+    const onde = juntarCaixas(ondes); return onde && { soltas, onde, trilhas };
+  }
+  /* Devolve a pessoa sem fundo, a versão com contorno e onde ela está; null quando não há ninguém. */
+  async function recortar(img) {
+    const modelo = await carregar(), k = min(1, 900 / max(img.width, img.height)), l = max(1, round(img.width * k)), a = max(1, round(img.height * k)), m = mascarar(modelo, img, l, a), fina = m?.fina, onde = m && caixa(fina, l, a); if (!onde) return null;
+    const solta = soltar(img, m, fina, img.width, img.height);
     const branca = tela(img.width, img.height), bc = branca.getContext('2d'); bc.drawImage(solta, 0, 0); bc.globalCompositeOperation = 'source-in'; bc.fillStyle = '#ffffff'; bc.fillRect(0, 0, img.width, img.height);
     const contorno = tela(img.width, img.height), cc = contorno.getContext('2d'), g = max(img.width * onde.l, img.height * onde.a) * .012; for (let i = 0; i < 32; i++) cc.drawImage(branca, Math.cos(i * Math.PI / 16) * g, Math.sin(i * Math.PI / 16) * g); cc.drawImage(solta, 0, 0);
     return { solta: await createImageBitmap(solta), contorno: await createImageBitmap(contorno), fundo: await createImageBitmap(esvaziar(img, fina, l, a)), onde };
   }
-  P.recorte = { recortar, rostos, seguir, acompanhar, alisar, juntar, acharRosto, afinar, caixa, tapar };
+  P.recorte = { recortar, recortarVideo, firmar, juntarCaixas, rostos, seguir, acompanhar, alisar, juntar, acharRosto, afinar, caixa, tapar };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

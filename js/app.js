@@ -63,7 +63,7 @@
     if (!f) return;
     $('antes').hidden = $('depois').hidden = fotos.length < 2;
     const k = sobras(f); $('zoom').value = f.zoom; $('fx').value = f.fx; $('fy').value = f.fy;
-    $('fundo-caixa').hidden = !!f.quadros; painelTrecho(f); $('fundo-foto').value = f.fundo; $('fx').disabled = !cartao.salta(f) && k.sobraX <= 1; $('fy').disabled = cartao.salta(f) || k.sobraY <= 1; $('antes').disabled = i === 0; $('depois').disabled = i === fotos.length - 1;
+    painelTrecho(f); $('fundo-foto').value = f.fundo; $('fx').disabled = !cartao.salta(f) && k.sobraX <= 1; $('fy').disabled = cartao.salta(f) || k.sobraY <= 1; $('antes').disabled = i === 0; $('depois').disabled = i === fotos.length - 1;
   }
 
   /* ---------- imagens ---------- */
@@ -103,10 +103,10 @@
     const vez = f.cortando = {}, aviso = (s) => { if (f.cortando === vez) $('aviso-trecho').textContent = s; };
     try {
       const m = await filme.abrir(f.arquivo, +$('inicio').value, +$('duracao').value, (v) => aviso(`Cortando… ${Math.round(v * 100)}%`)); if (f.cortando !== vez || !fotos.includes(f)) { filme.fechar(m.quadros); return; }
-      const velhos = f.quadros; Object.assign(f, { img: m.quadros[0], quadros: m.quadros, inicio: m.inicio, duracao: m.duracao, mini: miniatura(m.quadros[0]), rostos: null }); aviso(''); f.cortando = null;
+      const velhos = f.quadros, soltas = f.corte?.soltas.filter(Boolean) || [], fundo = f.fundo; Object.assign(f, { corte: null, fundo: 'original', img: m.quadros[0], quadros: m.quadros, inicio: m.inicio, duracao: m.duracao, mini: miniatura(m.quadros[0]), rostos: null }); aviso(''); f.cortando = null;
       /* O trecho mudou: um par de óculos fica e procura os rostos de novo. */
       const [primeiro] = itens.filter((i) => i.tipo === 'oculos' && i.foto === f && i.auto); itens = itens.filter((i) => i === primeiro || i.tipo !== 'oculos' || i.foto !== f || !i.auto); if (primeiro) Object.assign(primeiro, { foto: null, trilha: null, rosto: null });
-      miniaturas(); mudou(); filme.fechar(velhos); vestirOculos();
+      miniaturas(); mudou(); filme.fechar(velhos); filme.fechar(soltas); vestirOculos(); if (fundo !== 'original') trocarFundo(f, fundo);
     } catch { aviso('Não consegui cortar este trecho.'); if (f.cortando === vez) f.cortando = null; }
   }
   $('som').onchange = () => { escolhida.mudo = !$('som').checked; mudou(); };
@@ -140,9 +140,14 @@
   async function trocarFundo(f, querido) {
     const aviso = (s) => { $('aviso-recorte').textContent = s; };
     if (querido !== 'original' && !f.corte) {
-      $('fundo-foto').disabled = true; aviso('Recortando… Na primeira vez demora um pouco mais.'); await new Promise((r) => setTimeout(r, 60));
-      try { f.corte = await recorte.recortar(f.img); aviso(f.corte ? '' : 'Não achei uma pessoa nesta imagem.'); }
-      catch { aviso(location.protocol === 'file:' ? 'O recorte só funciona na página publicada, não no arquivo aberto do computador.' : 'O recorte não funcionou neste navegador.'); }
+      const meus = f.quadros; $('fundo-foto').disabled = true; aviso('Recortando… Na primeira vez demora um pouco mais.'); await new Promise((r) => setTimeout(r, 60));
+      try {
+        const novo_ = await (meus ? recorte.recortarVideo(meus, (v) => { if (f.quadros === meus) aviso(`Recortando a pessoa… ${Math.round(v * 100)}%`); }, f.seguido === meus ? f.trilhas : undefined) : recorte.recortar(f.img));
+        /* O trecho mudou no meio do recorte: este já não serve. */
+        if (f.quadros !== meus) { filme.fechar((novo_?.soltas || []).filter(Boolean)); $('fundo-foto').disabled = false; trocarFundo(f, querido); return; }
+        f.corte = novo_; if (meus && novo_?.trilhas.length) { f.trilhas = novo_.trilhas; f.seguido = meus; } aviso(f.corte ? '' : `Não achei uma pessoa ${meus ? 'neste vídeo' : 'nesta imagem'}.`);
+      }
+      catch { if (f.quadros !== meus) { $('fundo-foto').disabled = false; trocarFundo(f, querido); return; } aviso(location.protocol === 'file:' ? 'O recorte só funciona na página publicada, não no arquivo aberto do computador.' : 'O recorte não funcionou neste navegador.'); }
       $('fundo-foto').disabled = false; if (!f.corte) { f.fundo = 'original'; mudou(); return; }
     } else aviso('');
     f.fundo = querido; segurarAte = performance.now() + 2500; mudou();
@@ -154,13 +159,13 @@
       if (f.corte || f.semPessoa || f.quadros || !fotos.includes(f)) continue; if (!liga()) return; aviso('Separando a pessoa do fundo… Na primeira vez demora um pouco mais.'); await new Promise((r) => setTimeout(r, 60));
       try { f.corte ||= await recorte.recortar(f.img); f.semPessoa = !f.corte; } catch { erro = true; break; } mudou();
     }
-    if (!liga()) return; const sem = fotos.filter((f) => !f.corte).length, soFilme = fotos.every((f) => f.quadros);
+    if (!liga()) return; const sem = fotos.filter((f) => !f.corte || f.quadros).length, soFilme = fotos.every((f) => f.quadros);
     aviso(erro ? (location.protocol === 'file:' ? 'O 3D só funciona na página publicada, não no arquivo aberto do computador.' : 'O 3D não funcionou neste navegador.') : !sem ? '' : soFilme ? 'O 3D só funciona em foto, não em vídeo nem em GIF.' : sem === fotos.length ? 'Não achei uma pessoa na imagem. O 3D precisa de uma.' : 'Em algumas imagens não achei uma pessoa. Nelas o 3D não aparece.');
   }
   /* No tema Matrix, a chuva cai atrás de quem está na foto; sem ninguém, cai na frente. */
   async function recorteDoTema() {
     const k = temaAtual; if (!temas[k]?.recorta || !fotos.length) return;
-    for (const f of [...fotos]) if (f.fundo === 'original' && !f.quadros) { await trocarFundo(f, 'sem'); f.doTema = f.fundo !== 'original'; if (temaAtual !== k) { if (f.doTema) { f.fundo = 'original'; f.doTema = false; } mudou(); return; } }
+    for (const f of [...fotos]) if (f.fundo === 'original') { await trocarFundo(f, 'sem'); f.doTema = f.fundo !== 'original'; if (temaAtual !== k) { if (f.doTema) { f.fundo = 'original'; f.doTema = false; } mudou(); return; } }
     if (fotos.every((f) => f.fundo === 'original')) { $('chuva').value = 'matrix'; $('aviso-recorte').textContent = ''; } mudou();
   }
 

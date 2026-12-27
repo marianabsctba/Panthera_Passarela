@@ -211,7 +211,7 @@
     c.translate(x, y); c.scale(z, z); c.translate(-x, -y);
   }
   /* ---------- 3D: a pessoa e o fundo dela se movem separados ---------- */
-  const eh3d = (e, f) => (e.efeito === 'tres' || e.efeito === 'barras') && !!f?.corte;
+  const eh3d = (e, f) => (e.efeito === 'tres' || e.efeito === 'barras') && !!f?.corte && !f.quadros;
   /* Quanto a pessoa já saiu das barras: 0 atrás, 1 na frente. */
   const saida = (e, t) => (e.inteiro ? 1 : suave((t - .2) / .3) * (1 - suave((t - .84) / .14)));
   const naFrente = (e, t) => (e.inteiro ? 1 : suave((t - .22) / .1) * (1 - suave((t - .88) / .1)));
@@ -282,22 +282,30 @@
     if (f) i = vestido(e, i, f, b, t); if (!i) return; c.save();
     if (f) { mover(c, e, b, tf); lente(c, e, f, b, t); if (eh3d(e, f)) passo(c, e, f, b, tf, t); if (e.efeito === 'zoom' && !salta(f)) { const z = lento(tf), x = b.x + b.l * f.fx, y = b.y + b.a * f.fy; c.translate(x, y); c.scale(z, z); c.translate(-x, -y); } }
     /* Rosto cortado pela moldura corta os óculos também; por cima eles podem chegar. */
-    if (i.livre) { c.beginPath(); c.rect(b.x, -A, b.l, A + b.y + b.a); c.clip(); }
+    if (i.livre) { c.beginPath(); const alem = salta(f) ? 400 : 0; c.rect(b.x - alem, -A, b.l + alem * 2, A + b.y + b.a); c.clip(); }
     P.enfeites.item(c, i, L, A, queda(e, f, t), e.inteiro || i.firme); c.restore();
   }
   function solto(e, f, b) {
-    const { onde } = f.corte, img = f.fundo === 'sai' ? f.corte.solta : f.corte.contorno, px = onde.l * img.width, py = onde.a * img.height, alto = b.a + (e.borda === 'cracha' ? 0 : sobra(e).c + 56), s = Math.min(alto / py, (b.l + 70) / px) * f.zoom;
-    return { img, s, x: b.x + b.l / 2 + (f.fx - .5) * b.l * .6 - (onde.x * img.width + px / 2) * s, y: b.y + b.a - (onde.y * img.height + py) * s };
+    const { onde } = f.corte, img = f.quadros ? null : f.fundo === 'sai' ? f.corte.solta : f.corte.contorno, larg = f.img.width, alt = f.img.height, px = onde.l * larg, py = onde.a * alt, alto = b.a + (e.borda === 'cracha' ? 0 : sobra(e).c + 56), s = Math.min(alto / py, (b.l + 70) / px) * f.zoom;
+    return { img, s, larg, alt, x: b.x + b.l / 2 + (f.fx - .5) * b.l * .6 - (onde.x * larg + px / 2) * s, y: b.y + b.a - (onde.y * alt + py) * s };
   }
   /* Leva um ponto da foto, de 0 a 1, para o cartão. */
   function noCartao(e, f, b, x, y) {
-    if (salta(f)) { const p = solto(e, f, b); return { x: p.x + x * p.img.width * p.s, y: p.y + y * p.img.height * p.s, s: p.s }; }
+    if (salta(f)) { const p = solto(e, f, b); return { x: p.x + x * p.larg * p.s, y: p.y + y * p.alt * p.s, s: p.s }; }
     const k = corte(f, b); return { x: b.x + (x * f.img.width - k.sobraX * f.fx) * k.escala, y: b.y + (y * f.img.height - k.sobraY * f.fy) * k.escala, s: k.escala };
   }
+  /* Contorno branco de um quadro de vídeo, feito na hora para não ocupar memória com todos. */
+  let ultimoContorno = {};
+  function contornar(solta, onde) {
+    if (ultimoContorno.solta === solta) return ultimoContorno.pronto; const nova = () => { const m = document.createElement('canvas'); m.width = solta.width; m.height = solta.height; return m; }, branca = nova(), a = branca.getContext('2d'), pronto = nova(), d = pronto.getContext('2d'), g = Math.max(solta.width * onde.l, solta.height * onde.a) * .012;
+    a.drawImage(solta, 0, 0); a.globalCompositeOperation = 'source-in'; a.fillStyle = '#ffffff'; a.fillRect(0, 0, solta.width, solta.height); for (let i = 0; i < 24; i++) d.drawImage(branca, Math.cos(i * TAU / 24) * g, Math.sin(i * TAU / 24) * g); d.drawImage(solta, 0, 0); ultimoContorno = { solta, pronto }; return pronto;
+  }
+  /* A pessoa sem fundo neste instante; null quando ela não está no quadro. */
+  function pessoa(e, f, tz) { if (!f.quadros) return salta(f) ? solto(e, f, { x: 0, y: 0, l: 1, a: 1 }).img : f.corte.solta; const s = f.corte.soltas[indice(e, f, tz)]; return s && f.fundo === 'figurinha' ? contornar(s, f.corte.onde) : s; }
   /* A pessoa pisa na base da moldura e a cabeça passa da borda de cima. */
   function pular(c, e, f, b, t, tz) {
-    const { img, s, x, y } = solto(e, f, b);
-    c.save(); c.beginPath(); c.rect(b.x - 400, b.y - 2000, b.l + 800, 2000 + b.a); c.clip(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 22; c.imageSmoothingQuality = 'high'; lente(c, e, f, b, tz); if (eh3d(e, f)) passo(c, e, f, b, t, tz); foto(c, e, t, img, 0, 0, img.width, img.height, x, y, img.width * s, img.height * s); c.restore();
+    const { s, x, y, larg, alt } = solto(e, f, b), img = pessoa(e, f, tz); if (!img) return;
+    c.save(); c.beginPath(); c.rect(b.x - 400, b.y - 2000, b.l + 800, 2000 + b.a); c.clip(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 22; c.imageSmoothingQuality = 'high'; lente(c, e, f, b, tz); if (eh3d(e, f)) passo(c, e, f, b, t, tz); foto(c, e, t, img, 0, 0, img.width, img.height, x, y, larg * s, alt * s, !!f.quadros); c.restore();
   }
   let cenario;
   function quadro(c, e, f, b, t, tz = t) {
@@ -309,7 +317,7 @@
     if (BORDAS[e.borda][1]) { c.fillStyle = cor.escuro; c.fillRect(b.x, b.y, b.l, b.a); }
     const semFundo = f?.corte && f.fundo !== 'original'; if (semFundo) c.drawImage(cenario, 0, 0);
     if (f) {
-      const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * lento(t) } : f, b); c.imageSmoothingQuality = 'high'; c.save(); lente(c, e, f, b, tz); if (eh3d(e, f)) dentro(c, e, f, b, t, tz); else if (!salta(f)) foto(c, e, t, semFundo ? f.corte.solta : imagem(e, f, tz), k.sobraX * f.fx, k.sobraY * f.fy, k.l, k.a, b.x, b.y, b.l, b.a, !!f.quadros); c.restore();
+      const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * lento(t) } : f, b); c.imageSmoothingQuality = 'high'; c.save(); lente(c, e, f, b, tz); if (eh3d(e, f)) dentro(c, e, f, b, t, tz); else if (!salta(f)) { const img = semFundo ? pessoa(e, f, tz) : imagem(e, f, tz), r = img ? img.width / f.img.width : 1; if (img) foto(c, e, t, img, k.sobraX * f.fx * r, k.sobraY * f.fy * r, k.l * r, k.a * r, b.x, b.y, b.l, b.a, !!f.quadros); } c.restore();
       if (ehDrama(e)) { const g = c.createRadialGradient(mx, my, Math.min(b.l, b.a) * .3, mx, my, Math.hypot(b.l, b.a) / 2); g.addColorStop(0, '#00000000'); g.addColorStop(1, '#000000'); c.save(); c.globalAlpha *= Math.min(.7, (tranco(tz) - 1) * .55); c.fillStyle = g; c.fillRect(b.x, b.y, b.l, b.a); c.restore(); }
       if (e.efeito === 'verde') { c.save(); c.globalCompositeOperation = 'color'; c.fillStyle = cor.base; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'multiply'; c.fillStyle = cor.claro; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < b.a; y += 7) c.fillRect(b.x, b.y + y, b.l, 3); c.restore(); }
       if (e.efeito === 'varredura') { c.save(); linhaDeVarredura(c, e, b, t); c.restore(); }

@@ -32,7 +32,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **3D:** a pessoa se separa do fundo, com profundidade ou saindo de trás das barras.
 - **Enquadramento:** igual à imagem, com o fundo só nas bordas, ou em retrato 4:5, quadrado, stories 9:16 e paisagem 16:9. A imagem pode ficar inteira, recortada ou em círculo.
 - **Moldura:** metálica, branca, neon piscando, pisca-pisca, polaroid, filme de cinema, TV antiga, celular ou nenhuma. Um PNG transparente sem moldura flutua sobre o fundo.
-- **Recorte da pessoa:** tira o fundo da foto e deixa a pessoa na frente do fundo animado, saindo da moldura ou com contorno de figurinha.
+- **Recorte da pessoa:** tira o fundo da foto ou do vídeo e deixa a pessoa na frente do fundo animado, saindo da moldura ou com contorno de figurinha.
 - **Selos que se movem:** #OPENTOWORK, #CONTRATANDO, "Funciona na minha máquina", "Cuidado: deploy na sexta" e outros. O texto, a cor e o movimento podem ser trocados.
 - **Figurinhas:** qualquer emoji, que você arrasta, aumenta, gira e anima.
 - **Pincel mágico:** o que você desenha na imagem se redesenha sozinho em neon, estrelinhas, corações ou arco-íris.
@@ -54,7 +54,7 @@ As imagens são abertas no seu navegador, e o recorte da pessoa também é feito
 
 - O desenho dos emojis muda conforme o aparelho em que o GIF é criado.
 - O recorte da pessoa baixa cerca de 4 MB no primeiro uso e só funciona na página publicada ou com `npm run servir`, não com dois cliques no arquivo.
-- Cabem até 3 vídeos ou GIFs animados, com até 8 segundos cada. Eles não aceitam recorte de pessoa nem 3D.
+- Cabem até 3 vídeos ou GIFs animados, com até 8 segundos cada. Eles não aceitam 3D.
 - O GIF animado precisa de um navegador com `ImageDecoder`. Nos outros, entra só o primeiro quadro.
 - O peso máximo de cada destino foi conferido em dezembro de 2026. As redes mudam esses limites sem avisar.
 - O GIF aceita 256 cores por quadro, então fotos com muitos tons perdem um pouco de qualidade.

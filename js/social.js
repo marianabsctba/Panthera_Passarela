@@ -12,7 +12,38 @@
 
   /* Quando cada mensagem chega. Antes das que vêm do outro lado, os três pontinhos. */
   const CHEGA = [.2, .42, .68];
+  /* Alfinete com a ponta em (0, 0). */
+  function alfinete(c, r, cor) {
+    c.fillStyle = cor; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-r * .35, -r * .8, -r, -r * 1.15, -r, -r * 1.85); c.arc(0, -r * 1.85, r, PI, TAU); c.bezierCurveTo(r, -r * 1.15, r * .35, -r * .8, 0, 0); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, -r * 1.85, r * .42, 0, TAU); c.fill();
+  }
+  /* Caminho inventado, que chega ao alfinete em (0, 0). */
+  const ROTA = [[-330, 92], [-236, 92], [-196, 22], [-96, 40], [-60, 78], [0, 0]], TRECHOS = ROTA.slice(1).map((p, k) => Math.hypot(p[0] - ROTA[k][0], p[1] - ROTA[k][1])), INTEIRA = TRECHOS.reduce((a, b) => a + b, 0);
+  function naRota(v) { let d = min(1, max(0, v)) * INTEIRA; for (let k = 0; k < TRECHOS.length; k++) { if (d <= TRECHOS[k] || k === TRECHOS.length - 1) { const q = min(1, d / TRECHOS[k]), [a, b] = [ROTA[k], ROTA[k + 1]]; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; } d -= TRECHOS[k]; } }
+
   const FORMAS = {
+    /* Localização de mentira: o mapa é inventado e nada é lido do aparelho. */
+    mapa: {
+      medir(c, i) { const [a = '', b = '', d = ''] = textos(i); return { a, b, d, w: 760, h: 300 + (a ? 66 : 14) + (b ? 44 : 0) + (d ? 50 : 0) + 18 }; },
+      pintar(c, i, m, t, inteiro) {
+        const x = -m.w / 2, y = -m.h / 2, alto = 300, ox = x + m.w * .56, oy = y + 172; sombra(c); cx(c, x, y, m.w, m.h, 30, '#ffffff'); lisa(c);
+        c.save(); c.beginPath(); c.roundRect(x, y, m.w, alto, [30, 30, 0, 0]); c.clip(); c.fillStyle = '#e9ece6'; c.fillRect(x, y, m.w, alto); c.translate(ox, oy);
+        c.fillStyle = '#bfe3b4'; c.beginPath(); c.roundRect(-300, -170, 150, 120, 22); c.fill(); c.beginPath(); c.roundRect(120, 40, 180, 120, 22); c.fill(); c.fillStyle = '#a9d8f2'; c.beginPath(); c.moveTo(90, -210); c.bezierCurveTo(140, -120, 250, -120, 350, -60); c.lineTo(350, -210); c.fill();
+        c.lineCap = c.lineJoin = 'round'; for (const [larg, cor] of [[30, '#cfd3cc'], [22, '#ffffff']]) { c.strokeStyle = cor; c.lineWidth = larg; for (const r of [[[-450, 92], [-236, 92], [-196, 22], [-96, 40], [-60, 78], [0, 0], [60, -70], [350, 10]], [[-236, 92], [-190, 140]], [[-196, 22], [-130, -220]], [[60, -70], [40, -220]], [[-60, 78], [-20, 140]], [[60, -70], [90, 140]]]) { c.beginPath(); r.forEach((p) => c.lineTo(...p)); c.stroke(); } }
+        c.strokeStyle = i.cor; c.lineWidth = 9; c.setLineDash([1, 19]); c.lineDashOffset = -40 * t * 3; c.beginPath(); ROTA.forEach((p) => c.lineTo(...p)); c.stroke(); c.setLineDash([]);
+        for (let k = 0; k < 2; k++) { const v = volta(t * 2 + k / 2); c.globalAlpha = .55 * (1 - v); c.strokeStyle = i.cor; c.lineWidth = 6; c.beginPath(); c.ellipse(0, 0, 14 + 74 * v, 7 + 37 * v, 0, 0, TAU); c.stroke(); } c.globalAlpha = 1;
+        /* Quem vem chegando anda, desiste perto do fim e volta. */
+        const v = .46 - .4 * cos(TAU * t), [px, py] = naRota(v); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(px, py, 27, 0, TAU); c.fill(); c.fillStyle = '#000000'; letra(c, 36); c.save(); c.translate(px, py + 2); if (sin(TAU * t) > 0) c.scale(-1, 1); c.fillText('🐢', 0, 0); c.restore();
+        const pulo = inteiro ? 0 : abs(sin(TAU * t * 2)); c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 2, 24 - 9 * pulo, 9 - 3 * pulo, 0, 0, TAU); c.fill(); c.translate(0, -26 * pulo); alfinete(c, 44, i.cor); c.restore();
+        c.textAlign = 'left'; c.textBaseline = 'middle'; let yy = y + alto; if (m.a) { c.fillStyle = '#17131c'; cabe(c, m.a, 46, m.w - 60, 800); c.fillText(m.a, x + 30, yy + 44); yy += 66; } else yy += 14; if (m.b) { c.fillStyle = '#5d5766'; cabe(c, m.b, 32, m.w - 60, 500); c.fillText(m.b, x + 30, yy + 21); yy += 44; } if (m.d) { c.fillStyle = clara(i.cor) ? '#17131c' : i.cor; cabe(c, m.d, 32, m.w - 60, 700); c.fillText(m.d, x + 30, yy + 23); }
+      }
+    },
+    /* Etiqueta pequena, só com o alfinete e o nome do lugar. */
+    lugar: {
+      medir(c, i) { const s = textos(i).join(' ') || ' '; const tam = cabe(c, s, 50, 860, 800); return { s, tam, w: c.measureText(s).width + 142, h: 100 }; },
+      pintar(c, i, m, t, inteiro) {
+        const x = -m.w / 2, pulo = inteiro ? 0 : abs(sin(TAU * t * 2)); sombra(c); cx(c, x, -50, m.w, 100, 50, '#ffffff'); lisa(c); c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(x + 58, 31, 15 - 5 * pulo, 5, 0, 0, TAU); c.fill(); c.save(); c.translate(x + 58, 30 - 12 * pulo); alfinete(c, 23, i.cor); c.restore(); c.fillStyle = '#17131c'; c.textAlign = 'left'; c.textBaseline = 'middle'; letra(c, m.tam, 800); c.fillText(m.s, x + 100, 3);
+      }
+    },
     conversa: {
       medir(c, i) {
         const [nome = '', ...m] = textos(i); letra(c, 38, 600); let y = 128; const l = m.slice(0, 3).map((s, k) => ({ s, k })).filter((x) => x.s).map(({ s, k }) => { const q = linhas(c, s, 470).slice(0, 4), b = { l: q, minha: k === 1, k, y, w: max(...q.map((x) => c.measureText(x).width)) + 56, h: q.length * 48 + 34 }; y += b.h + 16; return b; });

@@ -39,11 +39,17 @@
     ['Parabéns! Você ganhou um celular → Clique aqui → GOLPE', 'golpe', '#e0162b', 'parado', '', '🎣 Olha o golpe'],
     ['Chefe → Deu tudo certo no deploy? → Defina certo → Tô ligando 📞', 'conversa', '#1f8a5c', 'parado', '', '💬 Conversa'],
     ['Conquista desbloqueada → Sobreviveu ao plantão → +100', 'conquista', '#e8a51c', 'parado', '', '🏆 Conquista'],
+    ['Triângulo das Bermudas do Wi-Fi → Entre o bug e o deploy → Chega em 404 min', 'mapa', '#e0218a', 'parado', '', '🗺️ Mapa de mentira'],
+    ['Mundo da Lua, 3º andar', 'lugar', '#e0218a', 'parado', '', '📍 Mundo da Lua, 3º andar'],
+    ['127.0.0.1, lar doce lar', 'lugar', '#12a56c', 'parado', '', '📍 127.0.0.1, lar doce lar'],
+    ['Nuvem, lado da janela', 'lugar', '#1f7cf2', 'parado', '', '📍 Nuvem, lado da janela'],
+    ['Onde Judas perdeu o backup', 'lugar', '#d3203a', 'parado', '', '📍 Onde Judas perdeu o backup'],
+    ['Já tô chegando (mentira)', 'lugar', '#e8791c', 'parado', '', '📍 Já tô chegando (mentira)'],
     ['Seu texto', 'texto', '#ffffff', 'parado', '', '✍️ Texto solto'],
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
-  const NOMES = { texto: 'Texto solto', conversa: 'Conversa de mensagens', conquista: 'Conquista de videogame', pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro', erro: 'Janela de erro', telaazul: 'Tela azul', atualiza: 'Atualizando', copiando: 'Copiando arquivos', boot: 'Inicialização', pinguim: 'Pinguim do Linux', resgate: 'Resgate de arquivos', senha: 'Tela de senha', robo: 'Não sou um robô', golpe: 'Olha o golpe' };
+  const NOMES = { texto: 'Texto solto', conversa: 'Conversa de mensagens', conquista: 'Conquista de videogame', mapa: 'Mapa de lugar inventado', lugar: 'Etiqueta de lugar inventado', pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro', erro: 'Janela de erro', telaazul: 'Tela azul', atualiza: 'Atualizando', copiando: 'Copiando arquivos', boot: 'Inicialização', pinguim: 'Pinguim do Linux', resgate: 'Resgate de arquivos', senha: 'Tela de senha', robo: 'Não sou um robô', golpe: 'Olha o golpe' };
   /* Formas que ocupam a imagem de ponta a ponta. */
   const LARGOS = ['jornal', 'plantao', 'tempo', 'quiz', 'votacao', 'vendas', 'camera', 'letreiro', 'boot'];
   const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', pinguins: 'Marcha dos pinguins 🐧', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };

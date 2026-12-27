@@ -214,14 +214,14 @@
   const botaoCena = ([k, [nome]]) => {
     const b = novo('button'), c = novo('canvas'); c.width = k === 'mistura' ? 750 : 240; c.height = 150; b.type = 'button'; b.dataset.cena = k; b.append(c, nome); b.onclick = () => { cena = k; marcarCena(); if (k === 'matrix') trocarCor('#00e65c', true); mudou(); }; return b;
   };
-  for (const tipo of ['Sua mistura', 'Ciber', 'Fofos', 'Luz']) { const h = novo('h3', tipo); h.hidden = tipo === 'Sua mistura'; $('cenas').append(h, ...Object.entries(cenas.LISTA).filter(([, x]) => x[2] === tipo).map(botaoCena)); }
+  for (const tipo of ['Sua mistura', 'Realistas', 'Ciber', 'Fofos', 'Luz']) { const h = novo('h3', tipo); h.hidden = tipo === 'Sua mistura'; $('cenas').append(h, ...Object.entries(cenas.LISTA).filter(([, x]) => x[2] === tipo).map(botaoCena)); }
   const botoesCena = [...$('cenas').querySelectorAll('[data-cena]')];
   $('cenas').querySelector('[data-cena=mistura]').after($('misturador'));
   const marcarCena = () => { for (const b of botoesCena) b.setAttribute('aria-pressed', b.dataset.cena === cena); };
   function pintarCenas() {
     for (const b of botoesCena) {
       const c = b.firstChild.getContext('2d'), [, pintar, tipo] = cenas.LISTA[b.dataset.cena], L = tipo === 'Fofos' ? 560 : tipo === 'Ciber' ? 900 : 1440, A = L * c.canvas.height / c.canvas.width;
-      c.setTransform(c.canvas.width / L, 0, 0, c.canvas.width / L, 0, 0); c.fillStyle = cor.tela; c.fillRect(0, 0, L, A); c.save(); pintar(c, L, A, .3, cor, { ...mistura, enfeite: '' }); c.restore();
+      c.setTransform(c.canvas.width / L, 0, 0, c.canvas.width / L, 0, 0); c.fillStyle = cor.tela; c.fillRect(0, 0, L, A); c.save(); pintar(c, L, A, b.dataset.cena === 'tempestade' ? .13 : .3, cor, { ...mistura, enfeite: '' }); c.restore();
     }
   }
   let espera;

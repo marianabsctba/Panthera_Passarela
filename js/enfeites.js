@@ -20,7 +20,7 @@
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
   const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento' };
-  const CHUVAS = { '': 'Nada', matrix: 'Matrix', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
+  const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
   const PINCEIS = { neon: 'Neon', estrelas: 'Estrelinhas', coracoes: 'Corações', arcoiris: 'Arco-íris' };
 
   /* Quando o que desce do alto pousa e quando vai embora. */
@@ -194,7 +194,7 @@
 
   /* ---------- chuva na frente da foto ---------- */
   function chuva(c, L, A, t, tipo, cor) {
-    if (!tipo) return; if (tipo === 'matrix') return matrixNaFrente(c, L, A, t, cor);
+    if (!tipo) return; if (tipo === 'matrix') return matrixNaFrente(c, L, A, t, cor); if (P.natureza?.FRENTE[tipo]) return void P.natureza.naFrente(c, L, A, t, tipo, cor);
     const n = round(L / 88), h = A / 3, k = min(L, A) / 1200;
     for (let j = 0; j < n; j++) for (let i = -2; i < 3; i++) {
       const s = sorte(j * 7 + 2), f = sorte(j * 13 + 5), y = (i + s + t) * h, x = (j + .5 + (f - .5) * .7) * L / n + 22 * k * sin(TAU * (t + f)), r = (13 + 13 * f) * k;

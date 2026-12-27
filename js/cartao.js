@@ -406,7 +406,8 @@
     c.save(); P.cenas.LISTA[e.cena][1](c, L, A, tf, e.cor, e.mistura); c.restore();
     /* Guarda o fundo já pintado: ele aparece dentro da moldura quando a foto perde o dela. */
     if (e.fotos.some((f) => f.corte && f.fundo !== 'original')) { cenario ||= document.createElement('canvas'); cenario.width = L; cenario.height = A; cenario.getContext('2d').drawImage(c.canvas, 0, 0, L, A); }
-    if (e.frase) frase(c, e, L, A, tf);
+    /* Fogo, névoa e afins passam na frente da foto, mas não tapam a frase. */
+    const cobre = !!P.natureza?.FRENTE[e.chuva]; if (e.frase && !cobre) frase(c, e, L, A, tf);
     /* Uma por vez, os trancos e os óculos seguem o tempo de cada foto. */
     const par = duas(e) && fixa < 0, naVez = duas(e) ? fixa : !uma(e) ? -1 : fixa >= 0 ? fixa : vez(e.fotos.length, t).i, tz = naVez < 0 || fixa >= 0 ? tf : volta(t) * e.fotos.length - naVez;
     if (par) antesDepois(c, e, lugares[0], t, tf);
@@ -417,6 +418,7 @@
       comForca(c, L, A, k, (d) => quadro(d, e, e.fotos[prox], b, tf, fixa >= 0 ? tz : 0));
     } else e.fotos.forEach((f, i) => quadro(c, e, f, lugares[i], tf));
     if (e.chuva) P.enfeites.chuva(c, L, A, tf, e.chuva, e.cor);
+    if (e.frase && cobre) frase(c, e, L, A, tf);
     const tan = e.efeito === 'tantan' && ehDrama(e) && tz < FIM && ['', 'TAN', 'TAN TAN', 'TAN TAN TAAAN!'][TRANCOS.filter(([q]) => tz > q).length], caindo = (e.itens || []).find((i) => i.tipo === 'oculos' && i.mov === 'cair' && !i.firme), tq = caindo ? queda(e, caindo.foto, tf) : 0, pousou = e.inteiro || !caindo || (tq > P.enfeites.POUSO && tq < P.enfeites.SAIDA);
     if (e.memeCima || e.memeBaixo || tan) {
       const q = lugares.length ? lugares : [{ x: 80, y: 80, l: L - 160, a: A - 160 }], x0 = Math.min(...q.map((b) => b.x)), x1 = Math.max(...q.map((b) => b.x + b.l)), y0 = Math.min(...q.map((b) => b.y)), y1 = Math.max(...q.map((b) => b.y + b.a));

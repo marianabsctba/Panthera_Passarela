@@ -20,10 +20,18 @@
     ['Funcionário toma café → Especialistas afirmam: era o quinto do dia → Home office → 24°', 'jornal', '#14284f', 'parado', '', '📺 Telejornal'],
     ['Urgente → Analista chega no horário → Colegas ainda não acreditam no que viram → Café acabou no 3º andar', 'plantao', '#c8102e', 'parado', '', '🚨 Plantão urgente'],
     ['DEV → 2 → BUG → 7', 'placar', '#14284f', 'parado', '', '⚽ Placar'],
+    ['Seu escritório → Seg: chuva de e-mails → Ter: reunião o dia todo → Sex: deploy com trovoadas', 'tempo', '#14284f', 'parado', '', '🌦️ Previsão do tempo'],
+    ['Valendo um milhão: quem derrubou a produção? → O estagiário → O DNS → Sempre foi o DNS', 'quiz', '#1b1464', 'parado', '', '❓ Quiz'],
+    ['Quem deve sair hoje? → Reunião das 18h → Café da firma → 97', 'votacao', '#6a35c9', 'parado', '', '🗳️ Votação'],
+    ['Reunião que podia ser e-mail → 2 horas → 5 minutos → Ligue já e ganhe uma ata que ninguém vai ler', 'vendas', '#d3203a', 'parado', '', '📞 Televendas'],
+    ['CAM 03 → Copa do escritório', 'camera', '#ff2d3f', 'parado', '', '📹 Câmera de segurança'],
+    ['[suspira em corporativês] → Vamos alinhar isso offline', 'legenda', '#ffd23f', 'parado', '', '💬 Legenda dramática'],
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
-  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar' };
+  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática' };
+  /* Formas que ocupam a imagem de ponta a ponta. */
+  const LARGOS = ['jornal', 'plantao', 'tempo', 'quiz', 'votacao', 'vendas', 'camera'];
   const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
   const PINCEIS = { neon: 'Neon', estrelas: 'Estrelinhas', coracoes: 'Corações', arcoiris: 'Arco-íris' };
 
@@ -202,6 +210,71 @@
       c.fillStyle = '#9aa0ab'; c.fillRect(-m.w / 2 + 5 + m.l[0] + m.l[1] + 1, -16, 4, 32);
     }
   };
+  /* ---------- previsão do tempo: cada dia é escrito como "Seg: texto" ---------- */
+  const nuvem = (c, tom) => { c.fillStyle = tom; for (const [x, y, r] of [[-22, 6, 17], [2, -8, 24], [25, 5, 18]]) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } c.beginPath(); c.roundRect(-39, 2, 82, 21, 10); c.fill(); };
+  const CEUS = [
+    (c, t) => { c.strokeStyle = '#7cc4ff'; c.lineWidth = 5; c.lineCap = 'round'; for (let k = 0; k < 5; k++) { const y = 26 + volta(t * 3 + k * .37) * 24; c.globalAlpha = 1 - volta(t * 3 + k * .37) * .8; c.beginPath(); c.moveTo(-26 + k * 14, y); c.lineTo(-30 + k * 14, y + 10); c.stroke(); } c.globalAlpha = 1; nuvem(c, '#e4eaf3'); },
+    (c, t) => { c.scale(1.1, 1.1); solENuvem(c, 0, 8, t); },
+    (c, t) => { nuvem(c, '#8d98ad'); c.fillStyle = volta(t * 4) < .55 ? '#ffd23f' : '#a8892a'; c.beginPath(); for (const [x, y] of [[6, 14], [-12, 38], [1, 38], [-7, 60], [19, 31], [6, 31], [16, 14]]) c.lineTo(x, y); c.fill(); }
+  ];
+  FORMAS.tempo = {
+    medir: (c, i) => { const w = i.larg || TV, [onde, ...dias] = partes(i), l = dias.filter(Boolean).map((s) => { const [, dia, texto] = /^([^:]{1,14}):\s*(.+)$/.exec(s) || [0, '', s]; letra(c, 32, 700); return { dia, texto, col: linhas(c, texto, w / dias.filter(Boolean).length - 40).slice(0, 3) }; }); return { onde, l, w, h: 66 + (l.length ? 158 + max(...l.map((x) => x.col.length)) * 37 : 0) }; },
+    pintar(c, i, m, t, inteiro) {
+      const x = -m.w / 2, y = -m.h / 2, k = abre(t, inteiro), k2 = abre(t, inteiro, .06), tom = tinta(i.cor), n = m.l.length, cw = m.w / n;
+      caixa(c, x, y, m.w, 66, '#ffffff', k, () => { c.fillStyle = '#15171c'; letra(c, 36, 900); c.fillText('PREVISÃO DO TEMPO', x + 24, y + 35); const a = c.measureText('PREVISÃO DO TEMPO').width; if (m.onde) { c.fillStyle = luz(i.cor) > .62 ? '#4a4f5a' : i.cor; c.textAlign = 'right'; caber(c, m.onde, 34, 700, m.w - a - 80); c.fillText(m.onde, x + m.w - 24, y + 35); } });
+      if (n) caixa(c, x, y + 66, m.w, m.h - 66, i.cor, k2, () => m.l.forEach((d, j) => {
+        const cx = x + (j + .5) * cw, topo = y + 66; if (j) { c.fillStyle = tom; c.globalAlpha = .3; c.fillRect(x + j * cw - 1, topo + 18, 2, m.h - 102); c.globalAlpha = 1; } c.textAlign = 'center'; c.fillStyle = tom; letra(c, 32, 900); c.fillText(d.dia.toUpperCase(), cx, topo + 28);
+        c.save(); c.translate(cx, topo + 82); CEUS[j % 3](c, t); c.restore(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = tom; letra(c, 32, 700); d.col.forEach((s, q) => c.fillText(s, cx, topo + 164 + q * 37));
+      }));
+    }
+  };
+  /* ---------- quiz: a luz passeia pelas opções e para na última, que é a certa ---------- */
+  FORMAS.quiz = {
+    medir: (c, i) => { const w = i.larg || TV, [pergunta, ...op] = partes(i); letra(c, 42); return { q: linhas(c, pergunta || ' ', w - 90).slice(0, 3), op: op.filter(Boolean), get h1() { return this.q.length * 48 + 36; }, w, h: linhas(c, pergunta || ' ', w - 90).slice(0, 3).length * 48 + 36 + op.filter(Boolean).length * 72 }; },
+    pintar(c, i, m, t, inteiro) {
+      const x = -m.w / 2 + 6, w = m.w - 12, y = -m.h / 2, certa = m.op.length - 1, fim = inteiro || t < .06 || t > .62, vez = fim ? certa : t > .22 ? Math.floor((t - .22) / .4 * 7) % max(1, m.op.length) : -1, borda = '#ffd23f', tom = tinta(i.cor);
+      const placa = (yy, a, cor) => { c.beginPath(); c.moveTo(x, yy + a / 2); c.lineTo(x + 30, yy); c.lineTo(x + w - 30, yy); c.lineTo(x + w, yy + a / 2); c.lineTo(x + w - 30, yy + a); c.lineTo(x + 30, yy + a); c.closePath(); c.fillStyle = cor; c.fill(); c.lineWidth = 4; c.strokeStyle = borda; c.stroke(); };
+      c.textBaseline = 'middle'; placa(y, m.h1, i.cor); c.fillStyle = tom; c.textAlign = 'center'; letra(c, 42); m.q.forEach((s, n) => c.fillText(s, 0, y + 18 + (n + .53) * 48));
+      m.op.forEach((s, n) => { const yy = y + m.h1 + 8 + n * 72, acesa = n === vez, verde = acesa && fim && (inteiro || t < .06 || volta(t * 6) > .3), cor = verde ? '#16a34a' : acesa ? '#e8960c' : i.cor; placa(yy, 62, cor); c.textAlign = 'left'; letra(c, 38, 900); c.fillStyle = acesa ? '#ffffff' : borda; c.fillText('ABC'[n] + ':', x + 46, yy + 33); caber(c, s, 38, 700, w - 160); c.fillStyle = acesa ? '#ffffff' : tom; c.fillText(s, x + 104, yy + 33); });
+    }
+  };
+  /* ---------- votação: o último texto é a porcentagem da primeira opção ---------- */
+  FORMAS.votacao = {
+    medir: (c, i) => { const [pergunta, a, b, p] = partes(i), m = manchete(c, pergunta || ' ', (i.larg || TV) - 52), n = min(100, max(0, parseFloat((p || '50').replace(',', '.')) || 0)); return { m, l: [[a || '', n], [b || '', 100 - n]], w: i.larg || TV, h: m.h + 164 }; },
+    pintar(c, i, m, t, inteiro) {
+      const x = -m.w / 2, y = -m.h / 2, k = inteiro ? 1 : subida(t); caixa(c, x, y, m.w, m.m.h, i.cor, 1, () => { c.fillStyle = tinta(i.cor); escreverManchete(c, m.m, x + 26, y); }); c.fillStyle = '#ffffff'; c.fillRect(x, y + m.m.h, m.w, 164);
+      m.l.forEach(([s, n], j) => {
+        const yy = y + m.m.h + 14 + j * 72, larg = m.w - 200, na = max(0, n / 100 * larg * k), escrita = (cor) => { c.fillStyle = cor; c.textAlign = 'left'; c.textBaseline = 'middle'; caber(c, s, 38, 800, larg - 40); c.fillText(s, x + 40, yy + 33); };
+        c.fillStyle = '#e6e8ee'; c.fillRect(x + 20, yy, larg, 62); escrita('#15171c'); c.save(); c.beginPath(); c.rect(x + 20, yy, na, 62); c.clip(); c.fillStyle = j ? '#6b7280' : i.cor; c.fillRect(x + 20, yy, na, 62); escrita(j ? '#ffffff' : tinta(i.cor)); c.restore();
+        c.textAlign = 'right'; letra(c, 46, 900); c.fillStyle = '#15171c'; c.fillText((n * k).toLocaleString('pt-BR', { maximumFractionDigits: k < 1 || Number.isInteger(n) ? 0 : 1 }) + '%', x + m.w - 22, yy + 34);
+      });
+    }
+  };
+  /* ---------- televendas: produto, preço de antes, preço de agora e a chamada que corre ---------- */
+  FORMAS.vendas = {
+    medir: (c, i) => { const w = i.larg || TV, [produto, de, por, chama] = partes(i), e = w * .6, m = manchete(c, produto || ' ', e - 50); return { m, de, por, chama, e, w, a: max(m.h + (de ? 52 : 0) + 10, 170), h: max(m.h + (de ? 52 : 0) + 10, 170) + (chama ? 58 : 0) }; },
+    pintar(c, i, m, t, inteiro) {
+      const x = -m.w / 2, y = -m.h / 2, k = abre(t, inteiro), bate = inteiro ? 0 : abs(sin(TAU * t * 2));
+      caixa(c, x, y, m.w, m.a, '#ffd23f', k, () => { c.fillStyle = '#15171c'; const topo = y + (m.a - m.m.h - (m.de ? 46 : 0)) / 2; escreverManchete(c, m.m, x + 26, topo); if (m.de) { const s = 'De ' + m.de; caber(c, s, 38, 700, m.e - 60); const yy = topo + m.m.h + 16; c.fillText(s, x + 26, yy); const a = c.measureText('De ').width, b = c.measureText(s).width; c.fillStyle = i.cor; c.fillRect(x + 22 + a, yy - 3, b - a + 8, 5); } });
+      if (m.por && k > .95) { const cx = x + m.e + (m.w - m.e) / 2, cy = y + m.a / 2, l = m.w - m.e - 34; c.save(); c.translate(cx, cy); c.rotate(-.04); c.scale(1 + .05 * bate, 1 + .05 * bate); sombra(c); c.fillStyle = i.cor; c.beginPath(); c.roundRect(-l / 2, -68, l, 136, 18); c.fill(); semSombra(c); c.fillStyle = tinta(i.cor); c.textAlign = 'center'; c.textBaseline = 'middle'; letra(c, 32, 800); c.fillText('POR APENAS', 0, -38); caber(c, m.por.toUpperCase(), 72, 900, l - 36); c.fillText(m.por.toUpperCase(), 0, 22); c.restore(); }
+      if (m.chama) caixa(c, x, y + m.a, m.w, 58, i.cor, k, () => { letra(c, 34, 800); const s = m.chama.toUpperCase() + '   ★   ', w = c.measureText(s).width; c.fillStyle = tinta(i.cor); for (let p = x - volta(t) * w; p < x + m.w; p += w) c.fillText(s, p, y + m.a + 31); });
+    }
+  };
+  /* ---------- câmera de segurança ---------- */
+  FORMAS.camera = {
+    medir: (c, i) => { const [cam, lugar_] = partes(i); return { cam, lugar_, w: i.larg || TV, h: 96 }; },
+    pintar(c, i, m, t, inteiro) {
+      const x = -m.w / 2 + 30, y = -20, dir = m.w / 2 - 30; mono(c, 40); c.textBaseline = 'middle'; c.shadowColor = '#000000'; c.shadowBlur = 10; c.fillStyle = '#ffffff'; c.textAlign = 'left'; if (inteiro || volta(t * 3) < .6) { c.fillStyle = i.cor; c.beginPath(); c.arc(x + 14, y, 14, 0, TAU); c.fill(); } c.fillStyle = '#ffffff'; c.fillText('REC  ' + m.cam, x + 42, y); mono(c, 32); if (m.lugar_) c.fillText(m.lugar_, x, y + 46);
+      c.textAlign = 'right'; mono(c, 40); const q = Math.floor(volta(t) * 36); c.fillText('03:14:' + String(7 + Math.floor(q * .08)).padStart(2, '0') + ':' + String(Math.floor(q * .08 % 1 * 30)).padStart(2, '0'), dir, y); semSombra(c);
+    }
+  };
+  /* ---------- legenda: o som entre colchetes e a fala embaixo ---------- */
+  FORMAS.legenda = {
+    medir: (c, i) => { const [som, fala] = partes(i), l = [[som, 42, true], [fala, 50, false]].filter((x) => x[0]).flatMap(([s, tam, so]) => { letra(c, tam, 700); return linhas(c, s, 860).map((x) => ({ s: x, tam, so, w: c.measureText(x).width })); }); return { l, w: max(80, ...l.map((x) => x.w)) + 48, h: l.reduce((s, x) => s + x.tam * 1.34, 0) + 8 }; },
+    pintar(c, i, m, t, inteiro) {
+      let y = -m.h / 2; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const x of m.l) { const a = x.tam * 1.34; if (inteiro || x.so || t < .05 || t > .28) { c.fillStyle = 'rgba(0,0,0,.82)'; c.fillRect(-x.w / 2 - 22, y, x.w + 44, a + 1); letra(c, x.tam, 700); c.fillStyle = x.so ? i.cor : '#ffffff'; c.fillText(x.s, 0, y + a * .53); } y += a; }
+    }
+  };
   /* ---------- óculos "deal with it": 28 por 5 quadradinhos ---------- */
   const PONTO = 14, OCULOS = { w: 28 * PONTO, h: 5 * PONTO };
   function oculos(c, i) {
@@ -221,8 +294,8 @@
   }
   /* Encosta o item na borda de cima ou de baixo da imagem b; os letreiros de TV ocupam a largura toda. */
   function encaixar(c, i, b, L, A) {
-    const s = min(L, A) / 1200 * i.tam; if (i.forma === 'jornal' || i.forma === 'plantao') i.larg = max(520, b.l / s); const m = medir(c, i), folga = 26 * s;
-    i.x = (i.encaixa === 'topo' ? b.x + folga + m.w * s / 2 : b.x + b.l / 2) / L; i.y = (i.encaixa === 'topo' ? b.y + folga + m.h * s / 2 : b.y + b.a - folga - m.h * s / 2) / A;
+    const s = min(L, A) / 1200 * i.tam; const largo = LARGOS.includes(i.forma); if (largo) i.larg = max(520, b.l / s); const m = medir(c, i), folga = 26 * s;
+    i.x = (i.encaixa === 'topo' && !largo ? b.x + folga + m.w * s / 2 : b.x + b.l / 2) / L; i.y = (i.encaixa === 'topo' ? b.y + folga + m.h * s / 2 : b.y + b.a - folga - m.h * s / 2) / A;
   }
   function item(c, i, L, A, t, inteiro) {
     const { m, s, q, x, y } = lugar(c, i, L, A), v = mexer(i.mov, t, inteiro); if (v.alfa <= 0) return;
@@ -282,5 +355,5 @@
     l.forEach((p, i) => { const yy = (embaixo ? i - l.length + .5 : i + .5) * tam * 1.06; c.strokeText(p, 0, yy); c.fillText(p, 0, yy); }); c.restore();
   }
 
-  P.enfeites = { encaixar, contar, diasAte, subida, OCULOS, POUSO, SAIDA, NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
+  P.enfeites = { LARGOS, encaixar, contar, diasAte, subida, OCULOS, POUSO, SAIDA, NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

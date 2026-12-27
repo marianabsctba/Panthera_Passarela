@@ -120,3 +120,7 @@ test('cada rosto conta uma vez, com o maior em primeiro', () => {
 test('os fundos corporativos mudam a cor da frase conforme o tom', () => {
   const { claro, LISTA } = Panthera.cenas; assert.equal(claro('claras'), true); assert.equal(claro('rede'), false); assert.equal(Object.values(LISTA).filter((x) => x[2] === 'Corporativos').length, 5);
 });
+
+test('toda piada sorteada cabe nos campos do letreiro', () => {
+  const { piadas, enfeites } = Panthera; for (const [forma, l] of Object.entries(piadas)) { assert.ok(enfeites.NOMES[forma], forma); assert.equal(new Set(l).size, l.length); for (const p of l) { const t = p.split('→').map((x) => x.trim()); assert.ok(t.length >= 2 && t.length <= 4 && t.every((x) => x && x.length <= 60), p); } }
+});

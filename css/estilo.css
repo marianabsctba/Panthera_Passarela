@@ -117,3 +117,10 @@ footer { border-top: 1px solid var(--linha); padding-block: 28px 40px; font-size
 .solte.menor { padding: 14px; margin-top: 12px; }
 .campos .marcar { display: flex; flex-direction: row; align-items: center; gap: 10px; cursor: pointer; }
 .campos .marcar input { width: 20px; height: 20px; margin: 0; accent-color: var(--rosa); }
+.lugares { display: grid; grid-template-columns: auto 1fr; gap: 20px; margin-top: 14px; align-items: start; }
+.lugares .grupo { display: block; font-size: 14px; color: var(--fraco); }
+.lugares .escolhas { margin-top: 6px; }
+.grade { display: grid; grid-template-columns: repeat(3, 34px); gap: 4px; margin-top: 6px; }
+.grade button { height: 30px; padding: 0; background: var(--caixa); border: 1px solid var(--linha); border-radius: 7px; }
+.grade button[aria-pressed=true] { background: var(--rosa); border-color: var(--rosa); }
+#escrever { margin-bottom: 14px; }

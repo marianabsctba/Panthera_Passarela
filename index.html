@@ -9,7 +9,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#070506">
 <link rel="icon" href="img/icone.png">
-<link rel="stylesheet" href="css/estilo.css?v=5944e4a1">
+<link rel="stylesheet" href="css/estilo.css?v=cf70ad5b">
 </head>
 <body>
 <header class="topo"><img src="img/pantera.webp" alt="" width="44" height="42"><span>Panthera Passarela</span></header>
@@ -40,10 +40,14 @@
         </div>
         <p class="aviso" id="aviso-trecho" role="status" aria-live="polite"></p>
         <p class="aviso" id="aviso-recorte" role="status" aria-live="polite"></p>
+        <div class="lugares">
+          <div class="grupo">Lugar da imagem <div class="grade" id="lugar" role="group" aria-label="Lugar da imagem no cartão"></div></div>
+          <div class="grupo">Ao arrastar a imagem <div class="escolhas" id="arrastar" role="group" aria-label="Ao arrastar a imagem"><button type="button" data-arrasta="lugar" aria-pressed="true">Mudar de lugar</button><button type="button" data-arrasta="recorte" aria-pressed="false">Ajustar recorte</button></div><p class="fraco miudo" id="aviso-lugar" role="status" aria-live="polite"></p></div>
+        </div>
         <div class="campos tres">
           <label>Zoom <input type="range" id="zoom" min="1" max="4" step="0.01"></label>
-          <label>Lado a lado <input type="range" id="fx" min="0" max="1" step="0.01"></label>
-          <label>Altura <input type="range" id="fy" min="0" max="1" step="0.01"></label>
+          <label>Recorte, de lado <input type="range" id="fx" min="0" max="1" step="0.01"></label>
+          <label>Recorte, na altura <input type="range" id="fy" min="0" max="1" step="0.01"></label>
         </div>
         <div class="acoes">
           <button type="button" class="discreto" id="antes">Mover para antes</button>
@@ -99,7 +103,7 @@
         <label>Moldura <select id="borda"></select></label>
         <label>Efeito na imagem <select id="efeito"></select></label>
         <label>Na frente da imagem <select id="chuva"></select></label>
-        <label>Tamanho da imagem <input type="range" id="tamanho" min="0.5" max="1" step="0.01" value="1"></label>
+        <label>Tamanho da imagem <input type="range" id="tamanho" min="0.3" max="1" step="0.01" value="1"></label>
       </div>
       <p class="aviso" id="aviso-efeito" role="status" aria-live="polite"></p>
       <div class="campos" id="dados-cracha" hidden>
@@ -118,6 +122,7 @@
 
     <section>
       <h2>Textos</h2>
+      <button type="button" class="abrir" id="escrever">✍️ Escrever em cima da imagem</button>
       <div class="campos">
         <label>Frase <input id="frase" maxlength="48" autocomplete="off"></label>
         <label>Animação da frase <select id="letra"></select></label>
@@ -135,6 +140,7 @@
         <div class="campos um" id="item-resposta-caixa" hidden><label><span id="item-resposta-nome">Resposta do terminal</span> <input id="item-resposta" maxlength="60" autocomplete="off" placeholder="Opcional"></label></div>
         <div class="campos" id="item-mais-caixa" hidden><label><span id="item-nome-3"></span> <input id="item-texto-3" maxlength="60" autocomplete="off"></label><label><span id="item-nome-4"></span> <input id="item-texto-4" maxlength="60" autocomplete="off"></label></div>
         <div class="campos">
+          <label id="item-estilo-caixa" hidden>Letra <select id="item-estilo"></select></label>
           <label id="item-forma-caixa">Forma do selo <select id="item-forma"></select></label>
           <label>Movimento <select id="item-mov"></select></label>
           <label id="item-cor-caixa">Cor <input type="color" id="item-cor"></label>
@@ -190,8 +196,8 @@
 <script src="js/natureza.js?v=83b29eb2"></script>
 <script src="js/letreirao.js?v=91e4a2ce"></script>
 <script src="js/fantasias.js?v=faeef61b"></script>
-<script src="js/enfeites.js?v=df94d191"></script>
-<script src="js/cartao.js?v=a5bdd42c"></script>
+<script src="js/enfeites.js?v=c71fe7e2"></script>
+<script src="js/cartao.js?v=87b77571"></script>
 <script src="js/temas.js?v=a32e992d"></script>
 <script src="js/gif.js?v=1542ceda"></script>
 <script src="js/filme.js?v=fe018686"></script>
@@ -199,6 +205,6 @@
 <script src="js/mp4.js?v=a31cca94"></script>
 <script src="js/video.js?v=1743f8e3"></script>
 <script src="js/recorte.js?v=5e880b97"></script>
-<script src="js/app.js?v=e854c1f9"></script>
+<script src="js/app.js?v=fc3b3417"></script>
 </body>
 </html>

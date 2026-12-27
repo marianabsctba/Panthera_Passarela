@@ -126,6 +126,16 @@ test('toda piada sorteada cabe nos campos do letreiro', () => {
   const { piadas, enfeites } = Panthera; for (const [forma, l] of Object.entries(piadas)) { assert.ok(enfeites.NOMES[forma], forma); assert.equal(new Set(l).size, l.length); for (const p of l) { const t = p.split('→').map((x) => x.trim()); assert.ok(t.length >= (forma === 'letreiro' ? 1 : 2) && t.length <= 4 && t.every((x) => x && x.length <= 60), p); } }
 });
 
+test('a foto muda de lugar sem sair do cartão nem tapar a frase', () => {
+  const { caixas, medidas, BORDAS, FORMATOS } = Panthera.cartao, foto = (x) => ({ img: { width: 1500, height: 1000 }, zoom: 1, fx: .5, fy: .5, ...x });
+  for (const borda of Object.keys(BORDAS)) for (const formato of Object.keys(FORMATOS)) for (const frase of ['', 'Oi']) for (const [px, py] of [[-1, -1], [1, 1], [-.05, .05]]) {
+    const e = { fotos: [foto()], itens: [], modo: 'juntas', formato, recorte: 'original', borda, tamanho: .7, frase }, [L, A] = medidas(e), [o] = caixas(e), [b] = caixas({ ...e, fotos: [foto({ px, py })] }), onde = `${borda} ${formato}`;
+    assert.ok(b.l === o.l && b.a === o.a, onde); assert.ok(px < 0 ? b.x < o.x : b.x > o.x, onde); assert.ok(py < 0 ? b.y <= o.y : b.y >= o.y, onde); assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.l <= L && b.y + b.a <= A - (frase ? 100 : 0), onde);
+  }
+  const e = { fotos: [foto({ px: -1, py: 0 }), foto()], itens: [], modo: 'uma', formato: 'imagem', recorte: 'original', borda: 'fina', tamanho: .6, frase: '' }, [a, b] = caixas(e); assert.deepEqual(a, b);
+  const [c, d] = caixas({ ...e, modo: 'juntas' }), [, z] = caixas({ ...e, modo: 'juntas', fotos: [foto(), foto()] }); assert.ok(c.x < 40); assert.deepEqual(d, z);
+});
+
 /* Contexto de mentira: anota os números e recusa raio negativo, que quebra o desenho no navegador. */
 function caderno(onde) {
   const l = [], grad = { addColorStop() {} }, c = new Proxy({ globalAlpha: 1, measureText: (s) => ({ width: s.length * 20 }) }, { get: (o, k) => (k in o ? o[k] : (...a) => {

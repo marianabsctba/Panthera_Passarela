@@ -37,10 +37,11 @@
     ['admin → 123456 → ACESSO LIBERADO, SOCORRO', 'senha', '#19e36b', 'parado', '', '🔑 Tela de senha'],
     ['Não sou um robô → Só movido a café', 'robo', '#12a150', 'parado', '', '🤖 Não sou um robô'],
     ['Parabéns! Você ganhou um celular → Clique aqui → GOLPE', 'golpe', '#e0162b', 'parado', '', '🎣 Olha o golpe'],
+    ['Seu texto', 'texto', '#ffffff', 'parado', '', '✍️ Texto solto'],
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
-  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro', erro: 'Janela de erro', telaazul: 'Tela azul', atualiza: 'Atualizando', copiando: 'Copiando arquivos', boot: 'Inicialização', pinguim: 'Pinguim do Linux', resgate: 'Resgate de arquivos', senha: 'Tela de senha', robo: 'Não sou um robô', golpe: 'Olha o golpe' };
+  const NOMES = { texto: 'Texto solto', pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro', erro: 'Janela de erro', telaazul: 'Tela azul', atualiza: 'Atualizando', copiando: 'Copiando arquivos', boot: 'Inicialização', pinguim: 'Pinguim do Linux', resgate: 'Resgate de arquivos', senha: 'Tela de senha', robo: 'Não sou um robô', golpe: 'Olha o golpe' };
   /* Formas que ocupam a imagem de ponta a ponta. */
   const LARGOS = ['jornal', 'plantao', 'tempo', 'quiz', 'votacao', 'vendas', 'camera', 'letreiro', 'boot'];
   const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', pinguins: 'Marcha dos pinguins 🐧', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
@@ -286,6 +287,22 @@
       let y = -m.h / 2; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const x of m.l) { const a = x.tam * 1.34; if (inteiro || x.so || t < .05 || t > .28) { c.fillStyle = 'rgba(0,0,0,.82)'; c.fillRect(-x.w / 2 - 22, y, x.w + 44, a + 1); letra(c, x.tam, 700); c.fillStyle = x.so ? i.cor : '#ffffff'; c.fillText(x.s, 0, y + a * .53); } y += a; }
     }
   };
+  /* Texto solto, sem etiqueta: o contorno mantém a leitura em qualquer foto. */
+  const ESTILOS = { limpo: 'Limpo', impacto: 'Impacto', elegante: 'Elegante', mao: 'Escrito à mão', maquina: 'Máquina de escrever', neon: 'Neon', fundo: 'Com fundo' };
+  const FONTES = { impacto: ['900', 'Impact,"Arial Narrow",Haettenschweiler,sans-serif'], elegante: ['italic 700', 'Georgia,"Times New Roman",serif'], mao: ['700', '"Segoe Print","Bradley Hand","Comic Sans MS",cursive'], maquina: ['700', '"Courier New",Courier,monospace'] };
+  FORMAS.texto = {
+    medir(c, i) { const tam = 92, [peso, fonte] = FONTES[i.estilo] || ['800', FONTE]; c.font = `${peso} ${tam}px ${fonte},${EMOJI}`; const l = linhas(c, i.estilo === 'impacto' ? i.texto.toUpperCase() : i.texto, 860); return { l, tam, fonte: c.font, w: max(60, ...l.map((x) => c.measureText(x).width)) + 56, h: l.length * tam * 1.16 + 36 }; },
+    pintar(c, i, m, t) {
+      const fundo = i.estilo === 'fundo', neon = i.estilo === 'neon'; if (fundo) { sombra(c); c.fillStyle = i.cor; c.beginPath(); c.roundRect(-m.w / 2, -m.h / 2, m.w, m.h, 22); c.fill(); semSombra(c); }
+      c.font = m.fonte; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      m.l.forEach((x, n) => {
+        const y = (n - (m.l.length - 1) / 2) * m.tam * 1.16 + m.tam * .04;
+        if (neon) { c.shadowColor = i.cor; c.shadowBlur = 34 + 10 * sin(TAU * t * 2); c.strokeStyle = i.cor; c.lineWidth = 9; c.strokeText(x, 0, y); c.strokeText(x, 0, y); semSombra(c); c.fillStyle = '#ffffff'; }
+        else { if (!fundo) { sombra(c); c.strokeStyle = tinta(i.cor); c.lineWidth = 13; c.strokeText(x, 0, y); semSombra(c); } c.fillStyle = fundo ? tinta(i.cor) : i.cor; }
+        c.fillText(x, 0, y);
+      });
+    }
+  };
   Object.assign(FORMAS, P.ciber?.FORMAS);
   FORMAS.letreiro = { medir: (c, i) => P.letreirao.medirMorro(i.texto, i.larg || TV), pintar: (c, i, m, t, inteiro) => P.letreirao.pintarMorro(c, i, m, t, inteiro) };
   /* ---------- óculos "deal with it": 28 por 5 quadradinhos ---------- */
@@ -307,7 +324,8 @@
   }
   /* Encosta o item na borda de cima ou de baixo da imagem b; os letreiros de TV ocupam a largura toda. */
   function encaixar(c, i, b, L, A) {
-    let s = min(L, A) / 1200 * i.tam; const largo = LARGOS.includes(i.forma); if (largo) i.larg = max(520, b.l / s); const m = medir(c, i), cabe = b.l * .95 / (m.w * s);
+    /* tamDele guarda o tamanho escolhido, para o letreiro crescer de volta quando houver espaço. */
+    i.tam = i.tamDele ??= i.tam; let s = min(L, A) / 1200 * i.tam; const largo = LARGOS.includes(i.forma); if (largo) i.larg = max(520, b.l / s); const m = medir(c, i), cabe = b.l * .95 / (m.w * s);
     /* Em foto estreita, o letreiro encolhe até a largura dela. */
     if (!largo && cabe < 1) { i.tam *= cabe; s *= cabe; }
     const folga = i.forma === 'letreiro' ? 0 : 26 * s;
@@ -373,5 +391,5 @@
     l.forEach((p, i) => { const yy = (embaixo ? i - l.length + .5 : i + .5) * tam * 1.06; c.strokeText(p, 0, yy); c.fillText(p, 0, yy); }); c.restore();
   }
 
-  P.enfeites = { LARGOS, encaixar, contar, diasAte, subida, OCULOS, POUSO, SAIDA, NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
+  P.enfeites = { ESTILOS, LARGOS, encaixar, contar, diasAte, subida, OCULOS, POUSO, SAIDA, NOMES, FIGURAS, SELOS, MOVIMENTOS, CHUVAS, PINCEIS, FESTA, FONTE, mexer, item, tocou, marcar, lugar, andar, tracos, chuva, meme };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

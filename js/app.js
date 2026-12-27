@@ -14,7 +14,7 @@
 
   /* ---------- prévia ---------- */
   const tela = $('previa'), contexto = tela.getContext('2d'), parado = matchMedia('(prefers-reduced-motion: reduce)');
-  let visivel = true, ultimo = 0, atual;
+  let visivel = true, ultimo = 0, atual, separadas = true;
   new IntersectionObserver(([x]) => { visivel = x.isIntersecting; }).observe(tela);
   /* Enquanto uma foto é ajustada, a prévia fica parada nela. */
   let pausa = null;
@@ -44,6 +44,8 @@
 
   function mudou() {
     if (pedido) { pedido.abort(new DOMException('cancelado', 'AbortError')); pedido = null; botaoLivre(); }
+    /* Quem dividia a moldura estava no mesmo ponto: ao separar, cada foto volta para o lugar dela. */
+    if ((modo === 'juntas') !== separadas) { separadas = modo === 'juntas'; for (const f of fotos) f.px = f.py = 0; }
     itens = itens.filter((i) => !i.foto || fotos.includes(i.foto)); if (!itens.includes(marcado)) marcado = null;
     $('aviso-gif').textContent = ''; atual = estado(); if (acertarOculos()) atual = estado();
     const [L, A] = cartao.medidas(atual); if (tela.width !== L || tela.height !== A) { tela.width = L; tela.height = A; }
@@ -58,11 +60,12 @@
   function ajustes() {
     const f = escolhida, i = fotos.indexOf(f); $('ajuste').hidden = !f;
     const soltas = fotos.some((x) => { const k = sobras(x); return cartao.salta(x) || k.sobraX > 1 || k.sobraY > 1; });
-    tela.classList.toggle('vazia', !fotos.length); tela.classList.toggle('solta', soltas || !!itens.length); tela.classList.toggle('pincel', desenhando);
-    $('ajuda').textContent = modo === 'antes' && fotos.length === 1 ? 'Agora coloque a imagem do depois.' : modo === 'antes' && fotos.length > 2 ? 'O antes e depois usa as duas primeiras imagens.' : desenhando ? 'Desenhe aqui em cima com o mouse ou o dedo.' : itens.length ? 'Arraste as figurinhas, os selos e a imagem.' : soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
+    tela.classList.toggle('vazia', !fotos.length); tela.classList.toggle('solta', !!fotos.length || !!itens.length); tela.classList.toggle('pincel', desenhando);
+    $('ajuda').textContent = modo === 'antes' && fotos.length === 1 ? 'Agora coloque a imagem do depois.' : modo === 'antes' && fotos.length > 2 ? 'O antes e depois usa as duas primeiras imagens.' : desenhando ? 'Desenhe aqui em cima com o mouse ou o dedo.' : itens.length ? 'Arraste a imagem, os textos e as figurinhas.' : fotos.length && arrasta === 'lugar' ? 'Arraste a imagem para mudar de lugar.' : soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
     $('baixar-png').disabled = !fotos.length; $('baixar-video').textContent = nomeVideo(); $('baixar-gif').textContent = nomeGif(); $('mandar').hidden = true; $('baixar-video').hidden = !video.tipo() || noZap();
     if (!f) return;
-    $('antes').hidden = $('depois').hidden = fotos.length < 2;
+    $('antes').hidden = $('depois').hidden = fotos.length < 2; for (const b of $('arrastar').children) b.setAttribute('aria-pressed', b.dataset.arrasta === arrasta);
+    const d = desvioDe(f), casa = Math.abs(d.px) < .005 && Math.abs(d.py) < .005 ? 4 : (d.py < -.005 ? 0 : d.py > .005 ? 6 : 3) + (d.px < -.005 ? 0 : d.px > .005 ? 2 : 1); [...$('lugar').children].forEach((b, n) => b.setAttribute('aria-pressed', n === casa));
     const k = sobras(f); $('zoom').value = f.zoom; $('fx').value = f.fx; $('fy').value = f.fy;
     painelTrecho(f); $('fundo-foto').value = f.fundo; $('fx').disabled = !cartao.salta(f) && k.sobraX <= 1; $('fy').disabled = cartao.salta(f) || k.sobraY <= 1; $('antes').disabled = i === 0; $('depois').disabled = i === fotos.length - 1;
   }
@@ -171,7 +174,33 @@
   }
 
   /* ---------- arrastar na prévia ---------- */
-  let arrasto = null;
+  let arrasto = null, arrasta = 'lugar', abriu = false;
+  /* Dividindo a moldura, as fotos mudam de lugar juntas. */
+  const juntas = (f) => (modo === 'juntas' || fotos.length < 2 ? [f] : fotos);
+  const caixaDe = (f) => cartao.caixas(atual)[fotos.indexOf(f)];
+  /* O que está em cima da foto e foi posto à mão vai junto com ela. */
+  function emCima(f) { const b = caixaDe(f), [L, A] = cartao.medidas(atual); return itens.filter((i) => !i.encaixa && !i.trilha && !(i.auto && i.foto) && (i.foto ? juntas(f).includes(i.foto) : i.x * L >= b.x && i.x * L <= b.x + b.l && i.y * A >= b.y && i.y * A <= b.y + b.a)).map((i) => ({ i, u: (i.x * L - b.x) / b.l, v: (i.y * A - b.y) / b.a, tam: i.tam, l: b.l })); }
+  /* Põe cada coisa de volta no mesmo ponto da foto, na mesma proporção. */
+  function recolocar(f, leva) { atual = estado(); const b = caixaDe(f), [L, A] = cartao.medidas(atual), lim = (v) => Math.min(1, Math.max(0, v)); for (const { i, u, v, tam, l } of leva) { i.x = lim((b.x + u * b.l) / L); i.y = lim((b.y + v * b.a) / A); i.tam = tam * b.l / l; if (i.tamDele) i.tamDele = i.tam; } }
+  /* Quanto a foto está fora do lugar de sempre, já com o limite do cartão. */
+  function desvioDe(f) { const [L, A] = cartao.medidas(atual), b = caixaDe(f), o = cartao.caixas({ ...atual, fotos: fotos.map((x) => ({ ...x, px: 0, py: 0 })) })[fotos.indexOf(f)]; return { px: (b.x - o.x) / L, py: (b.y - o.y) / A }; }
+  function porLugar(f, px, py, leva) {
+    for (const x of juntas(f)) { x.px = px; x.py = py; } recolocar(f, leva); segurarAte = performance.now() + 2500; mudou();
+  }
+  let tamanhoDe = 1;
+  function mudarTamanho(v) {
+    const vistos = new Set(), grupos = !fotos.length || !atual ? [] : (modo === 'juntas' ? fotos : [escolhida || fotos[0]]).map((f) => [f, emCima(f).filter(({ i }) => !vistos.has(i) && vistos.add(i))]);
+    $('tamanho').value = tamanhoDe = v; for (const [f, leva] of grupos) recolocar(f, leva);
+  }
+  /* A imagem que ocupa o cartão todo não tem para onde ir: na primeira vez, ela encolhe. */
+  function abrirEspaco(f) {
+    const [L, A] = cartao.medidas(atual), b = caixaDe(f); if (abriu || +$('tamanho').value <= .7 || Math.min(L - b.l, A - b.a) > .25 * Math.min(L, A)) return;
+    abriu = true; mudarTamanho(.7); $('aviso-lugar').textContent = 'Diminuí a imagem para ela ter espaço. Mude em "Tamanho da imagem".'; mudou();
+  }
+  $('lugar').append(...['No alto, à esquerda', 'No alto', 'No alto, à direita', 'À esquerda', 'No meio', 'À direita', 'Embaixo, à esquerda', 'Embaixo', 'Embaixo, à direita'].map((nome, n) => {
+    const b = novo('button'); b.type = 'button'; b.title = nome; b.setAttribute('aria-label', nome); b.onclick = () => { const f = escolhida, x = n % 3 - 1, y = Math.floor(n / 3) - 1; if (x || y) abrirEspaco(f); porLugar(f, x, y, emCima(f)); }; return b;
+  }));
+  for (const b of $('arrastar').children) b.onclick = () => { arrasta = b.dataset.arrasta; mudou(); };
   let tocouItem = false;
   tela.onclick = () => { if (!fotos.length && !tocouItem && !desenhando) $('arquivo').click(); };
   tela.onpointerdown = (e) => {
@@ -186,7 +215,7 @@
     const agora = performance.now(), l = cartao.caixas(atual), presa = fixa(agora);
     const i = cartao.uma(atual) ? (presa >= 0 ? presa : cartao.vez(fotos.length, instante(agora), cartao.TROCA / cartao.porFoto(atual)).i) : cartao.duas(atual) && presa >= 0 ? presa : l.findIndex((b, n) => (!cartao.duas(atual) || n === (x < b.x + b.l * cartao.divisor(instante(agora)) ? 0 : 1)) && x >= b.x && x <= b.x + b.l && y >= b.y && y <= b.y + b.a);
     if (i < 0) return;
-    escolher(fotos[i]); arrasto = { f: fotos[i], x: e.clientX, y: e.clientY, k }; tela.setPointerCapture(e.pointerId);
+    escolher(fotos[i]); arrasto = { f: fotos[i], x: e.clientX, y: e.clientY, k, muda: arrasta === 'lugar' }; tela.setPointerCapture(e.pointerId);
   };
   tela.onpointermove = (e) => {
     if (riscando || arrasto?.item) {
@@ -197,19 +226,26 @@
       mudou(); return;
     }
     if (!arrasto) return;
+    if (arrasto.muda) {
+      const { f, k } = arrasto, dx = e.clientX - arrasto.x, dy = e.clientY - arrasto.y;
+      /* Um toque tremido não tira a foto do lugar. */
+      if (!arrasto.andou) { if (Math.hypot(dx, dy) < 7) return; abrirEspaco(f); arrasto.andou = true; arrasto.leva = emCima(f); Object.assign(arrasto, desvioDe(f)); }
+      const [L, A] = cartao.medidas(atual); porLugar(f, arrasto.px + dx * k / L, arrasto.py + dy * k / A, arrasto.leva); return;
+    }
     const { f, k } = arrasto, s = sobras(f), lim = (v) => Math.min(1, Math.max(0, v)); if (!s) return;
     if (cartao.salta(f)) f.fx = lim(f.fx + (e.clientX - arrasto.x) * k / (cartao.caixas(atual)[fotos.indexOf(f)].l * .6));
     else if (s.sobraX > 1) f.fx = lim(f.fx - (e.clientX - arrasto.x) * k / s.escala / s.sobraX);
     if (!cartao.salta(f) && s.sobraY > 1) f.fy = lim(f.fy - (e.clientY - arrasto.y) * k / s.escala / s.sobraY);
     arrasto.x = e.clientX; arrasto.y = e.clientY; segurarAte = performance.now() + 2500; mudou();
   };
-  tela.onpointerup = tela.onpointercancel = () => { arrasto = riscando = pausa = null; };
+  tela.onpointerup = tela.onpointercancel = () => { if (arrasto?.andou && fotos.includes(arrasto.f)) { const d = desvioDe(arrasto.f); for (const x of juntas(arrasto.f)) Object.assign(x, d); } arrasto = riscando = pausa = null; };
 
   /* ---------- controles ---------- */
   for (const [id, lista] of [['formato', cartao.FORMATOS], ['recorte', cartao.RECORTES], ['borda', cartao.BORDAS], ['efeito', cartao.EFEITOS], ['letra', cartao.LETRAS], ['chuva', enfeites.CHUVAS]]) { for (const [k, nome] of Object.entries(lista)) $(id).add(new Option([nome].flat()[0], k)); $(id).onchange = mudou; }
   $('efeito').onchange = () => { mudou(); darProfundidade(); };
   for (const k of ['evento-nome', 'evento-data', 'evento-hora', 'evento-local', 'evento-papel', 'rotulo-antes', 'rotulo-depois', 'memeCima', 'memeBaixo', 'cracha-empresa', 'cracha-nome', 'cracha-cargo']) $(k).oninput = mudou;
-  $('tamanho').oninput = $('segundos').oninput = $('frase').oninput = $('escala').onchange = mudou;
+  $('tamanho').oninput = () => { const v = +$('tamanho').value; $('tamanho').value = tamanhoDe; mudarTamanho(v); mudou(); };
+  $('segundos').oninput = $('frase').oninput = $('escala').onchange = mudou;
   $('modo').append(...[['juntas', 'Todas juntas'], ['uma', 'Uma por vez'], ['antes', 'Antes e depois']].map(([k, nome]) => { const b = novo('button', nome); b.type = 'button'; b.dataset.modo = k; b.onclick = () => { modo = k; segurarAte = 0; mudou(); }; return b; }));
 
   const botaoCena = ([k, [nome]]) => {
@@ -253,9 +289,12 @@
   const CAIXAS = ['item-texto', 'item-resposta', 'item-texto-3', 'item-texto-4'];
   function painelItem() {
     marcarFantasias();
-    camposDoTema(); const i = marcado; $('item').hidden = !i; if (!i) return;
+    camposDoTema(); const i = marcado, solto = i?.forma === 'texto'; $('item').hidden = !i; if (!i) return;
+    /* O painel do texto solto abre perto do botão de escrever. */
+    const antesDe = solto ? $('escrever').nextElementSibling : $('selos'); if (antesDe !== $('item') && $('item').nextElementSibling !== antesDe) antesDe.before($('item'));
+    $('item-estilo-caixa').hidden = !solto; if (solto) $('item-estilo').value = i.estilo || 'limpo'; $('item-texto').maxLength = solto ? 140 : 60;
     $('item-texto-caixa').hidden = i.tipo !== 'selo'; $('item-cor-caixa').hidden = i.tipo === 'figura' || i.tipo === 'midia' || !!i.fantasia; $('aviso-oculos').hidden = i.tipo !== 'oculos'; 
-    const dupla = i.tipo === 'selo' && DUPLAS[i.forma], textos = dupla ? separar(i.texto) : [i.texto]; $('item-forma-caixa').hidden = i.tipo !== 'selo'; $('item-resposta-caixa').hidden = !dupla; $('aviso-contador').hidden = i.forma !== 'contador'; $('item-texto-nome').textContent = dupla ? dupla[0] : 'Texto do selo'; if (dupla) $('item-resposta-nome').textContent = dupla[1]; $('item-mais-caixa').hidden = !(dupla && dupla[2]); for (const n of [3, 4]) $('item-nome-' + n).textContent = (dupla && dupla[n - 1]) || ''; if (i.forma) $('item-forma').value = i.forma;
+    const dupla = i.tipo === 'selo' && DUPLAS[i.forma], textos = dupla ? separar(i.texto) : [i.texto]; $('item-forma-caixa').hidden = i.tipo !== 'selo'; $('item-resposta-caixa').hidden = !dupla; $('aviso-contador').hidden = i.forma !== 'contador'; $('item-texto-nome').textContent = dupla ? dupla[0] : solto ? 'Seu texto' : 'Texto do selo'; if (dupla) $('item-resposta-nome').textContent = dupla[1]; $('item-mais-caixa').hidden = !(dupla && dupla[2]); for (const n of [3, 4]) $('item-nome-' + n).textContent = (dupla && dupla[n - 1]) || ''; if (i.forma) $('item-forma').value = i.forma;
     CAIXAS.forEach((k, n) => { if (document.activeElement !== $(k)) $(k).value = (textos[n] || '').trim(); });
     if (i.cor) $('item-cor').value = i.cor; $('item-mov').value = i.mov; $('item-tam').value = i.tam; $('item-giro').value = i.giro; $('item-x').value = i.x; $('item-y').value = i.y;
   }
@@ -332,6 +371,12 @@
     const forma = $('item-forma').value, padrao = enfeites.SELOS.find((s) => s[1] === forma); if (!DUPLAS[forma]) marcado.texto = marcado.texto.replace(/\s*→\s*/g, ' ');
     marcado.forma = forma; marcado.mov = padrao[3]; if (!marcado.corDela) marcado.cor = padrao[2]; if (forma === 'faixa') marcado.x = .5; if (enfeites.LARGOS.includes(forma)) marcado.encaixa = forma === 'camera' ? 'topo' : 'baixo'; mudou();
   };
+  for (const [k, nome] of Object.entries(enfeites.ESTILOS)) $('item-estilo').add(new Option(nome, k));
+  $('item-estilo').onchange = () => { marcado.estilo = $('item-estilo').value; if (marcado.estilo === 'neon' && !marcado.corDela) marcado.cor = '#ff1fa8'; mudou(); };
+  $('escrever').onclick = () => {
+    const f = escolhida || fotos[0], b = f && caixaDe(f), [L, A] = cartao.medidas(atual), n = itens.filter((i) => i.forma === 'texto').length, antes = itens.length;
+    porItem({ tipo: 'selo', forma: 'texto', texto: 'Seu texto', estilo: 'limpo', cor: '#ffffff', mov: 'parado', x: b ? (b.x + b.l / 2) / L : .5, y: b ? (b.y + b.a * [.8, .2, .5][n % 3]) / A : .5 }); if (itens.length > antes) { $('item-texto').focus({ preventScroll: true }); $('item-texto').select(); }
+  };
   $('item-mov').onchange = () => { marcado.mov = $('item-mov').value; mudou(); };
   $('item-cor').oninput = () => { marcado.cor = $('item-cor').value; marcado.corDela = true; mudou(); };
   for (const k of ['tam', 'giro', 'x', 'y']) $('item-' + k).oninput = () => {
@@ -339,7 +384,7 @@
       /* Os controles valem em relação ao primeiro momento em que o rosto aparece. */
       const i = marcado, [L, A] = cartao.medidas(atual), d = i.desvio || { tam: 1, giro: 0 }, limpo = cartao.noRosto(atual, i.foto, cartao.caixas(atual)[fotos.indexOf(i.foto)], i.rosto);
       desviar(i, i.base, (k === 'x' ? v : i.x) * L, (k === 'y' ? v : i.y) * A, { tam: k === 'tam' ? v / limpo.tam : d.tam, giro: k === 'giro' ? v - limpo.giro : d.giro });
-    } else { if (k === 'x' || k === 'y' || marcado.tipo === 'oculos') soltarOculos(marcado); marcado[k] = v; } mudou();
+    } else { if (k === 'x' || k === 'y' || marcado.tipo === 'oculos') soltarOculos(marcado); marcado[k] = v; if (k === 'tam') marcado.tamDele = v; } mudou();
   };
   const tirarItem = () => { itens = itens.filter((i) => i !== marcado); marcado = null; mudou(); };
   $('item-remover').onclick = tirarItem;

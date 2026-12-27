@@ -22,6 +22,8 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Realistas:** fogo, névoa, gelo, fundo do mar, lava, tempestade, fumaça e galáxia no fundo; névoa, fogo, gelo nas bordas, chuva, nevasca e brasas na frente da imagem.
 - **Letreiro no morro:** o seu texto em letras brancas gigantes, tortas e com escoras, no alto de um morro. Uma delas despenca e volta. As mesmas letras servem para a frase embaixo da imagem.
 - **Fantasias de rosto:** palhaço, festa, Papai Noel, pirata, gato, realeza, diabinho, anjo e bruxa. No clima dos filmes: escola de magia, vilão espacial, hacker, morcego, monstro do laboratório, vampiro, ciborgue, faroeste, dinossauro e rainha do gelo. Encaixam em cada rosto da foto, acompanham a pessoa no vídeo e podem ser sorteadas, uma para cada um.
+- **Imagem fora do centro:** arraste para qualquer lugar do cartão ou escolha uma das nove posições. O que está em cima dela vai junto.
+- **Texto em cima da imagem:** sete estilos de letra, com cor, tamanho, inclinação e movimento.
 - **Computador animado:** molduras de janela Linux, Windows retrô e Mac com doca, marcha de pinguins, janela de erro que se multiplica, tela azul, atualização que para nos 99%, cópia de arquivos, inicialização, resgate, senha, "não sou um robô" e aviso de golpe.
 - **Pacote ciber:** chuva Matrix atrás da pessoa ou na frente da foto, glitch, varredura, alerta de SOC, terminal que digita, frase que se decifra e crachá balançando com nome e cargo.
 - **Óculos "deal with it":** descem do alto e param nos olhos, um par para cada rosto, na inclinação da cabeça. A página encontra os rostos sozinha, e dá para arrastar. Em vídeo e GIF, eles seguem o rosto quadro a quadro e somem quando a pessoa sai de cena.

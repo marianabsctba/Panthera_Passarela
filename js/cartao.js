@@ -73,7 +73,12 @@
   function caixas(e) {
     const [L, A] = medidas(e), texto = e.frase ? TEXTO : 0;
     const s = sobra(e), alto = A - MARGEM * 2 - texto - s.c - s.b, l = (L - (MARGEM + s.x) * 2) * e.tamanho, a = alto * e.tamanho, x0 = (L - l) / 2, y0 = MARGEM + s.c + (alto - a) / 2;
-    return dispor(e, l, a).map((c) => ({ ...c, x: c.x + x0, y: c.y + y0 }));
+    /* px e py afastam a foto do lugar de sempre, em partes do cartão. Ela para antes de sair dele ou de tapar a frase. Dividindo a moldura, vale o da primeira. */
+    const folga = 18 + (BORDAS[e.borda]?.[1] || 0), prende = (v, de, ate) => Math.max(Math.min(v, Math.max(ate, de)), Math.min(ate, de));
+    return dispor(e, l, a).map((c, i) => {
+      const f = e.fotos[uma(e) || duas(e) ? 0 : i], x = c.x + x0, y = c.y + y0;
+      return { ...c, x: f.px ? prende(x + f.px * L, Math.min(x, folga + s.x), Math.max(x, L - folga - s.x - c.l)) : x, y: f.py ? prende(y + f.py * A, Math.min(y, folga + s.c), Math.max(y, A - texto - folga - s.b - c.a)) : y };
+    });
   }
 
   /* Pedaço da imagem que aparece na caixa. */

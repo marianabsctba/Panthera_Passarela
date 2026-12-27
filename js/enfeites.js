@@ -27,13 +27,23 @@
     ['CAM 03 → Copa do escritório', 'camera', '#ff2d3f', 'parado', '', '📹 Câmera de segurança'],
     ['[suspira em corporativês] → Vamos alinhar isso offline', 'legenda', '#ffd23f', 'parado', '', '💬 Legenda dramática'],
     ['BUGLYWOOD', 'letreiro', '#f7f6f1', 'parado', '', '🎬 Letreiro no morro'],
+    ['Erro fatal → O estagiário não está respondendo → Culpar o DNS', 'erro', '#d3203a', 'parado', '', '🪟 Janela de erro'],
+    ['Seu computador precisou parar e pensar na vida. Já voltamos. → concluído → CAFE_INSUFICIENTE', 'telaazul', '#0a63c9', 'parado', '', '💙 Tela azul'],
+    ['Atualizando a pessoa… → Não desligue, falta só um pouquinho', 'atualiza', '#1f9bff', 'parado', '', '🔄 Atualizando'],
+    ['Copiando arquivos… → Café → Meu sangue', 'copiando', '#1c3fc4', 'parado', '', '📁 Copiando arquivos'],
+    ['Iniciando o café → Carregando a paciência → Montando a segunda-feira → Encontrar motivação', 'boot', '#3ddc84', 'parado', '', '🖥️ Inicialização'],
+    ['Eu uso Linux, aliás → Você nem perguntou', 'pinguim', '#c2410c', 'parado', '', '🐧 Pinguim do Linux'],
+    ['Seus arquivos foram sequestrados → Pague 3 coxinhas para recuperar → ou use o backup', 'resgate', '#ff2d3f', 'parado', '', '🔒 Resgate de arquivos'],
+    ['admin → 123456 → ACESSO LIBERADO, SOCORRO', 'senha', '#19e36b', 'parado', '', '🔑 Tela de senha'],
+    ['Não sou um robô → Só movido a café', 'robo', '#12a150', 'parado', '', '🤖 Não sou um robô'],
+    ['Parabéns! Você ganhou um celular → Clique aqui → GOLPE', 'golpe', '#e0162b', 'parado', '', '🎣 Olha o golpe'],
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
-  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro' };
+  const NOMES = { pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro', erro: 'Janela de erro', telaazul: 'Tela azul', atualiza: 'Atualizando', copiando: 'Copiando arquivos', boot: 'Inicialização', pinguim: 'Pinguim do Linux', resgate: 'Resgate de arquivos', senha: 'Tela de senha', robo: 'Não sou um robô', golpe: 'Olha o golpe' };
   /* Formas que ocupam a imagem de ponta a ponta. */
-  const LARGOS = ['jornal', 'plantao', 'tempo', 'quiz', 'votacao', 'vendas', 'camera', 'letreiro'];
-  const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
+  const LARGOS = ['jornal', 'plantao', 'tempo', 'quiz', 'votacao', 'vendas', 'camera', 'letreiro', 'boot'];
+  const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', pinguins: 'Marcha dos pinguins 🐧', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
   const PINCEIS = { neon: 'Neon', estrelas: 'Estrelinhas', coracoes: 'Corações', arcoiris: 'Arco-íris' };
 
   /* Quando o que desce do alto pousa e quando vai embora. */
@@ -276,6 +286,7 @@
       let y = -m.h / 2; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const x of m.l) { const a = x.tam * 1.34; if (inteiro || x.so || t < .05 || t > .28) { c.fillStyle = 'rgba(0,0,0,.82)'; c.fillRect(-x.w / 2 - 22, y, x.w + 44, a + 1); letra(c, x.tam, 700); c.fillStyle = x.so ? i.cor : '#ffffff'; c.fillText(x.s, 0, y + a * .53); } y += a; }
     }
   };
+  Object.assign(FORMAS, P.ciber?.FORMAS);
   FORMAS.letreiro = { medir: (c, i) => P.letreirao.medirMorro(i.texto, i.larg || TV), pintar: (c, i, m, t, inteiro) => P.letreirao.pintarMorro(c, i, m, t, inteiro) };
   /* ---------- óculos "deal with it": 28 por 5 quadradinhos ---------- */
   const PONTO = 14, OCULOS = { w: 28 * PONTO, h: 5 * PONTO };
@@ -296,7 +307,10 @@
   }
   /* Encosta o item na borda de cima ou de baixo da imagem b; os letreiros de TV ocupam a largura toda. */
   function encaixar(c, i, b, L, A) {
-    const s = min(L, A) / 1200 * i.tam; const largo = LARGOS.includes(i.forma); if (largo) i.larg = max(520, b.l / s); const m = medir(c, i), folga = i.forma === 'letreiro' ? 0 : 26 * s;
+    let s = min(L, A) / 1200 * i.tam; const largo = LARGOS.includes(i.forma); if (largo) i.larg = max(520, b.l / s); const m = medir(c, i), cabe = b.l * .95 / (m.w * s);
+    /* Em foto estreita, o letreiro encolhe até a largura dela. */
+    if (!largo && cabe < 1) { i.tam *= cabe; s *= cabe; }
+    const folga = i.forma === 'letreiro' ? 0 : 26 * s;
     i.x = (i.encaixa === 'topo' && !largo ? b.x + folga + m.w * s / 2 : b.x + b.l / 2) / L; i.y = (i.encaixa === 'topo' ? b.y + folga + m.h * s / 2 : b.y + b.a - folga - m.h * s / 2) / A;
   }
   function item(c, i, L, A, t, inteiro) {
@@ -337,7 +351,7 @@
 
   /* ---------- chuva na frente da foto ---------- */
   function chuva(c, L, A, t, tipo, cor) {
-    if (!tipo) return; if (tipo === 'matrix') return matrixNaFrente(c, L, A, t, cor); if (P.natureza?.FRENTE[tipo]) return void P.natureza.naFrente(c, L, A, t, tipo, cor);
+    if (!tipo) return; if (tipo === 'matrix') return matrixNaFrente(c, L, A, t, cor); if (tipo === 'pinguins') return P.ciber.fila(c, L, A, t, cor); if (P.natureza?.FRENTE[tipo]) return void P.natureza.naFrente(c, L, A, t, tipo, cor);
     const n = round(L / 88), h = A / 3, k = min(L, A) / 1200;
     for (let j = 0; j < n; j++) for (let i = -2; i < 3; i++) {
       const s = sorte(j * 7 + 2), f = sorte(j * 13 + 5), y = (i + s + t) * h, x = (j + .5 + (f - .5) * .7) * L / n + 22 * k * sin(TAU * (t + f)), r = (13 + 13 * f) * k;

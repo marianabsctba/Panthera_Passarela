@@ -9,7 +9,7 @@
   /* [nome, espessura, sobra dos lados, sobra em cima, sobra embaixo] */
   const BORDAS = {
     metal: ['Metálica', 9], branca: ['Branca', 14], fina: ['Linha fina', 5], neon: ['Neon piscando', 9], pisca: ['Pisca-pisca', 8], polaroid: ['Polaroid', 24, 16, 16, 86], filme: ['Filme de cinema', 14, 6, 44, 44],
-    tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], evento: ['Cartão de evento', 20, 16, 20, 300], celular: ['Celular', 20, 12, 12, 12], nenhuma: ['Sem moldura', 0]
+    tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], evento: ['Cartão de evento', 20, 16, 20, 300], celular: ['Celular', 20, 12, 12, 12], linux: ['Janela Linux', 14, 8, 62, 76], windows: ['Janela Windows retrô', 14, 8, 66, 80], mac: ['Janela Mac com doca', 14, 8, 62, 122], nenhuma: ['Sem moldura', 0]
   };
   const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', glitch: 'Glitch hacker', varredura: 'Varredura de segurança', verde: 'Visão Matrix', tres: '3D com profundidade', barras: '3D saindo das barras', dramatico: 'Zoom dramático', tantan: 'Zoom dramático com TAN TAN TAAAN', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
   const LETRAS = { brilho: 'Brilho', maquina: 'Letra por letra', pular: 'Pulando', onda: 'Em onda', neon: 'Neon piscando', arcoiris: 'Arco-íris', glitch: 'Glitch hacker', decifrar: 'Decifrando', placa: 'Letras gigantes no morro' };
@@ -85,7 +85,7 @@
   function contorno(c, e, b, folga) {
     c.beginPath();
     if (redonda(e)) c.arc(b.x + b.l / 2, b.y + b.a / 2, b.l / 2 + folga, 0, TAU);
-    else c.roundRect(b.x - folga, b.y - folga, b.l + folga * 2, b.a + folga * 2, (e.borda === 'polaroid' || e.borda === 'filme' ? 4 : Math.min(36, b.l * .08, b.a * .08)) + folga);
+    else c.roundRect(b.x - folga, b.y - folga, b.l + folga * 2, b.a + folga * 2, (/^(polaroid|filme|linux|windows|mac)$/.test(e.borda) ? 4 : Math.min(36, b.l * .08, b.a * .08)) + folga);
   }
   /* Pontos espaçados por igual em volta da foto, para as lâmpadas. */
   function volteio(e, b, folga, passo) {
@@ -164,8 +164,9 @@
     const { x: sx, c: sc, b: sb } = sobra(e);
     c.save();
     if (sx) {
-      const x = b.x - borda, y = b.y - borda - (sc > 40 ? sc - borda : 0), l = b.l + borda * 2, topo = b.y - y, base = { polaroid: 92, filme: 44, tv: 74, celular: 20, cracha: 196, evento: 300 }[e.borda], a = topo + b.a + base;
+      const x = b.x - borda, y = b.y - borda - (sc > 40 ? sc - borda : 0), l = b.l + borda * 2, topo = b.y - y, base = { polaroid: 92, filme: 44, tv: 74, celular: 20, cracha: 196, evento: 300, linux: 72, windows: 76, mac: 118 }[e.borda], a = topo + b.a + base;
       c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 34; c.shadowOffsetY = 8;
+      if (/^(linux|windows|mac)$/.test(e.borda)) P.ciber.janela(c, e.borda, b, x, y, l, a, t, cor, e.inteiro);
       if (e.borda === 'cracha') cracha(c, e, b, x, y, l, a, t);
       if (e.borda === 'evento') ingresso(c, e, b, x, y, l, a, t);
       if (e.borda === 'polaroid') caixote(c, x, y, l, a, 8, '#fbf8f4');

@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
 require('../js/corporativo.js');
+require('../js/ciber.js');
 require('../js/letreirao.js'); require('../js/fantasias.js'); require('../js/enfeites.js');
 require('../js/cartao.js');
 require('../js/temas.js');
@@ -123,6 +124,24 @@ test('os fundos corporativos mudam a cor da frase conforme o tom', () => {
 
 test('toda piada sorteada cabe nos campos do letreiro', () => {
   const { piadas, enfeites } = Panthera; for (const [forma, l] of Object.entries(piadas)) { assert.ok(enfeites.NOMES[forma], forma); assert.equal(new Set(l).size, l.length); for (const p of l) { const t = p.split('→').map((x) => x.trim()); assert.ok(t.length >= (forma === 'letreiro' ? 1 : 2) && t.length <= 4 && t.every((x) => x && x.length <= 60), p); } }
+});
+
+/* Contexto de mentira: anota os números e recusa raio negativo, que quebra o desenho no navegador. */
+function caderno(onde) {
+  const l = [], grad = { addColorStop() {} }, c = new Proxy({ globalAlpha: 1, measureText: (s) => ({ width: s.length * 20 }) }, { get: (o, k) => (k in o ? o[k] : (...a) => {
+    if (k === 'arc') assert.ok(a[2] >= 0, onde); if (k === 'ellipse') assert.ok(a[2] >= 0 && a[3] >= 0, onde); if (k === 'createRadialGradient') assert.ok(a[2] >= 0 && a[5] >= 0, onde); if (k === 'roundRect') assert.ok([a[4]].flat().every((r) => r >= 0), onde);
+    for (const x of a) if (typeof x === 'number') { assert.ok(Number.isFinite(x), onde); l.push(x); } return /Gradient/.test(k) ? grad : undefined;
+  }), set: (o, k, v) => { o[k] = v; return true; } }); return { c, l };
+}
+test('o pacote ciber se desenha em todo o laço, até com texto vazio', () => {
+  const { FORMAS, janela, fila } = Panthera.ciber, { SELOS } = Panthera.enfeites, { LISTA, tons } = Panthera.cenas, cor = tons('#ff1fa8'), b = { x: 80, y: 120, l: 500, a: 400 };
+  for (let k = 0; k <= 200; k++) {
+    const t = k / 200;
+    for (const [f, d] of Object.entries(FORMAS)) for (const texto of k % 20 ? [SELOS.find((s) => s[1] === f)[0]] : [SELOS.find((s) => s[1] === f)[0], '', ' → ', 'x'.repeat(90)]) { const { c, l } = caderno(`${f} em ${t}`), i = { texto, forma: f, cor: '#ff2d3f' }; d.pintar(c, i, d.medir(c, i), t); if (texto) assert.ok(l.length > 3, f); }
+    for (const s of ['linux', 'windows', 'mac']) for (const largura of [500, 130]) { const { c, l } = caderno(`${s} em ${t}`); janela(c, s, { ...b, l: largura }, 60, 60, largura + 40, 560, t, cor); assert.ok(l.length > 10); }
+    for (const s of ['registros', 'janelas', 'pinguins']) { const { c, l } = caderno(`${s} em ${t}`); LISTA[s][1](c, 1200, 900, t, cor); assert.ok(l.length > 10); }
+    fila(caderno('fila').c, 1200, 900, t, cor);
+  }
 });
 
 test('as fantasias se desenham em todo o laço e emendam o fim no começo', () => {

@@ -3,7 +3,7 @@
   'use strict';
   const P = raiz.Panthera = raiz.Panthera || {}, { cartao, filme } = P, SEG = cartao.ATRASO / 100;
   /* LADO é o maior lado do vídeo. Sem som, o laço se repete até MINIMO segundos. */
-  const LADO = 1280, MINIMO = 6, MAXIMO_SOM = 600;
+  const LADO = 1280, MINIMO = 6, CURTO = 5.9, MAXIMO_SOM = 600;
   /* Entre desenhar e gravar passam uns 50 ms. Sem descontar, a boca fica atrás da voz. */
   const ADIANTE = .05;
   const TIPOS = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
@@ -37,22 +37,28 @@
   const par = (n) => Math.max(2, Math.round(n / 2) * 2), limite = (p, ms) => Promise.race([p, new Promise((_, falha) => setTimeout(() => falha(new Error('demorou')), ms))]);
 
   /* Devolve { blob, ext, som, mudos }. som diz se saiu com áudio; mudos conta os vídeos sem som legível. */
-  async function gravar(e, aviso, sinal) {
+  /* curto fica abaixo de 6 segundos sempre que o laço permite: é o limite do WhatsApp para tocar como GIF. */
+  async function gravar(e, aviso, sinal, curto) {
     const mimeType = tipo(), [L, A] = cartao.medidas(e), k = Math.min(1, LADO / Math.max(L, A)), tela = document.createElement('canvas'), c = tela.getContext('2d'); tela.width = par(L * k); tela.height = par(A * k);
-    const lista = programa(e), volta = cartao.quadros(e) * SEG, total = lista.length ? volta : volta * Math.max(1, Math.ceil(MINIMO / volta - .01)); let ctx, gravador, tudo;
+    const lista = programa(e), volta = cartao.quadros(e) * SEG, total = lista.length ? volta : volta * Math.max(1, curto ? Math.floor(CURTO / volta) : Math.ceil(MINIMO / volta - .01)); let ctx, gravador, tudo;
     try {
       let sons = [], saida, mistura; if (lista.length) { ctx = new AudioContext(); await limite(ctx.resume(), 3000); sons = await Promise.all(lista.map((p) => ouvir(ctx, p.f))); if (sons.some(Boolean)) {
         /* O silêncio constante faz a trilha existir desde o começo; sem ele o gravador fica esperando. */
         saida = ctx.createMediaStreamDestination(); mistura = ctx.createDynamicsCompressor(); mistura.connect(saida); const nada = ctx.createConstantSource(); nada.offset.value = 0; nada.connect(mistura); nada.start();
       } }
       sinal?.throwIfAborted(); cartao.pintar(c, 0, e); tudo = tela.captureStream(30); if (saida) for (const t of saida.stream.getAudioTracks()) tudo.addTrack(t);
-      gravador = new MediaRecorder(tudo, { mimeType, videoBitsPerSecond: 7e6, audioBitsPerSecond: 160e3 }); const partes = [], fim = new Promise((ok, falha) => { gravador.onstop = ok; gravador.onerror = (x) => falha(x.error || new Error('a gravação falhou')); }); gravador.ondataavailable = (x) => { if (x.data.size) partes.push(x.data); };
+      gravador = new MediaRecorder(tudo, { mimeType, videoBitsPerSecond: curto ? 4e6 : 7e6, audioBitsPerSecond: 160e3 }); const partes = [], fim = new Promise((ok, falha) => { gravador.onstop = ok; gravador.onerror = (x) => falha(x.error || new Error('a gravação falhou')); }); gravador.ondataavailable = (x) => { if (x.data.size) partes.push(x.data); };
       let andando = false; gravador.onstart = () => { andando = true; }; gravador.start();
       /* O gravador só começa quando chega um quadro novo, então a tela é repintada até lá. */
       for (let i = 0; !andando; i++) { if (i > 250) throw new Error('o gravador não começou'); sinal?.throwIfAborted(); cartao.pintar(c, 0, e); await new Promise((r) => setTimeout(r, 20)); }
       const agora = saida ? () => ctx.currentTime : () => performance.now() / 1000, t0 = agora() + .04; lista.forEach((p, i) => { if (sons[i]) tocar(ctx, mistura, p, sons[i], t0, volta); });
-      let quadros = 0; for (let t = 0; t < total; t = agora() - t0) { sinal?.throwIfAborted(); cartao.pintar(c, Math.min(total - .001, Math.max(0, t + ADIANTE)) / volta % 1, e); quadros++; aviso?.(Math.max(0, t) / total); await new Promise((r) => setTimeout(r, 12)); }
-      gravador.stop(); await fim; return { blob: new Blob(partes, { type: mimeType.split(';')[0] }), ext: mimeType.startsWith('video/mp4') ? 'mp4' : 'webm', som: !!saida, mudos: sons.filter((s) => !s).length, quadros, total };
+      /* O gravador já guardou um pouco do primeiro quadro; no curto, o fim compensa para não passar de 6 segundos. */
+      const ate = curto && total < CURTO ? total - .2 : total;
+      let quadros = 0; for (let t = 0; t < ate; t = agora() - t0) { sinal?.throwIfAborted(); cartao.pintar(c, Math.min(total - .001, Math.max(0, t + ADIANTE)) / volta % 1, e); quadros++; aviso?.(Math.max(0, t) / total); await new Promise((r) => setTimeout(r, 12)); }
+      gravador.stop(); await fim; const type = mimeType.split(';')[0]; let blob = new Blob(partes, { type });
+      /* Se a emenda não entender o arquivo, vai o original. */
+      if (type === 'video/mp4') try { blob = new Blob([P.mp4.emendar(await blob.arrayBuffer())], { type }); } catch (x) { console.warn(x.message); }
+      return { blob, ext: mimeType.startsWith('video/mp4') ? 'mp4' : 'webm', som: !!saida, mudos: sons.filter((s) => !s).length, quadros, total };
     } finally { if (gravador && gravador.state !== 'inactive') gravador.stop(); tudo?.getTracks().forEach((t) => t.stop()); ctx?.close(); }
   }
   P.video = { gravar, programa, comSom, tipo, MAXIMO_SOM };

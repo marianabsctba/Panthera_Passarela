@@ -59,7 +59,7 @@
     const soltas = fotos.some((x) => { const k = sobras(x); return cartao.salta(x) || k.sobraX > 1 || k.sobraY > 1; });
     tela.classList.toggle('vazia', !fotos.length); tela.classList.toggle('solta', soltas || !!itens.length); tela.classList.toggle('pincel', desenhando);
     $('ajuda').textContent = modo === 'antes' && fotos.length === 1 ? 'Agora coloque a imagem do depois.' : modo === 'antes' && fotos.length > 2 ? 'O antes e depois usa as duas primeiras imagens.' : desenhando ? 'Desenhe aqui em cima com o mouse ou o dedo.' : itens.length ? 'Arraste as figurinhas, os selos e a imagem.' : soltas ? 'Arraste a imagem para ajustar o recorte.' : '';
-    $('baixar-png').disabled = !fotos.length; $('baixar-video').textContent = nomeVideo();
+    $('baixar-png').disabled = !fotos.length; $('baixar-video').textContent = nomeVideo(); $('baixar-gif').textContent = nomeGif(); $('mandar').hidden = true; $('baixar-video').hidden = !video.tipo() || noZap();
     if (!f) return;
     $('antes').hidden = $('depois').hidden = fotos.length < 2;
     const k = sobras(f); $('zoom').value = f.zoom; $('fx').value = f.fx; $('fy').value = f.fy;
@@ -404,29 +404,36 @@
     return blob;
   }
   const peso = (n) => (n < 1e6 ? Math.ceil(n / 1e3) + ' KB' : (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB');
+  /* No WhatsApp, GIF vira foto parada: lá quem vai é o vídeo. */
+  const noZap = () => !!destinos.LISTA[$('destino').value].video && /mp4/.test(video.tipo() || ''), nomeGif = () => (noZap() ? 'Baixar para o WhatsApp' : 'Baixar GIF');
+  let pronto = null;
   const nomeVideo = () => (video.comSom(atual).length ? 'Baixar vídeo com som' : 'Baixar vídeo');
-  function botaoLivre() { $('baixar-gif').disabled = $('baixar-video').disabled = false; $('baixar-video').textContent = nomeVideo(); $('baixar-gif').textContent = 'Baixar GIF'; $('andamento').hidden = true; }
+  function botaoLivre() { $('baixar-gif').disabled = $('baixar-video').disabled = false; $('baixar-video').textContent = nomeVideo(); $('baixar-gif').textContent = nomeGif(); $('andamento').hidden = true; }
   $('baixar-gif').onclick = async () => {
+    if (noZap()) return baixarVideo(true);
     if (!fotos.length) { $('aviso-gif').textContent = 'Coloque uma imagem primeiro.'; return; }
     const meu = pedido = new AbortController(), e = estado(), d = destinos.LISTA[$('destino').value];
     $('baixar-gif').disabled = $('baixar-video').disabled = true; $('baixar-gif').textContent = 'Criando o GIF…'; $('andamento').hidden = false; $('andamento').value = 0; $('aviso-gif').textContent = '';
     try {
       const blob = d.max ? await caber(e, d, meu.signal) : await criar(e, +$('escala').value, 1, meu.signal);
-      salvar(blob, 'gif'); $('aviso-gif').textContent = `GIF pronto, com ${peso(blob.size)}.` + (d.max && blob.size > d.max ? ` Não coube em ${peso(d.max)}. Tente um vídeo mais curto, menos imagens ou um fundo mais simples.` : !d.max && blob.size > 15e6 ? ' Ficou pesado para as redes. Escolha para onde ele vai, e eu ajusto.' : '');
+      salvar(blob, 'gif'); $('aviso-gif').textContent = `GIF pronto, com ${peso(blob.size)}.` + (d.max && blob.size > d.max ? ` Não coube em ${peso(d.max)}. Tente um vídeo mais curto, menos imagens ou um fundo mais simples.` : !d.max && blob.size > 15e6 ? ' Ficou pesado para as redes. Escolha para onde ele vai, e eu ajusto.' : '') + (d.max ? '' : ' Se for para o WhatsApp, escolha ele em "Onde vai postar": lá o GIF chega parado.');
     } catch (x) { if (x.name !== 'AbortError') $('aviso-gif').textContent = 'O GIF não terminou neste aparelho. Tente a qualidade leve.'; }
     if (pedido === meu) { pedido = null; botaoLivre(); }
   };
   $('baixar-video').hidden = !video.tipo();
-  $('baixar-video').onclick = async () => {
+  $('baixar-video').onclick = () => baixarVideo(false);
+  /* No celular, abre a lista de aplicativos já com o vídeo. Precisa de um toque novo, por isso é um botão à parte. */
+  $('mandar').onclick = async () => { try { await navigator.share({ files: [pronto] }); } catch (x) { if (x.name !== 'AbortError') $('aviso-gif').textContent = 'Não consegui abrir a lista de aplicativos. O vídeo já foi baixado: envie pela galeria.'; } };
+  async function baixarVideo(zap) {
     if (!fotos.length) { $('aviso-gif').textContent = 'Coloque uma imagem ou um vídeo primeiro.'; return; }
     const meu = pedido = new AbortController(), e = estado(), longo = video.comSom(e).some((f) => f.total > video.MAXIMO_SOM);
-    $('baixar-gif').disabled = $('baixar-video').disabled = true; $('baixar-video').textContent = 'Gravando… Deixe esta aba aberta.'; $('andamento').hidden = false; $('andamento').value = 0; $('aviso-gif').textContent = '';
+    $('baixar-gif').disabled = $('baixar-video').disabled = true; $(zap ? 'baixar-gif' : 'baixar-video').textContent = 'Gravando… Deixe esta aba aberta.'; $('mandar').hidden = true; $('andamento').hidden = false; $('andamento').value = 0; $('aviso-gif').textContent = '';
     try {
-      const r = await video.gravar(e, (v) => { $('andamento').value = v; }, meu.signal);
-      salvar(r.blob, r.ext); $('aviso-gif').textContent = `Vídeo pronto, com ${peso(r.blob.size)}${r.som ? ' e som' : ''}.` + (longo ? ' O som só entra em vídeos de até 10 minutos.' : r.mudos ? (r.som ? ' Um dos vídeos não tinha som.' : ' O seu vídeo não tem som, ou este navegador não conseguiu ler.') : '');
+      const r = await video.gravar(e, (v) => { $('andamento').value = v; }, meu.signal, zap);
+      salvar(r.blob, r.ext); pronto = new File([r.blob], 'panthera-passarela.' + r.ext, { type: r.blob.type }); $('mandar').hidden = !(matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [pronto] })); $('aviso-gif').textContent = `Vídeo pronto, com ${peso(r.blob.size)}${r.som ? ' e som' : ''}.` + (longo ? ' O som só entra em vídeos de até 10 minutos.' : r.mudos ? (r.som ? ' Um dos vídeos não tinha som.' : ' O seu vídeo não tem som, ou este navegador não conseguiu ler.') : '');
     } catch (x) { if (x.name !== 'AbortError') $('aviso-gif').textContent = 'O vídeo não terminou neste navegador. Tente no Chrome ou no Edge.'; }
     if (pedido === meu) { pedido = null; botaoLivre(); }
-  };
+  }
   $('baixar-png').onclick = () => {
     const c = novo('canvas'), agora = performance.now(); c.width = tela.width; c.height = tela.height; cartao.pintar(c.getContext('2d'), instante(agora), { ...estado(), inteiro: true }, fixa(agora)); c.toBlob((b) => salvar(b, 'png'), 'image/png');
   };

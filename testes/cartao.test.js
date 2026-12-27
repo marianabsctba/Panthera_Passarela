@@ -125,10 +125,10 @@ test('toda piada sorteada cabe nos campos do letreiro', () => {
   const { piadas, enfeites } = Panthera; for (const [forma, l] of Object.entries(piadas)) { assert.ok(enfeites.NOMES[forma], forma); assert.equal(new Set(l).size, l.length); for (const p of l) { const t = p.split('→').map((x) => x.trim()); assert.ok(t.length >= (forma === 'letreiro' ? 1 : 2) && t.length <= 4 && t.every((x) => x && x.length <= 60), p); } }
 });
 
-test('as nove fantasias se desenham em todo o laço e emendam o fim no começo', () => {
-  const { NOMES, pintar } = Panthera.fantasias; assert.equal(Object.keys(NOMES).length, 9);
+test('as fantasias se desenham em todo o laço e emendam o fim no começo', () => {
+  const { NOMES, pintar } = Panthera.fantasias; assert.equal(Object.keys(NOMES).length, 19);
   for (const nome of Object.keys(NOMES)) {
-    const riscar = (t) => { const l = [], grad = { addColorStop() {} }, c = new Proxy({ globalAlpha: 1 }, { get: (o, k) => (k in o ? o[k] : /Gradient/.test(k) ? (...a) => { l.push(...a); return grad; } : (...a) => { l.push(...a.filter((x) => typeof x === 'number')); }), set: (o, k, v) => { o[k] = v; return true; } }); pintar(c, nome, t); return l; };
-    for (let k = 0; k <= 36; k++) { const l = riscar(k / 36); assert.ok(l.length > 100 && l.every(Number.isFinite), `${nome} em ${k}`); }
+    const riscar = (t) => { const l = [], grad = { addColorStop() {} }, c = new Proxy({ globalAlpha: 1 }, { get: (o, k) => (k in o ? o[k] : /Gradient/.test(k) ? (...a) => { if (k === 'createRadialGradient') assert.ok(a[2] >= 0 && a[5] >= 0, `${nome}: raio negativo em ${t}`); l.push(...a); return grad; } : (...a) => { if (k === 'arc') assert.ok(a[2] >= 0, `${nome}: raio negativo em ${t}`); if (k === 'ellipse') assert.ok(a[2] >= 0 && a[3] >= 0, `${nome}: raio negativo em ${t}`); l.push(...a.filter((x) => typeof x === 'number')); }), set: (o, k, v) => { o[k] = v; return true; } }); pintar(c, nome, t); return l; };
+    for (let k = 0; k <= 200; k++) { const l = riscar(k / 200); assert.ok(l.length > 100 && l.every(Number.isFinite), `${nome} em ${k}`); }
   }
 });

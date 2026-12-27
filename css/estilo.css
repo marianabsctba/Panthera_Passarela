@@ -74,7 +74,8 @@ h3 { font-size: 15px; font-weight: 600; margin: 8px 0 -4px; }
 .cenas [data-cena][aria-pressed=true] canvas { outline: 2px solid #fff; outline-offset: 2px; }
 
 #temas { display: grid; gap: 14px; }
-#fantasias { margin-top: 12px; }
+#fantasias { display: grid; gap: 14px; margin-top: 12px; }
+#fantasias h3 { margin: 4px 0 -2px; }
 #temas .campos { margin: 0; }
 #sortear { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: .5rem 1.1rem; border: 1px solid #ff4fb8; border-radius: 999px; }
 #temas h3 { margin: 4px 0 -2px; }

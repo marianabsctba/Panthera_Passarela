@@ -62,6 +62,7 @@
   function mostrarCert() {
     if (!escolhida?.cert && escolhida && escolhida === fotos[0] && certSolto) { escolhida.cert = certSolto; certSolto = null; }
     const x = (escolhida ? escolhida.cert : certSolto) || {}; for (const k of ['curso', 'nome', 'detalhe', 'temas']) { const q = $('certificado-' + k); if (q.value !== (x[k] || '')) q.value = x[k] || ''; }
+    if (document.activeElement !== $('diploma-nome')) $('diploma-nome').value = x.nome || '';
     $('aviso-certificado').hidden = fotos.length < 2; $('aviso-certificado').textContent = `Textos da imagem ${fotos.indexOf(escolhida) + 1} de ${fotos.length}. Toque em outra miniatura para escrever os dela.`;
   }
   function ajustes() {
@@ -123,12 +124,14 @@
   $('som').onchange = () => { escolhida.mudo = !$('som').checked; mudou(); };
   $('inicio').oninput = $('duracao').oninput = textoTrecho; $('inicio').onchange = $('duracao').onchange = () => cortarTrecho(escolhida);
 
+  /* A primeira foto de verdade toma o lugar do desenho e herda os textos dele. */
+  function trocarDesenho(f) { const d = fotos.find((x) => x.desenho); if (!d) return; f.cert = d.cert; fotos = fotos.filter((x) => x !== d); if (escolhida === d) escolhida = null; $('aviso-diploma').textContent = ''; }
   async function receber(arquivos) {
     if (!arquivos.length) return;
     $('aviso').textContent = 'Abrindo…'; const erros = []; let sobrou = false, cheios = false, gifParado = '';
     for (const a of arquivos) {
       if (fotos.length >= MAXIMO) { sobrou = true; break; }
-      try { const f = await abrir(a, (s) => { $('aviso').textContent = s; }); gifParado ||= semGif(a); if (fotos.length < MAXIMO) fotos.push(f); else { f.img.close(); sobrou = true; } escolhida ||= f; } catch (x) { if (x instanceof RangeError) cheios = true; else erros.push(a.name); }
+      try { const f = await abrir(a, (s) => { $('aviso').textContent = s; }); trocarDesenho(f); gifParado ||= semGif(a); if (fotos.length < MAXIMO) fotos.push(f); else { f.img.close(); sobrou = true; } escolhida ||= f; } catch (x) { if (x instanceof RangeError) cheios = true; else erros.push(a.name); }
     }
     $('aviso').textContent = [...queixa(erros, cheios), gifParado, sobrou ? `Cabem até ${MAXIMO} imagens.` : ''].filter(Boolean).join(' ');
     miniaturas(); mudou(); recorteDoTema(); vestirOculos(); acharCaretas(); darProfundidade();
@@ -438,6 +441,26 @@
   for (const [id, l] of [['estilo', 'ESTILOS'], ['selo', 'SELOS'], ['simbolo', 'SIMBOLOS'], ['lugar', 'LUGARES'], ['brilho', 'BRILHOS']]) $('certificado-' + id).append(...Object.entries(Panthera.certificado[l]).map(([k, x]) => new Option(Array.isArray(x) ? x[0] : x, k)));
   for (const k of ['titulo', 'estilo', 'selo', 'simbolo', 'seloTexto', 'lugar', 'tam', 'cor', 'brilho']) $('certificado-' + k).oninput = mudou;
   for (const k of DO_CERT) $('certificado-' + k).oninput = () => { const x = Object.fromEntries(DO_CERT.map((q) => [q, $('certificado-' + q).value])); if (escolhida) escolhida.cert = x; else certSolto = x; segurarAte = performance.now() + 2500; mudou(); };
+  /* ---------- certificados engraçados ---------- */
+  const { diploma } = Panthera; let ultimoDiploma = '', vezDoDesenho = 0; const saidas = new Map();
+  $('diplomas').append(...[['sorteio', '🎲 Qualquer um'], ['ciber', '💻 Ciber'], ...Object.entries(diploma.FILMES).map(([k, x]) => [k, x[0]])].map(([k, nome]) => { const b = novo('button', nome); b.type = 'button'; b.dataset.diploma = k; b.setAttribute('aria-pressed', false); b.onclick = () => darDiploma(k); return b; }));
+  /* Uma piada só se repete depois que todas as do tema já saíram. */
+  function tirar(k) {
+    const l = diploma.lista(k); let livres = saidas.get(k) || []; if (!livres.length) livres = l.map((_, n) => n);
+    const outras = livres.filter((q) => l[q].curso !== ultimoDiploma), de = outras.length ? outras : livres, n = de[Math.floor(Math.random() * de.length)]; saidas.set(k, livres.filter((q) => q !== n)); ultimoDiploma = l[n].curso; return l[n];
+  }
+  async function darDiploma(pedido) {
+    const temas = Object.keys(diploma.PIADAS), k = pedido === 'sorteio' ? temas[Math.floor(Math.random() * temas.length)] : pedido, x = tirar(k), f = diploma.FILMES[k], minha = ++vezDoDesenho, nomeDele = $('diploma-nome').value.trim() || escolhida?.cert?.nome || certSolto?.nome || '';
+    if (!fotos.some((q) => !q.desenho)) {
+      const c = document.createElement('canvas'); c.width = 1400; c.height = 900; diploma.desenho(c.getContext('2d'), c.width, c.height, k); const img = await createImageBitmap(c); if (minha !== vezDoDesenho) { img.close(); return; }
+      if (!fotos.some((q) => !q.desenho)) { escolhida = { img, mini: miniatura(img), nome: 'desenho do tema', zoom: 1, fx: .5, fy: .5, fundo: 'original', desenho: true }; fotos = [escolhida]; miniaturas(); }
+    }
+    if (temaAtual !== 'certificado') usarTema('certificado');
+    for (const q of ['titulo', 'estilo', 'simbolo', 'seloTexto']) $('certificado-' + q).value = x[q]; $('certificado-selo').value = { terror: 'lacre', familia: 'lacre', magia: 'lacre', agente: 'escudo', heroi: 'estouro', codigo: 'escudo', tech: 'escudo' }[x.estilo] || 'medalha'; $('certificado-cor').value = { terror: '#a30d14', familia: '#a30d14', magia: '#8a1f2f', heroi: '#d3203a', codigo: '#12a56c', agente: '#d3203a', dino: '#a8261c' }[k] || '#d9a520';
+    escolhida.cert = { nome: nomeDele, curso: x.curso, detalhe: x.detalhe, temas: x.temas }; cena = f ? f[5] : 'registros'; $('diploma-caixa').hidden = false; $('diploma-nome').value = nomeDele; for (const b of $('diplomas').children) b.setAttribute('aria-pressed', b.dataset.diploma === k);
+    $('aviso-diploma').textContent = fotos[0].desenho ? 'Coloque uma foto para trocar o desenho. Os textos mudam em "Enquadramento".' : 'Os textos, o selo e o estilo mudam em "Enquadramento".'; marcarCena(); trocarCor(f ? f[4] : '#1f7bff', !Object.values(cenas.PALETAS).includes(f ? f[4] : '#1f7bff'));
+  }
+  $('diploma-nome').oninput = () => { if (!escolhida) return; escolhida.cert = { ...escolhida.cert, nome: $('diploma-nome').value }; mudou(); };
   $('carta-sortear').onclick = () => {
     const { poder, raridade, frase } = Panthera.social.BARALHO, tira = (l, n = 1) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
     tira(poder, 3).forEach((x, n) => { $('carta-poder' + (n + 1)).value = x; }); [$('carta-raridade').value] = tira(raridade); [$('carta-frase').value] = tira(frase); mudou();
@@ -445,7 +468,7 @@
 
   /* ---------- desfazer e refazer ---------- */
   /* Controles que não mudam o cartão, ou que só mostram o que está em outro lugar. */
-  const FORA = /^(item-|tema-|certificado-(curso|nome|detalhe|temas)$|pincel|zoom$|fx$|fy$|inicio$|duracao$|som$|fundo-foto$|destino$|tempo-video$|escala$|emoji$|cor-livre$)/;
+  const FORA = /^(item-|tema-|diploma-nome$|certificado-(curso|nome|detalhe|temas)$|pincel|zoom$|fx$|fy$|inicio$|duracao$|som$|fundo-foto$|destino$|tempo-video$|escala$|emoji$|cor-livre$)/;
   const campos = [...document.querySelectorAll('.mesa input[id], .mesa select[id]')].filter((x) => x.type !== 'file' && !FORA.test(x.id));
   const DA_FOTO = ['zoom', 'fx', 'fy', 'px', 'py', 'fundo', 'mudo', 'doTema', 'cert'], numeros = new WeakMap(); let conta = 0;
   const numero = (x) => { if (!x) return 0; if (!numeros.has(x)) numeros.set(x, ++conta); return numeros.get(x); };

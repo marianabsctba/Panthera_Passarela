@@ -86,10 +86,12 @@
     if (d.brilho === 'varre') { c.save(); c.beginPath(); c.roundRect(x, y, l, a, 22); c.clip(); const p = x - l * .5 + l * 2 * volta(t + .75), g = c.createLinearGradient(p, y, p + l * .3, y + l * .12); g.addColorStop(0, '#ffffff00'); g.addColorStop(.5, '#ffffff66'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(x, y, l, a); c.restore(); }
     if (d.brilho === 'estrelas') { c.save(); for (let q = 0; q < 16; q++) { const v = max(0, sin(TAU * (t + sorte(q)))) ** 3; if (v < .05) continue; const lado = q % 4, u = sorte(q + 30), px = lado < 2 ? x + l * u : x + (lado === 2 ? 14 : l - 14), py = lado < 2 ? y + (lado ? a - 14 : 14) : y + a * u; c.globalAlpha = v; c.shadowColor = '#ffd24a'; c.shadowBlur = 14; carimbo(c, 'estrela', px, py, 26 * v, TAU * t / 5, '#fff3c0', .2); } c.restore(); }
     if (!SELOS[d.selo] || d.selo === 'nenhum') return;
-    const [, h, v] = LUGARES[d.lugar] || LUGARES.bd, r = min(b.l, b.a) * .19 * d.tam, folga = r * .92, sx = h > 0 ? b.x + b.l - folga : b.x + folga, sy = v > 0 ? b.y + b.a - r * (d.selo === 'medalha' ? 1.25 : .75) : b.y + r * .55;
+    const [, h, v] = LUGARES[d.lugar] || LUGARES.bd, r = min(b.l, b.a) * .19 * d.tam, folga = r * .92, sx = h > 0 ? b.x + b.l - folga : b.x + folga, sy = v > 0 ? b.y + b.a - r * (d.selo === 'medalha' ? 1.72 : 1.05) : b.y + r * .55;
     const sobe = inteiro ? 0 : suave((t - .34) / .14) * (t < .5 ? 1 : 1 - suave((t - .5) / .05)), bate = t > .54 && t < .8 ? (t - .54) / .26 : -1; c.save(); c.translate(sx, sy);
     if (bate >= 0 && !inteiro) { c.globalAlpha *= 1 - bate; c.strokeStyle = tons(d.cor).claro; c.lineWidth = 7 * (1 - bate) + 1; c.beginPath(); c.arc(0, 0, r * (1.1 + .7 * bate), 0, TAU); c.stroke(); c.globalAlpha /= max(1e-3, 1 - bate); }
     c.rotate(.1 * h + .12 * sobe); c.scale(1 + .3 * sobe, 1 + .3 * sobe); selo(c, r, t, d, inteiro); c.restore();
   }
-  P.certificado = { ESTILOS, SELOS, SIMBOLOS, LUGARES, BRILHOS, EXEMPLO, textos, lista, pintar, porCima };
+  /* Outros arquivos podem trazer estilos prontos. */
+  function juntar(l) { for (const [k, x] of Object.entries(l)) { ESTILOS[k] = x.nome; PAPEL[k] = x.papel; JEITO[k] = x.jeito; } }
+  P.certificado = { juntar, ESTILOS, SELOS, SIMBOLOS, LUGARES, BRILHOS, EXEMPLO, textos, lista, pintar, porCima };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

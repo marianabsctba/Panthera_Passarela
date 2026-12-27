@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
 require('../js/corporativo.js');
-require('../js/ciber.js'); require('../js/social.js'); require('../js/careta.js'); require('../js/certificado.js');
+require('../js/ciber.js'); require('../js/social.js'); require('../js/careta.js'); require('../js/certificado.js'); require('../js/diploma.js'); require('../js/natureza.js');
 require('../js/letreirao.js'); require('../js/fantasias.js'); require('../js/enfeites.js');
 require('../js/cartao.js');
 require('../js/temas.js');
@@ -163,11 +163,17 @@ test('conversa, conquista e carta se desenham em todo o laço', () => {
 test('o certificado se desenha em todo estilo, selo e brilho', () => {
   const { ESTILOS, SELOS, SIMBOLOS, LUGARES, BRILHOS, pintar, porCima, textos, lista } = Panthera.certificado, cor = Panthera.cenas.tons('#1f5fbf'), nomes = [Object.keys(ESTILOS), Object.keys(SELOS), Object.keys(SIMBOLOS), Object.keys(LUGARES), Object.keys(BRILHOS)];
   const casos = [null, { curso: 'Redes' }, { nome: 'Ana', curso: 'x'.repeat(70), detalhe: 'y'.repeat(80), temas: 'a,b,c,d,e,f' }];
-  for (let k = 0; k <= 200; k++) for (let n = 0; n < 11; n++) for (const l of [900, 160]) {
+  for (let k = 0; k <= 200; k += 2) for (let n = 0; n < 16; n++) for (const l of [900, 160]) {
     const [estilo, selo, simbolo, lugar, brilho] = nomes.map((q) => q[(n + k) % q.length]), d = { estilo, selo, simbolo, lugar, brilho, titulo: n % 3 ? 'Oi' : '', seloTexto: ['', 'Oi', 'x'.repeat(24)][n % 3], cor: '#d9a520', tam: 1.8 }, b = { x: 90, y: 160, l, a: 500 }, { c } = caderno(`${estilo} ${selo} em ${k / 200}`);
     pintar(c, b, 60, 60, l + 60, 900, k / 200, cor, d, casos[n % 3]); porCima(c, b, 60, 60, l + 60, 900, k / 200, d);
   }
   assert.equal(textos(null).curso, 'Nome do curso'); assert.equal(textos({ curso: 'Redes' }).nome, ''); assert.deepEqual(lista('a, b;; c '), ['a', 'b', 'c']);
+});
+
+test('os certificados engraçados têm estilo, fundo e textos que cabem', () => {
+  const { FILMES, PIADAS, lista, desenho } = Panthera.diploma, { ESTILOS, SIMBOLOS } = Panthera.certificado, limites = { titulo: 40, curso: 70, detalhe: 80, temas: 120, seloTexto: 24 }, vistos = new Set();
+  for (const k of Object.keys(PIADAS)) { assert.ok(k === 'ciber' || Panthera.cenas.LISTA[FILMES[k][5]], k); assert.ok(lista(k).length >= 3, k); for (const x of lista(k)) { assert.ok(ESTILOS[x.estilo] && SIMBOLOS[x.simbolo], x.curso); assert.ok(!vistos.has(x.curso), x.curso); vistos.add(x.curso); for (const [q, n] of Object.entries(limites)) assert.ok(x[q] && x[q].length <= n, `${q}: ${x[q]}`); } desenho(caderno(k).c, 1400, 900, k); }
+  assert.deepEqual(Object.keys(FILMES).filter((k) => !PIADAS[k]), []);
 });
 
 test('a careta pulsa sem sumir e volta ao começo', () => {

@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
 require('../js/corporativo.js');
-require('../js/ciber.js'); require('../js/social.js'); require('../js/pergaminho.js'); require('../js/careta.js'); require('../js/certificado.js'); require('../js/diploma.js'); require('../js/natureza.js'); require('../js/frutas.js');
+require('../js/ciber.js'); require('../js/social.js'); require('../js/pergaminho.js'); require('../js/careta.js'); require('../js/certificado.js'); require('../js/diploma.js'); require('../js/natureza.js'); require('../js/frutas.js'); require('../js/neve.js');
 require('../js/letreirao.js'); require('../js/fantasias.js'); require('../js/enfeites.js');
 require('../js/cartao.js');
 require('../js/temas.js');
@@ -158,6 +158,19 @@ test('conversa, conquista e carta se desenham em todo o laço', () => {
   const { FORMAS, carta, reflexo, poder, BARALHO } = Panthera.social, cor = Panthera.cenas.tons('#e8a51c'), b = { x: 80, y: 160, l: 700, a: 500 };
   for (let k = 0; k <= 200; k++) { const t = k / 200; for (const [f, d] of Object.entries(FORMAS)) for (const texto of ['A → B → C → D', '', ' → ', 'x'.repeat(90)]) { const { c } = caderno(`${f} em ${t}`), i = { texto, forma: f, cor: '#ff2d3f' }; d.pintar(c, i, d.medir(c, i), t); } for (const l of [700, 160]) { const { c } = caderno(`carta em ${t}`); carta(c, { ...b, l }, 54, 64, l + 52, 846, t, cor, { poder2: '', frase: k % 2 ? '' : 'Oi' }); reflexo(c, 54, 64, l + 52, 846, t); } }
   assert.deepEqual(poder('Café 99'), { nome: 'Café', valor: 99 }); assert.deepEqual(poder('Sem número'), { nome: 'Sem número', valor: null }); for (const p of BARALHO.poder) assert.ok(poder(p).valor !== null, p);
+});
+
+test('os flocos têm seis pontas e caem sem salto no fim do laço', () => {
+  const { MODELOS, floco, noite, dia, naFrente } = Panthera.neve, cor = Panthera.cenas.tons('#1f7bff'); for (const m of MODELOS) { const { c, l } = caderno('floco'); floco(c, m, '#ffffff'); assert.ok(l.length > 60); }
+  assert.equal(Panthera.cenas.claro('flocos'), true); assert.equal(Panthera.cenas.claro('nevando'), false);
+  const antes = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => caderno('molde').c }) };
+  try {
+    for (const pintar of [noite, dia, naFrente]) {
+      /* Lugar de cada floco visível: no fim do laço, tem de ser o mesmo do começo. */
+      const onde = (t) => { const l = [], { c } = caderno('neve'); const e = new Proxy(c, { get: (o, k) => (k === 'translate' || k === 'arc' ? (x, y) => { if (y > 0 && y < 900) l.push(`${Math.round(x)},${Math.round(y)}`); } : o[k]), set: (o, k, v) => { o[k] = v; return true; } }); pintar(e, 1200, 900, t, cor); return l.sort(); };
+      const a = onde(0); assert.ok(a.length > 20); assert.deepEqual(onde(1), a);
+    }
+  } finally { globalThis.document = antes; }
 });
 
 test('as frutas se desenham nas duas poses e a dança fecha o laço', () => {

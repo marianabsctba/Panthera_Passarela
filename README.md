@@ -38,6 +38,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Cartão de evento:** a foto vira um ingresso com nome, data, horário, local e uma chamada, como "EU VOU!".
 - **Zoom dramático:** três trancos em direção ao rosto, com ou sem "TAN TAN TAAAN".
 - **Texto de meme** em cima e embaixo da imagem.
+- **Frutas engraçadas:** banana de óculos escuros, jaca mal-humorada, pepino de bigode, abacaxi, melancia, abacate, limão azedo e maracujá, dançando no fundo ou caindo na frente da imagem.
 - **Fundos fofos:** estrelinhas, corações, patinhas, florzinhas, bolhas e nuvens, em tom pastel da cor que você escolher.
 - **Vídeo vira GIF:** escolha o começo e a duração, até 8 segundos. GIF animado também entra e continua se mexendo.
 - **GIF dentro do GIF:** na moldura, no lugar da foto, ou solto por cima como figurinha.

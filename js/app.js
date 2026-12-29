@@ -297,13 +297,13 @@
   const botaoCena = ([k, [nome]]) => {
     const b = novo('button'), c = novo('canvas'); c.width = k === 'mistura' ? 750 : 240; c.height = 150; b.type = 'button'; b.dataset.cena = k; b.append(c, nome); b.onclick = () => { cena = k; marcarCena(); if (k === 'matrix') trocarCor('#00e65c', true); mudou(); }; return b;
   };
-  for (const tipo of ['Sua mistura', 'Corporativos', 'Realistas', 'Ciber', 'Fofos', 'Luz']) { const h = novo('h3', tipo); h.hidden = tipo === 'Sua mistura'; $('cenas').append(h, ...Object.entries(cenas.LISTA).filter(([, x]) => x[2] === tipo).map(botaoCena)); }
+  for (const tipo of ['Sua mistura', 'Corporativos', 'Realistas', 'Ciber', 'Frutas', 'Fofos', 'Luz']) { const h = novo('h3', tipo); h.hidden = tipo === 'Sua mistura'; $('cenas').append(h, ...Object.entries(cenas.LISTA).filter(([, x]) => x[2] === tipo).map(botaoCena)); }
   const botoesCena = [...$('cenas').querySelectorAll('[data-cena]')];
   $('cenas').querySelector('[data-cena=mistura]').after($('misturador'));
   const marcarCena = () => { for (const b of botoesCena) b.setAttribute('aria-pressed', b.dataset.cena === cena); };
   function pintarCenas() {
     for (const b of botoesCena) {
-      const c = b.firstChild.getContext('2d'), [, pintar, tipo] = cenas.LISTA[b.dataset.cena], L = tipo === 'Fofos' ? 560 : tipo === 'Ciber' ? 900 : 1440, A = L * c.canvas.height / c.canvas.width;
+      const c = b.firstChild.getContext('2d'), [, pintar, tipo] = cenas.LISTA[b.dataset.cena], L = tipo === 'Fofos' || tipo === 'Frutas' ? 560 : tipo === 'Ciber' ? 900 : 1440, A = L * c.canvas.height / c.canvas.width;
       c.setTransform(c.canvas.width / L, 0, 0, c.canvas.width / L, 0, 0); c.fillStyle = cor.tela; c.fillRect(0, 0, L, A); c.save(); pintar(c, L, A, b.dataset.cena === 'tempestade' ? .13 : .3, cor, { ...mistura, enfeite: '' }); c.restore();
     }
   }
@@ -540,7 +540,7 @@
 
   /* ---------- temas ---------- */
   function usarTema(k) {
-    const x = temas[k], novo_ = k === temaAtual ? null : x;
+    const x = temas[k], novo_ = k === temaAtual ? null : x, era = temas[temaAtual]?.tamanho;
     /* O que a pessoa escreveu fica; o que veio do tema anterior sai. */
     for (const c of ['frase', 'memeCima', 'memeBaixo']) { const v = $(c).value.trim(); if (!v || v === temas[temaAtual]?.[c]) $(c).value = novo_?.[c] || ''; }
     for (const f of fotos) if (f.doTema) { f.fundo = 'original'; f.doTema = false; }
@@ -550,7 +550,9 @@
       temaAtual = k; for (const c of ['borda', 'letra', 'chuva', 'efeito']) $(c).value = x[c];
       itens.push(...x.itens.map((i) => ({ ...i, tema: true, modelo: i.texto, texto: (i.forma === 'tarja' && escrita) || i.texto }))); cena = x.cena; if (x.enfeite) $('enfeite').value = mistura.enfeite = x.enfeite; trocarCor(x.cor, !Object.values(cenas.PALETAS).includes(x.cor));
     }
-    for (const b of $('temas').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.tema === temaAtual); marcarCena(); mudou(); recorteDoTema(); vestirOculos(); darProfundidade();
+    for (const b of $('temas').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.tema === temaAtual); marcarCena();
+    /* Tema que precisa de espaço em volta diminui a imagem; ao sair dele, ela volta, se ninguém mexeu. */
+    const v = +$('tamanho').value; if (novo_?.tamanho && v === 1) mudarTamanho(novo_.tamanho); else if (era && v === era && !novo_?.tamanho) mudarTamanho(1); mudou(); recorteDoTema(); vestirOculos(); darProfundidade();
   }
   /* O item do tema que tem dois textos ganha campos ali mesmo. */
   const doTema = () => itens.find((i) => i.tema && DUPLAS[i.forma]);

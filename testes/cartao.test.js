@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
 require('../js/corporativo.js');
-require('../js/ciber.js'); require('../js/social.js'); require('../js/pergaminho.js'); require('../js/careta.js'); require('../js/certificado.js'); require('../js/diploma.js'); require('../js/natureza.js');
+require('../js/ciber.js'); require('../js/social.js'); require('../js/pergaminho.js'); require('../js/careta.js'); require('../js/certificado.js'); require('../js/diploma.js'); require('../js/natureza.js'); require('../js/frutas.js');
 require('../js/letreirao.js'); require('../js/fantasias.js'); require('../js/enfeites.js');
 require('../js/cartao.js');
 require('../js/temas.js');
@@ -158,6 +158,11 @@ test('conversa, conquista e carta se desenham em todo o laço', () => {
   const { FORMAS, carta, reflexo, poder, BARALHO } = Panthera.social, cor = Panthera.cenas.tons('#e8a51c'), b = { x: 80, y: 160, l: 700, a: 500 };
   for (let k = 0; k <= 200; k++) { const t = k / 200; for (const [f, d] of Object.entries(FORMAS)) for (const texto of ['A → B → C → D', '', ' → ', 'x'.repeat(90)]) { const { c } = caderno(`${f} em ${t}`), i = { texto, forma: f, cor: '#ff2d3f' }; d.pintar(c, i, d.medir(c, i), t); } for (const l of [700, 160]) { const { c } = caderno(`carta em ${t}`); carta(c, { ...b, l }, 54, 64, l + 52, 846, t, cor, { poder2: '', frase: k % 2 ? '' : 'Oi' }); reflexo(c, 54, 64, l + 52, 846, t); } }
   assert.deepEqual(poder('Café 99'), { nome: 'Café', valor: 99 }); assert.deepEqual(poder('Sem número'), { nome: 'Sem número', valor: null }); for (const p of BARALHO.poder) assert.ok(poder(p).valor !== null, p);
+});
+
+test('as frutas se desenham nas duas poses e a dança fecha o laço', () => {
+  const { FRUTAS, passo } = Panthera.frutas, { LISTA, claro } = Panthera.cenas; assert.equal(Object.keys(FRUTAS).length, 8);
+  for (const [k, f] of Object.entries(FRUTAS)) { assert.equal(LISTA[k][2], 'Frutas'); assert.ok(claro(k)); for (const pose of [0, 1]) { const { c, l } = caderno(k); f.pintar(c, pose); assert.ok(l.length > 40, k); } for (const q of [0, .3]) { const a = passo(f.danca, 0, q), b = passo(f.danca, 1, q); for (const n of Object.keys(a)) assert.ok(Math.abs(a[n] - b[n]) < 1e-9, k + n); } }
 });
 
 test('o pergaminho abre, fecha e se desenha em todo o laço', () => {

@@ -46,6 +46,7 @@
     ['Nuvem, lado da janela', 'lugar', '#1f7cf2', 'parado', '', '📍 Nuvem, lado da janela'],
     ['Onde Judas perdeu o backup', 'lugar', '#d3203a', 'parado', '', '📍 Onde Judas perdeu o backup'],
     ['Já tô chegando (mentira)', 'lugar', '#e8791c', 'parado', '', '📍 Já tô chegando (mentira)'],
+    ['Enfiei o pé na jaca', 'balao', '#7a8a14', 'pular'], ['Resolvendo pepino', 'pilula', '#2f8a34', 'tremer'], ['A preço de banana', 'explosao', '#ffd52e', 'pulsar'], ['Descascando abacaxi', 'carimbo', '#c2620a', 'carimbar'],
     ['Seu texto', 'texto', '#ffffff', 'parado', '', '✍️ Texto solto'],
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
@@ -53,7 +54,7 @@
   const NOMES = { texto: 'Texto solto', conversa: 'Conversa de mensagens', conquista: 'Conquista de videogame', pergaminho: 'Pergaminho na lateral', mapa: 'Mapa de lugar inventado', lugar: 'Etiqueta de lugar inventado', pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro', erro: 'Janela de erro', telaazul: 'Tela azul', atualiza: 'Atualizando', copiando: 'Copiando arquivos', boot: 'Inicialização', pinguim: 'Pinguim do Linux', resgate: 'Resgate de arquivos', senha: 'Tela de senha', robo: 'Não sou um robô', golpe: 'Olha o golpe' };
   /* Formas que ocupam a imagem de ponta a ponta. */
   const LARGOS = ['jornal', 'plantao', 'tempo', 'quiz', 'votacao', 'vendas', 'camera', 'letreiro', 'boot'];
-  const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', pinguins: 'Marcha dos pinguins 🐧', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
+  const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', frutas: 'Frutas caindo 🍌', pinguins: 'Marcha dos pinguins 🐧', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
   const PINCEIS = { neon: 'Neon', estrelas: 'Estrelinhas', coracoes: 'Corações', arcoiris: 'Arco-íris' };
 
   /* Quando o que desce do alto pousa e quando vai embora. */
@@ -387,7 +388,7 @@
 
   /* ---------- chuva na frente da foto ---------- */
   function chuva(c, L, A, t, tipo, cor) {
-    if (!tipo) return; if (tipo === 'matrix') return matrixNaFrente(c, L, A, t, cor); if (tipo === 'pinguins') return P.ciber.fila(c, L, A, t, cor); if (P.natureza?.FRENTE[tipo]) return void P.natureza.naFrente(c, L, A, t, tipo, cor);
+    if (!tipo) return; if (tipo === 'matrix') return matrixNaFrente(c, L, A, t, cor); if (tipo === 'frutas') return P.frutas.cair(c, L, A, t); if (tipo === 'pinguins') return P.ciber.fila(c, L, A, t, cor); if (P.natureza?.FRENTE[tipo]) return void P.natureza.naFrente(c, L, A, t, tipo, cor);
     const n = round(L / 88), h = A / 3, k = min(L, A) / 1200;
     for (let j = 0; j < n; j++) for (let i = -2; i < 3; i++) {
       const s = sorte(j * 7 + 2), f = sorte(j * 13 + 5), y = (i + s + t) * h, x = (j + .5 + (f - .5) * .7) * L / n + 22 * k * sin(TAU * (t + f)), r = (13 + 13 * f) * k;

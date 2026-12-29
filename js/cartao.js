@@ -394,6 +394,8 @@
   function frase(c, e, L, A, t) {
     const claro = P.cenas.claro(e.cena, e.mistura), cor = e.cor;
     if (e.cena !== 'mistura' && !claro) { const g = c.createLinearGradient(0, A - 330, 0, A); g.addColorStop(0, e.cor.tela + '00'); g.addColorStop(.55, e.cor.tela + 'd0'); g.addColorStop(1, e.cor.tela); c.fillStyle = g; c.fillRect(0, A - 330, L, 330); }
+    /* As frutas têm contorno escuro: uma faixa clara separa a frase delas. */
+    if (P.cenas.LISTA[e.cena][2] === 'Frutas') { const g = c.createLinearGradient(0, A - 220, 0, A); g.addColorStop(0, cor.luz + '00'); g.addColorStop(.4, cor.luz + 'e8'); g.addColorStop(1, cor.luz); c.fillStyle = g; c.fillRect(0, A - 220, L, 220); }
     if (e.letra === 'placa') { c.save(); P.letreirao.frase(c, e.frase, L / 2, A - 58, L - 190, 118, t, e.inteiro, claro ? cor.medio : undefined); c.restore(); return; }
     let tam = 84; const letra = () => { c.font = `800 ${tam}px ${FONTE}`; };
     for (letra(); c.measureText(e.frase).width > L - 160 && tam > 20; letra()) tam -= 2;
@@ -425,7 +427,7 @@
     const giros = Math.max(1, Math.round(quadros(e) / QUADROS)), tf = volta(t * giros), lugares = caixas(e);
     c.save(); c.setTransform(c.canvas.width / L, 0, 0, c.canvas.height / A, 0, 0); c.globalAlpha = 1;
     c.fillStyle = e.cor.tela; c.fillRect(0, 0, L, A);
-    c.save(); P.cenas.LISTA[e.cena][1](c, L, A, tf, e.cor, e.mistura); c.restore();
+    c.save(); const livres = lugares.length ? [Math.min(...lugares.map((b) => b.x)), Math.min(...lugares.map((b) => b.y))].map((v) => v - 14 - sobra(e).x) : null; P.cenas.LISTA[e.cena][1](c, L, A, tf, e.cor, e.mistura, livres && [Math.min(...livres), Math.max(...livres)]); c.restore();
     /* Guarda o fundo já pintado: ele aparece dentro da moldura quando a foto perde o dela. */
     if (e.fotos.some((f) => f.corte && f.fundo !== 'original')) { cenario ||= document.createElement('canvas'); cenario.width = L; cenario.height = A; cenario.getContext('2d').drawImage(c.canvas, 0, 0, L, A); }
     /* Fogo, névoa e afins passam na frente da foto, mas não tapam a frase. */

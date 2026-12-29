@@ -39,6 +39,7 @@
     ['Parabéns! Você ganhou um celular → Clique aqui → GOLPE', 'golpe', '#e0162b', 'parado', '', '🎣 Olha o golpe'],
     ['Chefe → Deu tudo certo no deploy? → Defina certo → Tô ligando 📞', 'conversa', '#1f8a5c', 'parado', '', '💬 Conversa'],
     ['Conquista desbloqueada → Sobreviveu ao plantão → +100', 'conquista', '#e8a51c', 'parado', '', '🏆 Conquista'],
+    ['Decreto real → Fica proibido deploy na sexta → Quem desobedecer vira plantonista → Ass.: a Coroa', 'pergaminho', '#a3182c', 'parado', '', '📜 Pergaminho na lateral'],
     ['Triângulo das Bermudas do Wi-Fi → Entre o bug e o deploy → Chega em 404 min', 'mapa', '#e0218a', 'parado', '', '🗺️ Mapa de mentira'],
     ['Mundo da Lua, 3º andar', 'lugar', '#e0218a', 'parado', '', '📍 Mundo da Lua, 3º andar'],
     ['127.0.0.1, lar doce lar', 'lugar', '#12a56c', 'parado', '', '📍 127.0.0.1, lar doce lar'],
@@ -49,7 +50,7 @@
     ['Escreva o seu', 'pilula', '#ff1fa8', 'pulsar']
   ];
   const MOVIMENTOS = { parado: 'Parado', pulsar: 'Pulsar', balancar: 'Balançar', pular: 'Pular', flutuar: 'Flutuar', girar: 'Girar', tremer: 'Tremer', carimbar: 'Carimbar', cair: 'Descer do alto' };
-  const NOMES = { texto: 'Texto solto', conversa: 'Conversa de mensagens', conquista: 'Conquista de videogame', mapa: 'Mapa de lugar inventado', lugar: 'Etiqueta de lugar inventado', pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro', erro: 'Janela de erro', telaazul: 'Tela azul', atualiza: 'Atualizando', copiando: 'Copiando arquivos', boot: 'Inicialização', pinguim: 'Pinguim do Linux', resgate: 'Resgate de arquivos', senha: 'Tela de senha', robo: 'Não sou um robô', golpe: 'Olha o golpe' };
+  const NOMES = { texto: 'Texto solto', conversa: 'Conversa de mensagens', conquista: 'Conquista de videogame', pergaminho: 'Pergaminho na lateral', mapa: 'Mapa de lugar inventado', lugar: 'Etiqueta de lugar inventado', pilula: 'Etiqueta', terminal: 'Terminal', contador: 'Contador', alerta: 'Alerta de SOC', balao: 'Balão de fala', carimbo: 'Carimbo', explosao: 'Explosão', giratorio: 'Selo giratório', faixa: 'Faixa de isolamento', tarja: 'Tarja com nome e cargo', jornal: 'Telejornal', plantao: 'Plantão urgente', placar: 'Placar', tempo: 'Previsão do tempo', quiz: 'Quiz', votacao: 'Votação', vendas: 'Televendas', camera: 'Câmera de segurança', legenda: 'Legenda dramática', letreiro: 'Letreiro no morro', erro: 'Janela de erro', telaazul: 'Tela azul', atualiza: 'Atualizando', copiando: 'Copiando arquivos', boot: 'Inicialização', pinguim: 'Pinguim do Linux', resgate: 'Resgate de arquivos', senha: 'Tela de senha', robo: 'Não sou um robô', golpe: 'Olha o golpe' };
   /* Formas que ocupam a imagem de ponta a ponta. */
   const LARGOS = ['jornal', 'plantao', 'tempo', 'quiz', 'votacao', 'vendas', 'camera', 'letreiro', 'boot'];
   const CHUVAS = { '': 'Nada', ...P.natureza?.FRENTE, matrix: 'Matrix', pinguins: 'Marcha dos pinguins 🐧', confete: 'Confete', neve: 'Neve', coracoes: 'Corações', estrelas: 'Estrelinhas', petalas: 'Pétalas', dinheiro: 'Dinheiro 💸', cafe: 'Café ☕', bug: 'Bugs 🐛' };
@@ -311,7 +312,7 @@
       });
     }
   };
-  Object.assign(FORMAS, P.ciber?.FORMAS, P.social?.FORMAS);
+  Object.assign(FORMAS, P.ciber?.FORMAS, P.social?.FORMAS, P.pergaminho?.FORMAS);
   FORMAS.letreiro = { medir: (c, i) => P.letreirao.medirMorro(i.texto, i.larg || TV), pintar: (c, i, m, t, inteiro) => P.letreirao.pintarMorro(c, i, m, t, inteiro) };
   /* ---------- óculos "deal with it": 28 por 5 quadradinhos ---------- */
   const PONTO = 14, OCULOS = { w: 28 * PONTO, h: 5 * PONTO };
@@ -332,12 +333,18 @@
   }
   /* Encosta o item na borda de cima ou de baixo da imagem b; os letreiros de TV ocupam a largura toda. */
   function encaixar(c, i, b, L, A) {
+    if (i.forma === 'pergaminho') return naLateral(c, i, b, L, A);
     /* tamDele guarda o tamanho escolhido, para o letreiro crescer de volta quando houver espaço. */
     i.tam = i.tamDele ??= i.tam; let s = min(L, A) / 1200 * i.tam; const largo = LARGOS.includes(i.forma); if (largo) i.larg = max(520, b.l / s); const m = medir(c, i), cabe = b.l * .95 / (m.w * s);
     /* Em foto estreita, o letreiro encolhe até a largura dela. */
     if (!largo && cabe < 1) { i.tam *= cabe; s *= cabe; }
     const folga = i.forma === 'letreiro' ? 0 : 26 * s;
     i.x = (i.encaixa === 'topo' && !largo ? b.x + folga + m.w * s / 2 : b.x + b.l / 2) / L; i.y = (i.encaixa === 'topo' ? b.y + folga + m.h * s / 2 : b.y + b.a - folga - m.h * s / 2) / A;
+  }
+  /* O pergaminho corre a altura da imagem, encostado em um dos lados, e avança um pouco pela margem para tapar menos. */
+  function naLateral(c, i, b, L, A) {
+    i.tam = i.tamDele ??= i.tam; const u = min(L, A) / 1200, w = () => medir(c, i).w * u * i.tam; if (w() > b.l * .42) i.tam *= b.l * .42 / w();
+    const s = u * i.tam, meia = w() / 2; i.alto = max(420, b.a / s - 12); i.y = (b.y + b.a / 2) / A; i.x = (i.encaixa === 'esquerda' ? max(b.x - 40 + meia, 8 + meia) : min(b.x + b.l + 40 - meia, L - 8 - meia)) / L;
   }
   function item(c, i, L, A, t, inteiro) {
     /* A fantasia só aparece depois de achar o rosto. */

@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/cenas.js');
 require('../js/corporativo.js');
-require('../js/ciber.js'); require('../js/social.js'); require('../js/careta.js'); require('../js/certificado.js'); require('../js/diploma.js'); require('../js/natureza.js');
+require('../js/ciber.js'); require('../js/social.js'); require('../js/pergaminho.js'); require('../js/careta.js'); require('../js/certificado.js'); require('../js/diploma.js'); require('../js/natureza.js');
 require('../js/letreirao.js'); require('../js/fantasias.js'); require('../js/enfeites.js');
 require('../js/cartao.js');
 require('../js/temas.js');
@@ -158,6 +158,23 @@ test('conversa, conquista e carta se desenham em todo o laço', () => {
   const { FORMAS, carta, reflexo, poder, BARALHO } = Panthera.social, cor = Panthera.cenas.tons('#e8a51c'), b = { x: 80, y: 160, l: 700, a: 500 };
   for (let k = 0; k <= 200; k++) { const t = k / 200; for (const [f, d] of Object.entries(FORMAS)) for (const texto of ['A → B → C → D', '', ' → ', 'x'.repeat(90)]) { const { c } = caderno(`${f} em ${t}`), i = { texto, forma: f, cor: '#ff2d3f' }; d.pintar(c, i, d.medir(c, i), t); } for (const l of [700, 160]) { const { c } = caderno(`carta em ${t}`); carta(c, { ...b, l }, 54, 64, l + 52, 846, t, cor, { poder2: '', frase: k % 2 ? '' : 'Oi' }); reflexo(c, 54, 64, l + 52, 846, t); } }
   assert.deepEqual(poder('Café 99'), { nome: 'Café', valor: 99 }); assert.deepEqual(poder('Sem número'), { nome: 'Sem número', valor: null }); for (const p of BARALHO.poder) assert.ok(poder(p).valor !== null, p);
+});
+
+test('o pergaminho abre, fecha e se desenha em todo o laço', () => {
+  const { FORMAS, aberto, moldura, prender, fechar, envelhecer } = Panthera.pergaminho, f = FORMAS.pergaminho; assert.equal(aberto(0), 1); assert.equal(aberto(1), 1); assert.equal(aberto(.21), 0); assert.equal(aberto(.21, true), 1);
+  for (let k = 0; k <= 200; k++) {
+    const t = k / 200; assert.ok(aberto(t) >= 0 && aberto(t) <= 1);
+    for (const borda of ['pergaminho', 'pergaminholado']) for (const l of [900, 90]) { const { c } = caderno(`${borda} em ${t}`), b = { x: 120, y: 120, l, a: 500 }; moldura(c, borda, b, t); prender(c, borda, b, t, false, true); envelhecer(c, b, t); fechar(c, borda, b, t); }
+    for (const texto of ['A → B → C → D', '', ' → ', 'x'.repeat(60)]) for (const alto of [undefined, 300, 2400]) { const { c } = caderno(`tira em ${t}`), i = { texto, forma: 'pergaminho', cor: '#a3182c', alto }; f.pintar(c, i, f.medir(c, i), t); }
+  }
+});
+
+test('o pergaminho encosta na lateral, dentro do cartão e na altura da imagem', () => {
+  const { enfeites } = Panthera, { c } = caderno('lateral');
+  for (const [L, A, b] of [[1344, 944, { x: 72, y: 72, l: 1200, a: 800 }], [1080, 1920, { x: 72, y: 400, l: 936, a: 1100 }], [700, 1344, { x: 72, y: 72, l: 556, a: 1200 }]]) for (const encaixa of ['direita', 'esquerda']) {
+    const i = { tipo: 'selo', forma: 'pergaminho', texto: 'A → B', cor: '#a3182c', tam: 1, giro: 0, encaixa }; for (let k = 0; k < 3; k++) enfeites.encaixar(c, i, b, L, A); const { m, s, x } = enfeites.lugar(c, i, L, A), w = m.w * s;
+    assert.ok(encaixa === 'direita' ? x > L / 2 : x < L / 2); assert.ok(x - w / 2 >= 0 && x + w / 2 <= L); assert.ok(w <= b.l * .43); assert.ok(Math.abs(m.h * s - b.a) < 3, `${m.h * s} e ${b.a}`);
+  }
 });
 
 test('o certificado se desenha em todo estilo, selo e brilho', () => {

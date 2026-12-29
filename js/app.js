@@ -329,7 +329,7 @@
   /* Formas com mais de um texto, guardados com uma seta entre eles. */
   const DUPLAS = { terminal: ['Comando', 'Resposta do terminal'], contador: ['Número ou data', 'Legenda'], tarja: ['Linha de cima', 'Linha de baixo'],
     jornal: ['Manchete', 'Linha de baixo', 'Cidade', 'Temperatura'], plantao: ['Chamada', 'Manchete', 'Linha de baixo', 'Letreiro que corre'], placar: ['Time da casa', 'Gols da casa', 'Visitante', 'Gols do visitante'],
-    tempo: ['Lugar', 'Dia 1', 'Dia 2', 'Dia 3'], quiz: ['Pergunta', 'Opção A', 'Opção B', 'Opção C, a certa'], votacao: ['Pergunta', 'Opção 1', 'Opção 2', 'Votos da opção 1, em %'], vendas: ['Produto', 'De', 'Por', 'Chamada que corre'], camera: ['Câmera', 'Lugar'], legenda: ['Som ou clima', 'Fala'], conversa: ['Nome do contato', 'Mensagem que chega', 'Sua resposta', 'Última mensagem'], conquista: ['Aviso', 'Conquista', 'Pontos'], mapa: ['Lugar que não existe', 'Onde fica', 'Previsão de chegada'], letreiro: ['Letreiro', 'Segunda linha'],
+    tempo: ['Lugar', 'Dia 1', 'Dia 2', 'Dia 3'], quiz: ['Pergunta', 'Opção A', 'Opção B', 'Opção C, a certa'], votacao: ['Pergunta', 'Opção 1', 'Opção 2', 'Votos da opção 1, em %'], vendas: ['Produto', 'De', 'Por', 'Chamada que corre'], camera: ['Câmera', 'Lugar'], legenda: ['Som ou clima', 'Fala'], conversa: ['Nome do contato', 'Mensagem que chega', 'Sua resposta', 'Última mensagem'], conquista: ['Aviso', 'Conquista', 'Pontos'], pergaminho: ['Título', 'Texto', 'Continuação', 'Assinatura'], mapa: ['Lugar que não existe', 'Onde fica', 'Previsão de chegada'], letreiro: ['Letreiro', 'Segunda linha'],
     erro: ['Título', 'Mensagem', 'Botão'], telaazul: ['Mensagem', 'Depois da porcentagem', 'Código do erro'], atualiza: ['Texto antes da porcentagem', 'Linha de baixo'], copiando: ['Título', 'De', 'Para'], boot: ['Linha 1', 'Linha 2', 'Linha 3', 'Linha que falha'], pinguim: ['Fala', 'Segunda linha'], resgate: ['Aviso', 'Pedido', 'Depois do relógio'], senha: ['Usuário', 'Senha', 'Resultado'], robo: ['Frase', 'Aparece depois'], golpe: ['Mensagem', 'Botão', 'Carimbo'] };
   const separar = (texto) => texto.split('→').map((x) => x.trim()), unir = (l) => { l = l.map((x) => x.replaceAll('→', ' ').trim()); while (l.length > 1 && !l.at(-1)) l.pop(); return (l[0] || ' ') + l.slice(1).map((x) => ' → ' + x).join(''); };
   const CAIXAS = ['item-texto', 'item-resposta', 'item-texto-3', 'item-texto-4'];
@@ -338,13 +338,13 @@
     camposDoTema(); const i = marcado, solto = i?.forma === 'texto'; $('item').hidden = !i; if (!i) return;
     /* O painel do texto solto abre perto do botão de escrever. */
     const antesDe = solto ? $('escrever').nextElementSibling : $('selos'); if (antesDe !== $('item') && $('item').nextElementSibling !== antesDe) antesDe.before($('item'));
-    $('item-largura').hidden = !daLargura(i); $('item-estilo-caixa').hidden = !solto; if (solto) $('item-estilo').value = i.estilo || 'limpo'; $('item-texto').maxLength = solto ? 140 : 60;
+    $('item-largura').hidden = !daLargura(i); $('item-lado').hidden = i.forma !== 'pergaminho'; $('item-estilo-caixa').hidden = !solto; if (solto) $('item-estilo').value = i.estilo || 'limpo'; $('item-texto').maxLength = solto ? 140 : 60;
     $('item-texto-caixa').hidden = i.tipo !== 'selo'; $('item-cor-caixa').hidden = i.tipo === 'figura' || i.tipo === 'midia' || !!i.fantasia; $('aviso-oculos').hidden = i.tipo !== 'oculos'; 
     const dupla = i.tipo === 'selo' && DUPLAS[i.forma], textos = dupla ? separar(i.texto) : [i.texto]; $('item-forma-caixa').hidden = i.tipo !== 'selo'; $('item-resposta-caixa').hidden = !dupla; $('aviso-contador').hidden = i.forma !== 'contador'; $('item-texto-nome').textContent = dupla ? dupla[0] : solto ? 'Seu texto' : 'Texto do selo'; if (dupla) $('item-resposta-nome').textContent = dupla[1]; $('item-mais-caixa').hidden = !(dupla && dupla[2]); for (const n of [3, 4]) $('item-nome-' + n).textContent = (dupla && dupla[n - 1]) || ''; if (i.forma) $('item-forma').value = i.forma;
     CAIXAS.forEach((k, n) => { if (document.activeElement !== $(k)) $(k).value = (textos[n] || '').trim(); });
     if (i.cor) $('item-cor').value = i.cor; $('item-mov').value = i.mov; $('item-tam').value = i.tam; $('item-giro').value = i.giro; $('item-x').value = i.x; $('item-y').value = i.y;
   }
-  $('selos').append(...enfeites.SELOS.map(([texto, forma, cor, mov, emoji, nome]) => { const b = novo('button', nome || (emoji ? emoji + ' ' : '') + texto); b.type = 'button'; b.onclick = () => porItem({ tipo: 'selo', texto, forma, cor, mov, emoji, ...(forma === 'faixa' ? { x: .5, giro: -7 } : enfeites.LARGOS.includes(forma) || forma === 'legenda' ? { encaixa: forma === 'camera' ? 'topo' : 'baixo' } : {}) }); return b; }));
+  $('selos').append(...enfeites.SELOS.map(([texto, forma, cor, mov, emoji, nome]) => { const b = novo('button', nome || (emoji ? emoji + ' ' : '') + texto); b.type = 'button'; b.onclick = () => porItem({ tipo: 'selo', texto, forma, cor, mov, emoji, ...(forma === 'faixa' ? { x: .5, giro: -7 } : enfeites.LARGOS.includes(forma) || forma === 'legenda' ? { encaixa: forma === 'camera' ? 'topo' : 'baixo' } : forma === 'pergaminho' ? { encaixa: 'direita' } : {}) }); return b; }));
   /* ---------- óculos: vão sozinhos para o rosto, até a pessoa mexer neles ---------- */
   /* Em vídeo, o ajuste à mão acompanha o rosto em vez de soltar os óculos. */
   function desviar(i, base, x, y, outros) { i.desvio = { dx: 0, dy: 0, tam: 1, giro: 0, ...i.desvio, dx: (x - base.x) / base.largura, dy: (y - base.y) / base.largura, ...outros }; }
@@ -435,7 +435,7 @@
   for (const [k, nome] of Object.entries(enfeites.NOMES)) $('item-forma').add(new Option(nome, k));
   $('item-forma').onchange = () => {
     const forma = $('item-forma').value, padrao = enfeites.SELOS.find((s) => s[1] === forma); if (!DUPLAS[forma]) marcado.texto = marcado.texto.replace(/\s*→\s*/g, ' ');
-    marcado.forma = forma; marcado.mov = padrao[3]; if (!marcado.corDela) marcado.cor = padrao[2]; if (forma === 'faixa') marcado.x = .5; if (enfeites.LARGOS.includes(forma)) marcado.encaixa = forma === 'camera' ? 'topo' : 'baixo'; mudou();
+    marcado.forma = forma; marcado.mov = padrao[3]; if (!marcado.corDela) marcado.cor = padrao[2]; if (forma === 'faixa') marcado.x = .5; if (enfeites.LARGOS.includes(forma)) marcado.encaixa = forma === 'camera' ? 'topo' : 'baixo'; if (forma === 'pergaminho') marcado.encaixa = 'direita'; mudou();
   };
   for (const [k, nome] of Object.entries(enfeites.ESTILOS)) $('item-estilo').add(new Option(nome, k));
   $('item-estilo').onchange = () => { marcado.estilo = $('item-estilo').value; if (marcado.estilo === 'neon' && !marcado.corDela) marcado.cor = '#ff1fa8'; mudou(); };
@@ -454,11 +454,13 @@
     } else { if (k === 'x' || k === 'y' || marcado.tipo === 'oculos') soltarOculos(marcado); marcado[k] = v; if (k === 'tam') marcado.tamDele = v; } mudou();
   }
   /* O quadro fica com a largura da imagem que está mais perto dele. */
-  const daLargura = (i) => i && i.tipo !== 'oculos' && i.forma !== 'faixa' && !enfeites.LARGOS.includes(i.forma) && fotos.length > 0;
+  const daLargura = (i) => i && i.tipo !== 'oculos' && i.forma !== 'faixa' && i.forma !== 'pergaminho' && !enfeites.LARGOS.includes(i.forma) && fotos.length > 0;
   function naLargura(i) {
     const [L, A] = cartao.medidas(atual), perto = (b) => Math.hypot(b.x + b.l / 2 - i.x * L, b.y + b.a / 2 - i.y * A), b = cartao.caixas(atual).sort((p, q) => perto(p) - perto(q))[0]; contexto.save(); const { m } = enfeites.lugar(contexto, i, L, A); contexto.restore();
     i.tam = i.tamDele = Math.min(3, Math.max(.1, b.l * (i.encaixa ? .95 : 1) / (m.w * Math.min(L, A) / 1200))); i.giro = 0; if (!i.encaixa) i.x = (b.x + b.l / 2) / L; mudou();
   }
+  /* Volta a encostar, do lado contrário ao que está agora. */
+  $('item-lado').onclick = () => { marcado.encaixa = marcado.x > .5 ? 'esquerda' : 'direita'; marcado.giro = 0; mudou(); };
   $('item-largura').onclick = () => naLargura(marcado); $('tema-largura').onclick = () => naLargura(doTema());
   $('tema-tam').oninput = () => { const i = doTema(); i.tam = i.tamDele = +$('tema-tam').value; mudou(); };
   const tirarItem = () => { itens = itens.filter((i) => i !== marcado); marcado = null; mudou(); };

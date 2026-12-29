@@ -26,6 +26,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 - **Texto em cima da imagem:** sete estilos de letra, com cor, tamanho, inclinação e movimento.
 - **Caretas:** olhão, bocão, cabeção, rosto derretendo, espelho de parque e outras, em foto ou acompanhando o rosto no vídeo.
 - **Conversa, conquista e carta colecionável:** mensagens que chegam uma a uma, aviso de videogame e carta com poderes.
+- **Pergaminho:** a imagem em um pergaminho que desenrola, para baixo ou para o lado; uma tira na lateral que desenrola com o seu texto e um lacre; e o efeito de imagem envelhecida, à luz de vela.
 - **Localização de mentira:** mapa animado e etiqueta com lugares que não existem. A página não lê a localização de ninguém.
 - **Certificado animado:** a imagem ou o PDF do seu certificado com seis estilos, textos, selo que carimba e brilho, tudo personalizável.
 - **Certificados engraçados:** piadas de ciber e dez climas de filme, com sorteio e desenho para quem não quer usar foto.

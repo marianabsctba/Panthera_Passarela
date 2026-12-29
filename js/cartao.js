@@ -9,9 +9,9 @@
   /* [nome, espessura, sobra dos lados, sobra em cima, sobra embaixo] */
   const BORDAS = {
     metal: ['Metálica', 9], branca: ['Branca', 14], fina: ['Linha fina', 5], neon: ['Neon piscando', 9], pisca: ['Pisca-pisca', 8], polaroid: ['Polaroid', 24, 16, 16, 86], filme: ['Filme de cinema', 14, 6, 44, 44],
-    tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], evento: ['Cartão de evento', 20, 16, 20, 300], carta: ['Carta colecionável', 26, 22, 96, 300], certificado: ['Certificado animado', 30, 26, 100, 300], celular: ['Celular', 20, 12, 12, 12], linux: ['Janela Linux', 14, 8, 62, 76], windows: ['Janela Windows retrô', 14, 8, 66, 80], mac: ['Janela Mac com doca', 14, 8, 62, 122], nenhuma: ['Sem moldura', 0]
+    tv: ['TV antiga', 30, 22, 30, 66], cracha: ['Crachá balançando', 34, 26, 128, 196], evento: ['Cartão de evento', 20, 16, 20, 300], carta: ['Carta colecionável', 26, 22, 96, 300], certificado: ['Certificado animado', 30, 26, 100, 300], pergaminho: ['Pergaminho que desenrola', 40, 26, 40, 40], pergaminholado: ['Pergaminho que abre para o lado', 40, 40, 26, 26], celular: ['Celular', 20, 12, 12, 12], linux: ['Janela Linux', 14, 8, 62, 76], windows: ['Janela Windows retrô', 14, 8, 66, 80], mac: ['Janela Mac com doca', 14, 8, 62, 122], nenhuma: ['Sem moldura', 0]
   };
-  const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', glitch: 'Glitch hacker', varredura: 'Varredura de segurança', verde: 'Visão Matrix', tres: '3D com profundidade', barras: '3D saindo das barras', dramatico: 'Zoom dramático', tantan: 'Zoom dramático com TAN TAN TAAAN', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
+  const EFEITOS = { '': 'Nenhum', brilho: 'Brilho passando', holografica: 'Figurinha holográfica', glitch: 'Glitch hacker', varredura: 'Varredura de segurança', verde: 'Visão Matrix', antiga: 'Envelhecida, à luz de vela', tres: '3D com profundidade', barras: '3D saindo das barras', dramatico: 'Zoom dramático', tantan: 'Zoom dramático com TAN TAN TAAAN', zoom: 'Zoom lento', balanco: 'Balancinho', batida: 'Batida de coração' };
   const LETRAS = { brilho: 'Brilho', maquina: 'Letra por letra', pular: 'Pulando', onda: 'Em onda', neon: 'Neon piscando', arcoiris: 'Arco-íris', glitch: 'Glitch hacker', decifrar: 'Decifrando', placa: 'Letras gigantes no morro' };
   const VAO = 48, MARGEM = 72, TEXTO = 130, LADO = 1200, ATRASO = 8, QUADROS = 36, SEGUNDOS = 2, TROCA = 4;
 
@@ -90,7 +90,7 @@
   function contorno(c, e, b, folga) {
     c.beginPath();
     if (redonda(e)) c.arc(b.x + b.l / 2, b.y + b.a / 2, b.l / 2 + folga, 0, TAU);
-    else c.roundRect(b.x - folga, b.y - folga, b.l + folga * 2, b.a + folga * 2, (/^(polaroid|filme|carta|certificado|linux|windows|mac)$/.test(e.borda) ? 4 : Math.min(36, b.l * .08, b.a * .08)) + folga);
+    else c.roundRect(b.x - folga, b.y - folga, b.l + folga * 2, b.a + folga * 2, (/^(polaroid|filme|carta|certificado|pergaminho|pergaminholado|linux|windows|mac)$/.test(e.borda) ? 4 : Math.min(36, b.l * .08, b.a * .08)) + folga);
   }
   /* Pontos espaçados por igual em volta da foto, para as lâmpadas. */
   function volteio(e, b, folga, passo) {
@@ -166,6 +166,7 @@
   const apagado = (t) => (t > .12 && t < .16) || (t > .2 && t < .23) || (t > .62 && t < .65);
   function moldura(c, e, b, t, f) {
     const cor = e.cor, borda = BORDAS[e.borda][1], claro = P.cenas.claro(e.cena, e.mistura); if (!borda) return;
+    if (P.pergaminho?.eh(e.borda)) return P.pergaminho.moldura(c, e.borda, b, t, e.inteiro);
     const { x: sx, c: sc, b: sb } = sobra(e);
     c.save();
     if (sx) {
@@ -288,7 +289,7 @@
   /* Os óculos acompanham tudo o que mexe na foto. */
   function vestir(c, e, i, f, b, tf, t, L, A) {
     if (f) i = vestido(e, i, f, b, t); if (!i) return; c.save();
-    if (f) { mover(c, e, b, tf); lente(c, e, f, b, t); if (eh3d(e, f)) passo(c, e, f, b, tf, t); if (e.efeito === 'zoom' && !salta(f)) { const z = lento(tf), x = b.x + b.l * f.fx, y = b.y + b.a * f.fy; c.translate(x, y); c.scale(z, z); c.translate(-x, -y); } }
+    if (f) { mover(c, e, b, tf); if (P.pergaminho?.eh(e.borda)) P.pergaminho.prender(c, e.borda, b, tf, e.inteiro, true); lente(c, e, f, b, t); if (eh3d(e, f)) passo(c, e, f, b, tf, t); if (e.efeito === 'zoom' && !salta(f)) { const z = lento(tf), x = b.x + b.l * f.fx, y = b.y + b.a * f.fy; c.translate(x, y); c.scale(z, z); c.translate(-x, -y); } }
     /* Rosto cortado pela moldura corta os óculos também; por cima eles podem chegar. */
     if (i.livre) { c.beginPath(); const alem = salta(f) ? 400 : 0; c.rect(b.x - alem, -A, b.l + alem * 2, A + b.y + b.a); c.clip(); }
     P.enfeites.item(c, i, L, A, queda(e, f, t), e.inteiro || i.firme); c.restore();
@@ -327,7 +328,7 @@
     const cor = e.cor, mx = b.x + b.l / 2, my = b.y + b.a / 2; c.save();
     mover(c, e, b, t);
     /* No pisca-pisca e no neon, a luz fica por cima da beirada da foto. */
-    const porCima = e.borda === 'pisca' || e.borda === 'neon'; if (!porCima) moldura(c, e, b, t, f);
+    const porCima = e.borda === 'pisca' || e.borda === 'neon'; if (!porCima) moldura(c, e, b, t, f); const rola = P.pergaminho?.eh(e.borda); if (rola) { c.save(); P.pergaminho.prender(c, e.borda, b, t, e.inteiro, salta(f)); }
     c.save(); contorno(c, e, b, 0); c.clip();
     if (BORDAS[e.borda][1]) { c.fillStyle = cor.escuro; c.fillRect(b.x, b.y, b.l, b.a); }
     const semFundo = f?.corte && f.fundo !== 'original'; if (semFundo) c.drawImage(cenario, 0, 0);
@@ -335,6 +336,7 @@
       const k = corte(e.efeito === 'zoom' ? { ...f, zoom: f.zoom * lento(t) } : f, b); c.imageSmoothingQuality = 'high'; c.save(); lente(c, e, f, b, tz); if (eh3d(e, f)) dentro(c, e, f, b, t, tz); else if (!salta(f)) { const img = semFundo ? pessoa(e, f, tz) : imagem(e, f, tz), r = img ? img.width / f.img.width : 1; if (img) careta(e, f, img, tz, (img, r) => foto(c, e, t, img, k.sobraX * f.fx * r, k.sobraY * f.fy * r, k.l * r, k.a * r, b.x, b.y, b.l, b.a, !!f.quadros || !!e.careta)); } c.restore();
       if (ehDrama(e)) { const g = c.createRadialGradient(mx, my, Math.min(b.l, b.a) * .3, mx, my, Math.hypot(b.l, b.a) / 2); g.addColorStop(0, '#00000000'); g.addColorStop(1, '#000000'); c.save(); c.globalAlpha *= Math.min(.7, (tranco(tz) - 1) * .55); c.fillStyle = g; c.fillRect(b.x, b.y, b.l, b.a); c.restore(); }
       if (e.efeito === 'verde') { c.save(); c.globalCompositeOperation = 'color'; c.fillStyle = cor.base; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'multiply'; c.fillStyle = cor.claro; c.fillRect(b.x, b.y, b.l, b.a); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < b.a; y += 7) c.fillRect(b.x, b.y + y, b.l, 3); c.restore(); }
+      if (e.efeito === 'antiga') P.pergaminho.envelhecer(c, b, t, e.inteiro);
       if (e.efeito === 'varredura') { c.save(); linhaDeVarredura(c, e, b, t); c.restore(); }
       if (e.efeito === 'brilho') { const p = b.x - b.l * .7 + (b.l * 2.4) * suave(t / .6), g = c.createLinearGradient(p, b.y, p + b.l * .32, b.y + b.l * .16); g.addColorStop(0, '#ffffff00'); g.addColorStop(.5, '#ffffffa0'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(b.x, b.y, b.l, b.a); }
       if (e.efeito === 'holografica') { c.globalCompositeOperation = 'overlay'; c.globalAlpha *= .6; c.fillStyle = metal(c, b.x, b.y, b.x + b.l, b.y + b.a, t, ['#ff5fa8', '#ffe66b', '#6bffb8', '#5fb8ff', '#c77bff', '#ff5fa8']); c.fillRect(b.x, b.y, b.l, b.a); }
@@ -343,6 +345,7 @@
     c.restore();
     if (e.borda === 'celular') caixote(c, mx - Math.min(70, b.l * .13), b.y + 14, Math.min(140, b.l * .26), 26, 13, '#0b0a0c');
     if (porCima) moldura(c, e, b, t); if (eh3d(e, f) && e.efeito === 'barras') sair(c, e, f, b, t, tz); else if (salta(f)) pular(c, e, f, b, t, tz); if (e.borda === 'carta') P.social.reflexo(c, b.x - 26, b.y - 96, b.l + 52, b.a + 396, t);
+    if (rola) { c.restore(); P.pergaminho.fechar(c, e.borda, b, t, e.inteiro); }
     if (e.borda === 'certificado') P.certificado.porCima(c, b, b.x - 30, b.y - 100, b.l + 60, b.a + 400, t, e.certificado, e.inteiro); c.restore();
   }
 
@@ -375,14 +378,14 @@
   }
   function divisoria(c, e, b, t, tf) {
     const x = divisa(e, b, t), y = b.y + b.a / 2, r = Math.min(40, b.l * .06), tam = Math.max(24, Math.min(46, b.l * .046)), bola = redonda(e), dx = bola ? b.l * .15 : 26, cy = bola ? b.y + b.a * .25 : e.memeCima ? b.y + b.a - 26 - tam * .85 : b.y + 26 + tam * .85;
-    c.save(); mover(c, e, b, tf); contorno(c, e, b, 0); c.clip(); c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.save(); mover(c, e, b, tf); if (P.pergaminho?.eh(e.borda)) P.pergaminho.prender(c, e.borda, b, tf, e.inteiro); contorno(c, e, b, 0); c.clip(); c.textAlign = 'center'; c.textBaseline = 'middle';
     (e.rotulos || []).forEach((s, i) => {
       if (!s) return; c.save(); c.beginPath(); c.rect(i ? x : b.x, b.y, i ? b.x + b.l - x : x - b.x, b.a); c.clip();
       caberEm(c, s, Math.round(tam), b.l * .36, 800); const w = c.measureText(s).width + tam * 1.3, x0 = i ? b.x + b.l - dx - w : b.x + dx; caixote(c, x0, cy - tam * .85, w, tam * 1.7, tam * .85, i ? e.cor.base : 'rgba(10,6,9,.82)'); c.fillStyle = i ? e.cor.sobreBase : '#ffffff'; c.fillText(s, x0 + w / 2, cy + tam * .06); c.restore();
     });
     c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 18; caixote(c, x - 4, b.y, 8, b.a, 0, '#ffffff'); caixote(c, x - r, y - r, r * 2, r * 2, r, '#ffffff'); c.shadowBlur = 0;
     c.strokeStyle = e.cor.medio; c.lineWidth = r * .17; c.lineCap = c.lineJoin = 'round'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + s * r * .28, y - r * .3); c.lineTo(x + s * r * .6, y); c.lineTo(x + s * r * .28, y + r * .3); c.stroke(); }
-    c.restore();
+    c.restore(); if (P.pergaminho?.eh(e.borda)) { c.save(); mover(c, e, b, tf); P.pergaminho.fechar(c, e.borda, b, tf, e.inteiro); c.restore(); }
   }
 
   const pedacos = (s) => (typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('pt').segment(s)].map((x) => x.segment) : [...s]);

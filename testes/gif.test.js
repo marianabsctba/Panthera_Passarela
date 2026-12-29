@@ -35,6 +35,16 @@ test('o GIF decodificado é igual ao desenho, dentro da margem da paleta', () =>
   lidos.forEach((q, k) => { let erro = 0; for (let i = 0; i < L * A; i++) for (let c = 0; c < 3; c++) erro += Math.abs(q[i * 3 + c] - originais[k][i * 4 + c]); assert.ok(erro / (L * A * 3) < 12, 'erro médio ' + erro / (L * A * 3)); });
 });
 
+test('a compressão deixa o GIF menor, sem estragar o desenho nem o transparente', () => {
+  const L = 160, A = 120, quadro = (t) => { const q = new Uint8ClampedArray(L * A * 4); for (let i = 0; i < L * A; i++) { const x = i % L, y = i / L | 0, v = (x * 7919 ^ y * 104729) % 23, parado = x < 60; q.set([x + 40 + v + (parado ? 0 : t * 25), y + v, 120 + v, 255], i * 4); } return q; }, originais = [0, 1, 2].map(quadro);
+  const pesos = [0, 8, 14, 22].map((perda) => {
+    const g = Panthera.gif.codificador(); g.iniciar(L, A, null, perda); originais.forEach((q) => g.quadro(q, 8)); const b = g.terminar(), lidos = decodificar(b);
+    lidos.forEach((q, k) => { let erro = 0; for (let i = 0; i < L * A; i++) for (let c = 0; c < 3; c++) erro += Math.abs(q[i * 3 + c] - originais[k][i * 4 + c]); assert.ok(erro / (L * A * 3) < 5 + perda * .6, `erro ${erro / (L * A * 3)} com ${perda}`); });
+    for (let i = 0; i < L * A; i++) if (i % L < 60) assert.equal(lidos[2][i * 3], lidos[0][i * 3]); return b.length;
+  });
+  assert.ok(pesos[1] < pesos[0] * .9 && pesos[2] < pesos[1] && pesos[3] <= pesos[2], pesos.join(' '));
+});
+
 test('quadro repetido não pinta nada e continua válido', () => {
   const g = Panthera.gif.codificador(), q = new Uint8ClampedArray(32 * 32 * 4).map((_, i) => i % 251);
   g.iniciar(32, 32, new Uint8Array(1024).fill(1)); g.quadro(q, 8); g.quadro(q, 8);

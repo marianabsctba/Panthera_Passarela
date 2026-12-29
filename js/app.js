@@ -8,7 +8,7 @@
   let itens = [], marcado = null, tracos = [], riscando = null, desenhando = false, careta = '', certSolto = null, corHex = '#ff1fa8', corLivre = false, temaAtual = null, firmeAte = 0;
   const VAGA = { img: { width: 4, height: 5 }, zoom: 1, fx: .5, fy: .5 };
   const estado = () => ({ fotos: [...fotos], cor, cena, mistura: { ...mistura, cores: [...mistura.cores] }, modo, formato: $('formato').value, recorte: $('recorte').value, borda: $('borda').value, tamanho: +$('tamanho').value, frase: $('frase').value.trim(),
-    segundos: +$('segundos').value, efeito: $('efeito').value, chuva: $('chuva').value, letra: $('letra').value, rotulos: [$('rotulo-antes').value.trim(), $('rotulo-depois').value.trim()], memeCima: $('memeCima').value.trim(), memeBaixo: $('memeBaixo').value.trim(),
+    segundos: +$('segundos').value, troca: $('troca').value, efeito: $('efeito').value, chuva: $('chuva').value, letra: $('letra').value, rotulos: [$('rotulo-antes').value.trim(), $('rotulo-depois').value.trim()], memeCima: $('memeCima').value.trim(), memeBaixo: $('memeBaixo').value.trim(),
     certSolto, certificado: { ...Object.fromEntries(['titulo', 'estilo', 'selo', 'simbolo', 'seloTexto', 'lugar', 'cor', 'brilho'].map((k) => [k, $('certificado-' + k).value.trim()])), tam: +$('certificado-tam').value },
     careta, forca: +$('forca').value, carta: Object.fromEntries(['nome', 'raridade', 'poder1', 'poder2', 'poder3', 'frase'].map((k) => [k, $('carta-' + k).value.trim() || $('carta-' + k).placeholder])),
     cracha: Object.fromEntries(['empresa', 'nome', 'cargo'].map((k) => [k, $('cracha-' + k).value.trim() || $('cracha-' + k).placeholder])),
@@ -52,7 +52,7 @@
     $('aviso-gif').textContent = parou ? 'O cartão mudou no meio do caminho, então parei. É só baixar de novo.' : ''; atual = estado(); if (acertarOculos()) atual = estado();
     const [L, A] = cartao.medidas(atual); if (tela.width !== L || tela.height !== A) { tela.width = L; tela.height = A; }
     $('dados-cracha').hidden = atual.borda !== 'cracha'; $('dados-evento').hidden = atual.borda !== 'evento'; $('dados-carta').hidden = atual.borda !== 'carta'; $('dados-certificado').hidden = atual.borda !== 'certificado'; mostrarCert(); $('misturador').hidden = cena !== 'mistura'; $('modo').hidden = fotos.length < 2;
-    const par = cartao.duas(atual); $('rotulos').hidden = !par; $('ritmo').hidden = !cartao.uma(atual) && !par; $('ritmo-texto').textContent = `${atual.segundos.toLocaleString('pt-BR')} s (GIF de ${(cartao.quadros(atual) * cartao.ATRASO / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s)`;
+    const par = cartao.duas(atual); $('rotulos').hidden = !par; $('ritmo').hidden = !cartao.uma(atual) && !par; $('troca').parentElement.hidden = !cartao.uma(atual); $('ritmo-texto').textContent = `${atual.segundos.toLocaleString('pt-BR')} s (GIF de ${(cartao.quadros(atual) * cartao.ATRASO / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s)`;
     /* O estado leva cópias dos itens: depois do encaixe, é preciso copiar de novo. */
     if (encaixarItens()) atual = estado(); painelItem();
     for (const b of $('modo').children) b.setAttribute('aria-pressed', b.dataset.modo === modo);
@@ -291,7 +291,7 @@
   $('efeito').onchange = () => { mudou(); darProfundidade(); };
   for (const k of ['evento-nome', 'evento-data', 'evento-hora', 'evento-local', 'evento-papel', 'rotulo-antes', 'rotulo-depois', 'memeCima', 'memeBaixo', 'cracha-empresa', 'cracha-nome', 'cracha-cargo', 'carta-nome', 'carta-raridade', 'carta-poder1', 'carta-poder2', 'carta-poder3', 'carta-frase']) $(k).oninput = mudou;
   $('tamanho').oninput = () => { const v = +$('tamanho').value; $('tamanho').value = tamanhoDe; mudarTamanho(v); mudou(); };
-  $('segundos').oninput = $('frase').oninput = $('escala').onchange = mudou;
+  $('troca').onchange = $('segundos').oninput = $('frase').oninput = $('escala').onchange = mudou;
   $('modo').append(...[['juntas', 'Todas juntas'], ['uma', 'Uma por vez'], ['antes', 'Antes e depois']].map(([k, nome]) => { const b = novo('button', nome); b.type = 'button'; b.dataset.modo = k; b.onclick = () => { modo = k; segurarAte = 0; mudou(); }; return b; }));
 
   const botaoCena = ([k, [nome]]) => {
@@ -604,14 +604,15 @@
   for (const [k, { nome }] of Object.entries(destinos.LISTA)) $('destino').add(new Option(nome, k));
   $('destino').onchange = () => { const d = destinos.LISTA[$('destino').value]; if (d.formato) $('formato').value = d.formato; $('escala-caixa').hidden = !!d.max; $('aviso-destino').textContent = d.recado || ''; mudou(); };
   /* Um GIF na escala k, com um a cada passo quadros. */
-  function criar(e, k, passo, sinal) {
+  function criar(e, { k, passo, perda }, sinal) {
     const [L, A] = cartao.medidas(e), largura = Math.round(L * k), altura = Math.round(A * k), todos = cartao.quadros(e), quadros = Math.max(2, Math.round(todos / passo));
-    return gif.gerar({ largura, altura, quadros, atraso: Math.round(todos * cartao.ATRASO / quadros), mascara: cartao.mascara(e, largura, altura), sinal, desenhar: (c, t) => cartao.pintar(c, t, e), aviso: (v) => { $('andamento').value = v; } });
+    return gif.gerar({ largura, altura, quadros, atraso: Math.round(todos * cartao.ATRASO / quadros), mascara: cartao.mascara(e, largura, altura), perda, sinal, desenhar: (c, t) => cartao.pintar(c, t, e), aviso: (v) => { $('andamento').value = v; } });
   }
-  /* Refaz menor até caber no destino. */
+  let encolheu = false;
+  /* Refaz até caber no destino. */
   async function caber(e, d, sinal) {
     const [L, A] = cartao.medidas(e), filmes = [...e.fotos, ...e.itens.map((i) => i.midia)].some((f) => f?.quadros); let p = destinos.comecar(d, L, A, cartao.quadros(e), filmes), blob;
-    for (let vez = 0; p && vez < 8; vez++) { if (vez) $('baixar-gif').textContent = 'Diminuindo para caber…'; blob = await criar(e, p.k, p.passo, sinal); if (blob.size <= d.max) return blob; p = destinos.apertar(d, p, d.max / blob.size, L, A); }
+    for (let vez = 0; p && vez < 8; vez++) { if (vez) $('baixar-gif').textContent = 'Ajustando para caber…'; blob = await criar(e, p, sinal); encolheu = p.k * Math.max(L, A) < Math.min(d.lado, Math.max(L, A)) * .75; if (blob.size <= d.max) return blob; p = destinos.apertar(d, p, d.max / blob.size, L, A); }
     return blob;
   }
   const peso = (n) => (n < 1e6 ? Math.ceil(n / 1e3) + ' KB' : (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB');
@@ -626,8 +627,8 @@
     const meu = pedido = new AbortController(), e = estado(), d = destinos.LISTA[$('destino').value];
     $('baixar-gif').disabled = $('baixar-video').disabled = true; $('baixar-gif').textContent = 'Criando o GIF…'; $('andamento').hidden = false; $('andamento').value = 0; $('aviso-gif').textContent = '';
     try {
-      const blob = d.max ? await caber(e, d, meu.signal) : await criar(e, +$('escala').value, 1, meu.signal);
-      salvar(blob, 'gif'); $('aviso-gif').textContent = `GIF pronto, com ${peso(blob.size)}.` + (d.max && blob.size > d.max ? ` Não coube em ${peso(d.max)}. Tente um vídeo mais curto, menos imagens ou um fundo mais simples.` : !d.max && blob.size > 15e6 ? ' Ficou pesado para as redes. Escolha para onde ele vai, e eu ajusto.' : '') + (d.max ? '' : ' Se for para o WhatsApp, escolha ele em "Onde vai postar": lá o GIF chega parado.');
+      const blob = d.max ? await caber(e, d, meu.signal) : await criar(e, { k: +$('escala').value, passo: 1, perda: destinos.LEVE }, meu.signal);
+      salvar(blob, 'gif'); $('aviso-gif').textContent = `GIF pronto, com ${peso(blob.size)}.` + (d.max && blob.size > d.max ? ` Não coube em ${peso(d.max)}. Tente um vídeo mais curto, menos imagens ou um fundo mais simples.` : d.max > 2e6 && encolheu && video.tipo() ? ` Para caber em ${peso(d.max)}, a imagem ficou menor. Se quiser mais nitidez, use "Baixar vídeo" ou diminua o tempo de cada imagem.` : !d.max && blob.size > 15e6 ? ' Ficou pesado para as redes. Escolha para onde ele vai, e eu ajusto.' : '') + (d.max ? '' : ' Se for para o WhatsApp, escolha ele em "Onde vai postar": lá o GIF chega parado.');
     } catch (x) { if (x.name !== 'AbortError') $('aviso-gif').textContent = 'O GIF não terminou neste aparelho. Tente a qualidade leve.'; }
     if (pedido === meu) { pedido = null; botaoLivre(); }
   };

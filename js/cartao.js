@@ -359,6 +359,8 @@
     c.save(); c.globalAlpha = forca; c.drawImage(apoio, 0, 0); c.restore();
   }
 
+  /* Troca em cortina: a próxima foto entra pela direita. Cada ponto muda uma vez só, e o GIF fica bem mais leve do que na troca suave. */
+  function cortina(c, L, A, k, sai, entra) { const x = L * (1 - k); for (const [x0, l, pintar] of [[0, x, sai], [x, L - x, entra]]) if (l > 0) { c.save(); c.beginPath(); c.rect(x0, 0, l, A); c.clip(); pintar(c); c.restore(); } }
   /* No modo uma por vez, diz qual foto aparece e quanto a próxima já entrou. */
   function vez(n, t, TROCA = 1 / 6) { const p = volta(t) * n, i = Math.min(n - 1, Math.floor(p)); return { i, prox: (i + 1) % n, k: suave((p - i - 1 + TROCA) / TROCA) }; }
 
@@ -434,8 +436,8 @@
     else if (uma(e) || duas(e)) {
       const { i, prox, k } = fixa >= 0 ? { i: fixa, prox: fixa, k: 0 } : vez(e.fotos.length, t, TROCA / porFoto(e)), a = lugares[i], b = lugares[prox];
       const iguais = Math.abs(a.l - b.l) < 1 && Math.abs(a.a - b.a) < 1 && e.borda !== 'nenhuma' && e.borda !== 'neon' && !e.fotos[i].corte && !e.fotos[prox].corte;
-      comForca(c, L, A, iguais ? 1 : 1 - k, (d) => quadro(d, e, e.fotos[i], a, tf, tz));
-      comForca(c, L, A, k, (d) => quadro(d, e, e.fotos[prox], b, tf, fixa >= 0 ? tz : 0));
+      const sai = (d) => quadro(d, e, e.fotos[i], a, tf, tz), entra = (d) => quadro(d, e, e.fotos[prox], b, tf, fixa >= 0 ? tz : 0);
+      if (e.troca === 'suave') { comForca(c, L, A, iguais ? 1 : 1 - k, sai); comForca(c, L, A, k, entra); } else cortina(c, L, A, k, sai, entra);
     } else e.fotos.forEach((f, i) => quadro(c, e, f, lugares[i], tf));
     if (e.chuva) P.enfeites.chuva(c, L, A, tf, e.chuva, e.cor);
     if (e.frase && cobre) frase(c, e, L, A, tf);

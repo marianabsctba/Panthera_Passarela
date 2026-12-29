@@ -5,7 +5,7 @@
 
   /* Precisa ser autossuficiente: o texto desta função vira o código do Worker. */
   function codificador() {
-    let larg, alt, paleta, mapa, antes, fotos, saida, usado;
+    let larg, alt, paleta, mapa, antes, fotos, saida, usado, perda = 0;
     const TRANSPARENTE = 255;
     const byte = (b) => { if (usado === saida.length) { const n = new Uint8Array(saida.length * 2); n.set(saida); saida = n; } saida[usado++] = b; };
     const curto = (n) => { byte(n & 255); byte(n >> 8 & 255); };
@@ -44,17 +44,24 @@
       return mapa[k] = melhor;
     }
 
+    /* Cores parecidas com cada uma da paleta, da mais próxima para a mais distante. Trocar uma pela outra alonga as repetições, e o arquivo cai. */
+    function parecidas(limite) {
+      const teto = limite * limite * 9; return paleta.map((p) => { const l = []; paleta.forEach((q, j) => { const d = 3 * (p[0] - q[0]) ** 2 + 4 * (p[1] - q[1]) ** 2 + 2 * (p[2] - q[2]) ** 2; if (d && d <= teto) l.push([d, j]); }); return l.sort((a, b) => a[0] - b[0]).slice(0, 12).map((x) => x[1]); });
+    }
     const tabela = new Int32Array(4096 * 256); let geracao = 0;
     function lzw(px) {
       byte(8);
       let onde = usado; byte(0); let bloco = 0, acum = 0, bits = 0, tam = 9, prox = 258; geracao++;
       const sai = (b) => { byte(b); if (++bloco === 255) { saida[onde] = 255; onde = usado; byte(0); bloco = 0; } };
       const cod = (n) => { acum |= n << bits; bits += tam; while (bits >= 8) { sai(acum & 255); acum >>>= 8; bits -= 8; } };
+      const soltas = perda && parecidas(perda), finas = perda && parecidas(perda * .6);
       cod(256);
       let pref = px[0];
       for (let i = 1; i < px.length; i++) {
         const k = pref << 8 | px[i], v = tabela[k];
         if (v >>> 12 === geracao) { pref = v & 4095; continue; }
+        /* Na foto a troca é mais contida. O transparente nunca muda. */
+        if (perda && px[i] !== TRANSPARENTE) { let achou = -1; for (const j of (fotos && fotos[i] ? finas : soltas)[px[i]]) { const u = tabela[pref << 8 | j]; if (u >>> 12 === geracao) { achou = u & 4095; break; } } if (achou >= 0) { pref = achou; continue; } }
         cod(pref);
         if (prox < 4096) { tabela[k] = geracao << 12 | prox; if (prox++ === 1 << tam && tam < 12) tam++; }
         else { cod(256); tam = 9; prox = 258; geracao++; }
@@ -66,7 +73,8 @@
 
     return {
       /* mascara marca com 1 os pontos de foto, que recebem trama mais forte para não formar degraus. */
-      iniciar(l, a, mascara) {
+      iniciar(l, a, mascara, solta = 0) {
+        perda = solta;
         larg = l; alt = a; fotos = mascara; saida = new Uint8Array(1 << 20); usado = 0; antes = null;
       },
       quadro(rgba, atraso) {
@@ -101,7 +109,7 @@
   function trabalhador(criar) {
     const g = criar();
     onmessage = ({ data: m }) => {
-      if (m.tipo === 'inicio') g.iniciar(m.largura, m.altura, m.mascara && new Uint8Array(m.mascara));
+      if (m.tipo === 'inicio') g.iniciar(m.largura, m.altura, m.mascara && new Uint8Array(m.mascara), m.perda);
       else if (m.tipo === 'quadro') g.quadro(new Uint8ClampedArray(m.pixels), m.atraso);
       else { const f = g.terminar(); postMessage({ fim: f.buffer }, [f.buffer]); return; }
       postMessage({ pronto: true });
@@ -109,7 +117,7 @@
   }
 
   /* desenhar(contexto, t) pinta um instante; mascara marca as fotos; aviso(0..1) informa o andamento. */
-  function gerar({ largura, altura, quadros, atraso, desenhar, mascara, aviso, sinal }) {
+  function gerar({ largura, altura, quadros, atraso, desenhar, mascara, perda = 0, aviso, sinal }) {
     return new Promise((ok, falha) => {
       const tela = document.createElement('canvas'); tela.width = largura; tela.height = altura;
       const c = tela.getContext('2d', { willReadFrequently: true });
@@ -125,7 +133,7 @@
         if (i === quadros) return w.postMessage({ tipo: 'fim' });
         const b = pegar(i++); w.postMessage({ tipo: 'quadro', pixels: b, atraso }, [b]);
       };
-      w.postMessage({ tipo: 'inicio', largura, altura, mascara: mascara?.buffer });
+      w.postMessage({ tipo: 'inicio', largura, altura, mascara: mascara?.buffer, perda });
     });
   }
 

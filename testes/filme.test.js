@@ -30,7 +30,7 @@ test('todo destino aperta até caber ou desiste', () => {
     if (!d.max) continue; assert.ok(d.formato in Panthera.cartao.FORMATOS && d.minimo <= d.lado, nome);
     for (const [n, porPonto] of [[36, .1], [100, .4], [600, .3]]) {
       const L = 1080, A = 1080; let p = comecar(d, L, A, n, porPonto > .3), i = 0; assert.ok(n / p.passo <= (d.quadros || Infinity), nome);
-      for (; p && i < 12; i++) { const peso = L * A * p.k ** 2 * n / p.passo * porPonto; if (peso <= d.max) break; const q = apertar(d, p, d.max / peso, L, A); if (q) assert.ok(q.k < p.k || q.passo > p.passo); p = q; }
+      for (; p && i < 12; i++) { const peso = L * A * p.k ** 2 * n / p.passo * porPonto; if (peso <= d.max) break; const q = apertar(d, p, d.max / peso, L, A); if (q) assert.ok(q.k < p.k || q.passo > p.passo || q.perda > p.perda, nome); p = q; }
       assert.ok(i < 12, nome); if (p) assert.ok(Math.max(L, A) * p.k <= d.lado + 1 && Math.max(L, A) * p.k >= d.minimo - 1, nome);
     }
   }

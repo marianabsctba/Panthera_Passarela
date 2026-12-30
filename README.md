@@ -61,7 +61,7 @@ Coloque suas imagens em uma moldura com fundo em movimento e baixe em GIF.
 
 ## Misture o seu fundo
 
-Em "Misturar com o mouse", arraste as cores como se fossem tinta. O desenho que você fizer vira o fundo e continua em movimento no GIF. Dá para trocar as três cores e pôr estrelinhas, corações ou outro enfeite por cima.
+Em "Misturar com o mouse", arraste as cores como se fossem tinta. O desenho que você fizer vira o fundo e continua em movimento no GIF. A matéria pode ser amoeba, que é transparente, tem bolhinhas, afunda no dedo e balança; gloss, em que cada cor fica no seu cordão brilhante; ou tinta. A transparência e o glitter são ajustáveis. Dá para trocar as três cores e pôr estrelinhas, corações ou outro enfeite por cima.
 
 ## Privacidade
 

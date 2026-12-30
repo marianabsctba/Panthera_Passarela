@@ -245,13 +245,16 @@
     return r;
   }
   function tinta(u, v, t) { const T = t * TAU; return volta(u * .55 + v * .75 + .13 * sin(TAU * (v * .8 - u * .35) + T) + .07 * sin(TAU * (u * 1.5 + v * .5) - T) + t); }
-  function mistura(c, L, A, t, cor, m) {
+  function tintaComum(c, L, A, t, m) {
     const l = Math.round(L / 4), a = Math.round(A / 4), lado = min(l, a), d = prepararLuz(l, a), r = roda(m.cores);
     for (let y = 0, i = 0; y < a; y++) for (let x = 0; x < l; x++, i += 4) {
       const X = (x + .5) / l, Y = (y + .5) / a, k = (tinta((x - l / 2) / lado + .5 + ler(m.mapa, X, Y, 0), (y - a / 2) / lado + .625 + ler(m.mapa, X, Y, 1), t) * 256 & 255) * 3;
       d[i] = r[k]; d[i + 1] = r[k + 1]; d[i + 2] = r[k + 2]; d[i + 3] = 255;
     }
     soltarLuz(c, L, A);
+  }
+  function mistura(c, L, A, t, cor, m) {
+    if (!P.amoeba?.pintar(c, L, A, t, m)) tintaComum(c, L, A, t, m);
     if (ENFEITES[m.enfeite]) ENFEITES[m.enfeite](c, L, A, t, { ...cor, base: '#ffffff', vivo: '#ffffff' });
   }
   /* Diz se o fundo é claro, para a frase escolher a cor. */

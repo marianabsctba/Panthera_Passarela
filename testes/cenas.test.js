@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('../js/cenas.js');
+require('../js/cenas.js'); require('../js/amoeba.js');
 const { tons, PALETAS, mapaLiso, mesclar, tinta, claro } = Panthera.cenas;
 
 test('qualquer cor gera tons válidos e texto legível', () => {
@@ -13,6 +13,14 @@ test('qualquer cor gera tons válidos e texto legível', () => {
     assert.ok(contraste(k.claro, k.tela) > 7, cor + ' claro sobre o fundo');
     assert.ok(contraste(k.sobreBase, k.base) >= 3, cor + ' selo ' + contraste(k.sobreBase, k.base));
   }
+});
+
+test('a pele da amoeba afunda no dedo, balança e volta a ficar parada', () => {
+  const { pele, balancar, empacotar, G } = Panthera.amoeba, o = pele(), meio = (G / 2 | 0) * G + (G / 2 | 0); balancar(o, null, 1080, 1350); assert.equal(o.viva, false);
+  for (let i = 0; i < 40; i++) balancar(o, [.5, .5], 1080, 1350); assert.ok(o.h[meio] < -.35, String(o.h[meio])); assert.ok(o.viva);
+  let subiu = false, n = 0; while (o.viva && n++ < 900) { balancar(o, null, 1080, 1350); if (o.h[meio] > .01) subiu = true; } assert.ok(subiu, 'passa do ponto ao soltar'); assert.ok(n < 500, 'para sozinha: ' + n); assert.ok(o.h.every((x) => x === 0));
+  for (let i = 0; i < 600; i++) balancar(o, [Math.sin(i) * .6 + .5, Math.cos(i * 3) * .6 + .5], 1920, 700); assert.ok(o.h.every((x) => Number.isFinite(x) && Math.abs(x) <= 1.5));
+  const m = new Float32Array(G * G * 2); m[0] = 1.234; m[1] = -.5; const b = empacotar(m, 2, 8), le = (k) => ((b[k] * 256 + b[k + 1]) / 65535 * 2 - 1) * 8; assert.ok(Math.abs(le(0) - 1.234) < .001 && Math.abs(le(2) + .5) < .001);
 });
 
 test('a mistura empurra só perto do mouse e nunca estraga o mapa', () => {

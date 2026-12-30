@@ -4,7 +4,7 @@
   const MAXIMO = 9, LADO = 2000, FILMES = 3;
   const novo = (tag, texto) => { const e = document.createElement(tag); if (texto) e.textContent = texto; return e; };
 
-  let fotos = [], escolhida = null, cor = cenas.tons('#ff1fa8'), cena = 'fitas', mistura = { cores: ['#ff9ccf', '#c9b0ff', '#a5e6f7'], mapa: cenas.mapaLiso(), enfeite: 'estrelinhas' }, modo = 'juntas', pedido = null, segurarAte = 0;
+  let fotos = [], escolhida = null, cor = cenas.tons('#ff1fa8'), cena = 'fitas', mistura = { cores: ['#ff9ccf', '#c9b0ff', '#a5e6f7'], mapa: cenas.mapaLiso(), enfeite: '', materia: 'amoeba', vidro: .6, glitter: .5 }, modo = 'juntas', pedido = null, segurarAte = 0;
   let itens = [], marcado = null, tracos = [], riscando = null, desenhando = false, careta = '', certSolto = null, corHex = '#ff1fa8', corLivre = false, temaAtual = null, firmeAte = 0;
   const VAGA = { img: { width: 4, height: 5 }, zoom: 1, fx: .5, fy: .5 };
   const estado = () => ({ fotos: [...fotos], cor, cena, mistura: { ...mistura, cores: [...mistura.cores] }, modo, formato: $('formato').value, recorte: $('recorte').value, borda: $('borda').value, tamanho: +$('tamanho').value, frase: $('frase').value.trim(),
@@ -28,7 +28,7 @@
     requestAnimationFrame(animar);
     if (!atual || !visivel || pedido || agora - ultimo < 32) return;
     ultimo = agora;
-    if (cena === 'mistura') pintarTinta(instante(agora));
+    if (cena === 'mistura') { mexerPele(); pintarTinta(instante(agora)); }
     /* Enquanto a pessoa risca, o desenho aparece inteiro. */
     let e = desenhando ? { ...atual, inteiro: true } : atual;
     /* Enquanto os óculos são ajustados, eles e a foto ficam parados. */
@@ -520,7 +520,7 @@
   function esquecer() { passos = []; proximos = []; marcarPassos(); lembrar(); }
   function aplicar({ r }) {
     campos.forEach((x, n) => { x.value = r.campos[n]; }); fotos = r.fotos.map(({ f, v }) => { DA_FOTO.forEach((k, n) => { f[k] = v[n]; }); if (!f.corte) f.fundo = 'original'; return f; }); itens = r.itens.map((i) => ({ ...i })); tracos = r.tracos.map((x) => ({ ...x, pontos: [...x.pontos] })); mistura = { ...r.mistura, cores: [...r.mistura.cores] };
-    ({ cena, modo, temaAtual, careta, certSolto } = r); marcado = null; separadas = modo === 'juntas'; tamanhoDe = +$('tamanho').value; if (!fotos.includes(escolhida)) escolhida = fotos[0] || null; [...$('tintas').querySelectorAll('input')].forEach((x, n) => { x.value = mistura.cores[n]; });
+    ({ cena, modo, temaAtual, careta, certSolto } = r); marcado = null; separadas = modo === 'juntas'; tamanhoDe = +$('tamanho').value; if (!fotos.includes(escolhida)) escolhida = fotos[0] || null; [...$('tintas').querySelectorAll('input')].forEach((x, n) => { x.value = x.parentElement.style.background = mistura.cores[n]; }); mostrarMateria();
     for (const b of $('temas').querySelectorAll('button')) if (b.dataset.tema) b.setAttribute('aria-pressed', b.dataset.tema === temaAtual); if (r.corLivre) $('cor-livre').value = r.corHex; marcarCaretas(); marcarCena(); miniaturas(); trocarCor(r.corHex, r.corLivre); clearTimeout(relogio); relogio = null; marcarPassos(); acharCaretas(); darProfundidade();
   }
   function voltar() { if (relogio && !itens.some((i) => i.procurando)) anotar(); if (passos.length < 2) return; proximos.push(passos.pop()); aplicar(passos.at(-1)); }
@@ -574,7 +574,7 @@
   const pote = $('pote'), tintaPote = pote.getContext('2d');
   function pintarTinta(t) {
     const [L, A] = cartao.medidas(atual), l = Math.round(L / 2), a = Math.round(A / 2); if (pote.width !== l || pote.height !== a) { pote.width = l; pote.height = a; }
-    tintaPote.setTransform(l / L, 0, 0, a / A, 0, 0); cenas.LISTA.mistura[1](tintaPote, L, A, t, cor, mistura);
+    tintaPote.setTransform(l / L, 0, 0, a / A, 0, 0); cenas.LISTA.mistura[1](tintaPote, L, A, t, cor, atual.mistura);
     /* O tracejado mostra o que a imagem vai cobrir. */
     tintaPote.save(); tintaPote.setLineDash([22, 16]); tintaPote.lineWidth = 6; tintaPote.strokeStyle = 'rgba(40,10,40,.45)';
     for (const b of cartao.uma(atual) ? [] : cartao.caixas(atual)) { cartao.contorno(tintaPote, atual, b, 0); tintaPote.stroke(); }
@@ -582,6 +582,9 @@
   }
   function empurrar(x0, y0, x1, y1, raio) { const [L, A] = cartao.medidas(atual); mistura.mapa = cenas.mesclar(mistura.mapa, x0, y0, x1, y1, L, A, raio); }
   let dedo = null;
+  /* O aperto só existe enquanto a pessoa brinca: no GIF, a matéria está solta. */
+  const pele = Panthera.amoeba.pele();
+  function mexerPele() { const [L, A] = cartao.medidas(atual); if (mistura.materia !== 'tinta') for (let i = 0; i < 3; i++) Panthera.amoeba.balancar(pele, dedo, L, A); atual.mistura.toque = pele.viva ? pele.h : null; }
   const ponto = (e) => { const r = pote.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
   pote.onpointerdown = (e) => { if (e.button) return; dedo = ponto(e); pote.setPointerCapture(e.pointerId); };
   pote.onpointermove = (e) => { if (!dedo) return; const p = ponto(e); empurrar(...dedo, ...p); dedo = p; mudou(); };
@@ -597,6 +600,10 @@
   }));
   for (const [k, nome] of [['', 'Nenhum'], ...Object.entries(cenas.LISTA).filter(([, x]) => x[2] === 'Fofos').map(([k, [n]]) => [k, n])]) $('enfeite').add(new Option(nome, k));
   $('enfeite').value = mistura.enfeite; $('enfeite').onchange = () => { mistura.enfeite = $('enfeite').value; mudou(); };
+  for (const [k, nome] of Object.entries(Panthera.amoeba.MATERIAS)) $('materia').add(new Option(nome, k));
+  const mostrarMateria = () => { $('materia').value = mistura.materia; $('vidro').value = mistura.vidro; $('glitter').value = mistura.glitter; $('vidro').parentElement.hidden = mistura.materia === 'tinta'; };
+  for (const k of ['materia', 'vidro', 'glitter']) $(k).oninput = () => { mistura[k] = k === 'materia' ? $(k).value : +$(k).value; mostrarMateria(); clearTimeout(espera); espera = setTimeout(pintarCenas, 120); mudou(); };
+  mostrarMateria();
 
   /* ---------- downloads ---------- */
   function salvar(blob, ext) {
